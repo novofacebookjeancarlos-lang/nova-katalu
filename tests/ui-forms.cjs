@@ -74,7 +74,13 @@ async function ready() {
         assert.equal(accessTokens.canvas, accessTokens.expected, "fundo de acesso deve usar o token central --vt-canvas");
         assert.match(accessTokens.font, /DM Sans/, "acesso deve usar a tipografia unificada");
         if(process.env.F04B_EXPECT_TAILADMIN==="1")assert.match(accessTokens.font,/Outfit/,"autenticação usa a fonte TailAdmin");
-        if (width >= 768) {
+        if (await guest.locator("[data-auth-page]").count()) {
+          assert.equal(await guest.locator(".access-rail").count(),0,"sem painel decorativo");
+          assert.equal(await guest.locator("[data-auth-brand] img").count(),1,"uma única logo");
+          const geometry=await guest.locator("[data-auth-stack]").evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,viewportW:innerWidth,viewportH:innerHeight};});
+          assert.ok(Math.abs(geometry.x+geometry.w/2-geometry.viewportW/2)<2,"formulário centralizado horizontalmente");
+          if(geometry.h<=geometry.viewportH-32)assert.ok(Math.abs(geometry.y+geometry.h/2-geometry.viewportH/2)<2,"formulário centralizado verticalmente");
+        } else if (width >= 768) {
           assert.equal(await guest.locator(".access-nav .access-mobile-brand").isVisible(), false,
             "marca exclusiva do celular não deve aparecer ao lado do link desktop");
           // The approved current access layout centers the card in its grid row.

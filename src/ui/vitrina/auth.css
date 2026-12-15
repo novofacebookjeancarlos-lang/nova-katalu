@@ -1,0 +1,21 @@
+/* Single-column authentication layout shared by merchant, email links and Control.
+   Form submission, security policy and per-flow controls remain with each feature. */
+[data-auth-page]{display:grid;place-items:center;min-height:100dvh;padding:var(--vt-space-4);background:var(--vt-canvas);color:var(--vt-ink);font:var(--vt-text-sm)/1.5 var(--vt-font)}
+[data-auth-stack]{display:grid;gap:var(--vt-space-4);width:min(100%,460px);min-width:0}
+[data-auth-page] [data-auth-card]{box-sizing:border-box;width:100%;min-width:0;max-width:460px;padding:var(--vt-space-8);background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius-xl);box-shadow:var(--vt-shadow-soft)}
+[data-auth-brand]{display:flex;justify-content:center;margin:0 0 var(--vt-space-6)}
+[data-auth-heading]{margin:0 0 var(--vt-space-6)}
+[data-auth-heading] h1{margin:0;font-size:var(--vt-text-title);font-weight:var(--vt-heading-weight,600);line-height:1.2;letter-spacing:-.02em}
+[data-auth-heading] p{margin:var(--vt-space-2) 0 0;color:var(--vt-muted);font-size:var(--vt-text-sm)}
+[data-auth-back]{display:flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-height:44px;margin-top:var(--vt-space-4);text-decoration:none}
+[data-auth-footer]{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:var(--vt-space-2) var(--vt-space-4);text-align:center;color:var(--vt-muted);font-size:var(--vt-text-xs)}
+[data-auth-footer] p{width:100%;margin:0}
+[data-auth-footer] a{text-decoration:none}
+[data-auth-footer] a:hover,[data-auth-back]:hover{text-decoration:underline}
+[data-auth-page] [aria-label="Verificação de segurança"]{min-width:0;max-width:100%}
+@media(max-width:480px){
+  [data-auth-page]{padding:var(--vt-space-4) var(--vt-space-2)}
+  [data-auth-page] [data-auth-card]{padding:var(--vt-space-4) 0;background:transparent;border:0;box-shadow:none}
+  [data-auth-brand]{margin-bottom:var(--vt-space-6)}
+  [data-auth-page] input:not([type=checkbox]):not([type=radio]){font-size:var(--vt-text-base)}
+}
