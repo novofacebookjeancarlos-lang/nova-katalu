@@ -60,7 +60,7 @@ const send=(res,status,data,type="application/json")=>{res.writeHead(status,{...
 const http=createServer(async(req,res)=>{
  try{
   const url=new URL(req.url,api),owner=req.headers.authorization==="Bearer "+token;
-  if(req.method==="OPTIONS"){res.writeHead(204,headers);return res.end()}
+  if(req.method==="OPTIONS"){res.writeHead(204,{...headers,"access-control-allow-headers":req.headers["access-control-request-headers"]??headers["access-control-allow-headers"]});return res.end()}
   if(url.pathname==="/fixture-upload"){
    assert(owner&&req.method==="POST"&&req.headers["x-shop"]===shop);const bytes=await body(req),type=req.headers["content-type"];
    assert(/^image\/(png|jpeg|webp|avif)$/.test(type)&&bytes.length>0);
@@ -112,11 +112,16 @@ const editorUrl=origin+"/__f03_editor?shop="+shop+"&token="+token;
 const store=p=>p.locator('[data-storefront="classico"]');
 async function prepare(width,height=900){
  const p=await browser.newPage({viewport:{width,height},reducedMotion:"reduce"});
- await p.route("**/*",route=>{
+ p.on("pageerror",e=>console.error("F03 browser error:",e.message));
+ p.on("console",m=>{if(m.type()==="error")console.error("F03 browser console:",m.text())});
+ p.on("requestfailed",req=>{if(req.url().startsWith(origin)||req.url().startsWith(api))console.error("F03 request failed:",new URL(req.url()).pathname,req.failure())});
+ p.on("response",res=>{if(res.status()>=400&&(res.url().startsWith(origin)||res.url().startsWith(api)))console.error("F03 HTTP",res.status(),new URL(res.url()).pathname)});
+ await p.route("**/*",async route=>{
   const u=new URL(route.request().url());
   if(u.origin===origin&&u.pathname==="/__f03_editor")return route.fulfill({contentType:"text/html",body:html});
-  if(u.origin===origin&&u.pathname==="/api/media"&&route.request().method()==="POST")return route.continue({url:api+"/fixture-upload"});
-  if(u.origin===origin||u.origin===api)return route.continue();
+  if(u.origin===origin&&u.pathname==="/api/media"&&route.request().method()==="POST")return route.fulfill({response:await route.fetch({url:api+"/fixture-upload"})});
+  if(u.origin===api)return route.fulfill({response:await route.fetch()});
+  if(u.origin===origin)return route.continue();
   return route.abort();
  });
  return p;
@@ -160,7 +165,7 @@ try{
  for(let i=0;i<160;i++){if(await fetch(origin).then(r=>r.ok,()=>false))break;if(i===159)throw Error("Vite unavailable");await new Promise(r=>setTimeout(r,250))}
  browser=await chromium.launch();
  const art=await artwork(),editor=await prepare(1440,1000);
- await goto(editor,editorUrl);await ready(editor);
+ await goto(editor,editorUrl);try{await ready(editor)}catch(e){console.error("F03 editor mount:",await editor.locator("body").innerText().catch(()=>"(unavailable)"));await editor.screenshot({path:path.join(out,"editor-mount-failure.png"),fullPage:true}).catch(()=>{});throw e}
  assert.equal((await signature(editor)).name,oldTheme.name);
  await editor.locator("#edit-data").getByLabel("Nome",{exact:true}).fill("ATLETA");
  await editor.getByLabel("Barra de aviso (opcional)").fill("Sua próxima conquista começa aqui. Conheça nossa seleção.");
