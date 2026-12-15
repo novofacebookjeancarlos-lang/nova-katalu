@@ -38,8 +38,11 @@ test("first-purchase identity is checked on both quote and final checkout", () =
 
 test("merchant edits existing coupons without inventing another financial rule", () => {
   const marketing = read("src/features/marketing/index.tsx");
-  assert.match(marketing, /first_purchase_only:boolean/);
+  const types = read("src/features/marketing/types.ts");
+  const forms = read("src/features/marketing/forms.tsx");
+  assert.match(types, /first_purchase_only:boolean/);
   assert.match(marketing, /first_purchase_only:coupon\.first_purchase_only\?\?false/);
-  assert.match(marketing, /Exclusivo para primeira compra/);
-  assert.doesNotMatch(marketing, /storefront_coupon_discount\(/);
+  assert.match(forms, /Exclusivo para primeira compra/);
+  assert.match(forms, /first_purchase_only:e\.target\.checked/);
+  assert.doesNotMatch(marketing+types+forms, /storefront_coupon_discount\(/);
 });

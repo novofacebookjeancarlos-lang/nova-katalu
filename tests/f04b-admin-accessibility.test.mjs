@@ -96,11 +96,18 @@ test("Visual journeys collect accessibility failures before their mandatory fina
  }
 });
 
-test("Control access ripple keeps white button text AA throughout the animation",()=>{
- for(const path of ["src/features/control/login.tsx","src/features/control/index.tsx"]){
-  assert.match(read(path),/<RippleButton className="ca-submit" rippleColor="var\(--vt-ink\)"/);
- }
+test("Control access actions retain white text AA during press and busy feedback",()=>{
+ const login=read("src/features/control/login.tsx");
+ const restricted=read("src/features/control/index.tsx");
+ const prim=read("src/ui/vitrina/primitives.tsx"),css=read("src/ui/vitrina/primitives.css");
+ assert.match(login,/<ActionButton className="ca-submit"[^>]*busy=\{busy\}/);
+ assert.match(prim,/data-vt-action="" data-variant=\{variant\} data-state=\{state\}/);
+ assert.match(css,/\[data-vt-action\]\[data-variant=primary\]\[data-state=busy\]\{background:var\(--vt-primary-bg,var\(--vt-blue\)\);color:var\(--vt-primary-fg,var\(--vt-on-primary,#fff\)\)/);
+ assert.match(css,/body\[data-platform-controls\] \[data-vt-ripple-layer\]\{display:none\}/);
+ assert.match(restricted,/<RippleButton className="ca-submit" rippleColor="var\(--vt-ink\)"/);
  const base=resolve(palette["--vt-blue"]),ripple=resolve(palette["--vt-ink"]);
+ assert.ok(ratio("#ffffff",base)>=4.5);
+ assert.ok(ratio("#ffffff",palette["--vt-blue-hover"])>=4.5);
  const mix=(a,b,alpha)=>"#"+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-alpha)+parseInt(b.slice(i,i+2),16)*alpha).toString(16).padStart(2,"0")).join("");
  assert.match(read("src/ui/vitrina/motion/interactions.css"),/\.km-ripple\{[^}]*opacity:\.3;/);
  for(let step=0;step<=30;step++)assert.ok(ratio("#ffffff",mix(base,ripple,step/100))>=4.5);
