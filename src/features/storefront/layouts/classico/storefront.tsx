@@ -1,8 +1,7 @@
 import { ResilientImage, categoryImageSources } from "../../shared/resilient-image";
-import type { PublicListingControls } from "../../shared/use-public-catalog-listing";
+import type { StorefrontProps } from "../../shared/contracts";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
-import type { AddVariants } from "../../shared/multi-variant";
 import { Link } from "@tanstack/react-router";
 import { ChevronRight, Search, ShoppingBag } from "lucide-react";
 import { Fragment, useState, type CSSProperties } from "react";
@@ -13,15 +12,12 @@ import { typePair } from "../../config/identity";
 import { layoutSettings } from "../../config/layout-settings";
 import "../segments/segments.css";
 import { BannerCarousel } from "../../shared/banner-carousel";
-import type { AddProduct } from "../../shared/product";
 import { Back, SegmentDetail } from "../segments/products";
 import { ClassicProductCard } from "./card";
 import { buildStorefrontShelves } from "./merchandising";
 import "./classico.css";
 
-export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpenBag, cartCount = 0, preview, listing }: {
-  catalog: Catalog; productId?: string; onAdd?: AddProduct; onAddMany?:AddVariants; onOpenBag?: () => void; cartCount?: number; preview?: boolean; listing?: PublicListingControls;
-}) {
+export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpenBag, cartCount = 0, preview, listing }: StorefrontProps) {
   const [demoNotice, setDemoNotice] = useState("");
   const [localQuery, setLocalQuery] = useState("");
   const query = listing?.query ?? localQuery;

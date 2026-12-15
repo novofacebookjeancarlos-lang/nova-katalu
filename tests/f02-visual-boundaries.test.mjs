@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readdirSync,readFileSync} from "node:fs";
+import {join,dirname,resolve,relative} from "node:path";
+import ts from "typescript";
+
+const root=resolve("src/features/storefront/layouts");
+const walk=p=>readdirSync(p,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(join(p,e.name)):[join(p,e.name)]);
+const paths=walk(root).filter(p=>/\.tsx?$/.test(p));
+const owner=p=>relative(root,p).split(/[\\/]/)[0];
+const edges=[];
+for(const file of paths){
+ const parsed=ts.createSourceFile(file,readFileSync(file,"utf8"),ts.ScriptTarget.Latest,true);
+ const visit=node=>{
+  let value;
+  if((ts.isImportDeclaration(node)||ts.isExportDeclaration(node))&&node.moduleSpecifier&&ts.isStringLiteral(node.moduleSpecifier))value=node.moduleSpecifier.text;
+  if(ts.isCallExpression(node)&&node.expression.kind===ts.SyntaxKind.ImportKeyword&&node.arguments.length===1&&ts.isStringLiteral(node.arguments[0]))value=node.arguments[0].text;
+  if(value?.startsWith(".")){
+   const target=resolve(dirname(file),value);
+   if(target.startsWith(root+"/")&&owner(file)!==owner(target))edges.push(relative(root,file).replaceAll("\\","/")+" -> "+relative(root,target).replaceAll("\\","/"));
+  }
+  ts.forEachChild(node,visit);
+ };
+ visit(parsed);
+}
+test("F02: no new direct imports between layouts, including type-only imports",()=>{
+ // Frozen historical debt; remove these two entries with their implementations.
+ // This transitional gate is not the final F02 acceptance gate.
+ const debt=["classico/storefront.tsx -> segments/products","classico/storefront.tsx -> segments/segments.css"];
+ assert.deepEqual(edges.filter(e=>!debt.includes(e)),[]);
+});
+test("F02: existing layout styles have explicit independent scope boundaries",()=>{
+ for(const path of ["classico/classico.css","segments/segments.css","vitrine2/home.css","vitrine2/detail.css"])
+  assert.match(readFileSync(join(root,path),"utf8"),/@scope\s*\(/,path);
+});

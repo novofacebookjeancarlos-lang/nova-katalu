@@ -10,7 +10,7 @@ import { ProductInformation } from "../../shared/store-footer";
 import { ProductImage, type AddProduct } from "../../shared/product";
 import { ProductPhotoZoom } from "../../shared/photo-zoom";
 import { ResilientImage } from "../../shared/resilient-image";
-import { fashionAxes, fashionValues } from "../segments/fashion-options";
+import { fashionAxes, fashionValues } from "../../shared/variant-axes";
 
 export function Vitrine2ProductDetail({
   catalog, product, settings, showPrice, onAdd,

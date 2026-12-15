@@ -1,3 +1,5 @@
+/* F02: scope existing declarations without introducing visual overrides. */
+@scope ([data-storefront="vitrine2"], [class~="v2-product-view"]) {
 /* Vitrine V2 product page - scoped visual interpretation of the supplied reference. */
 .v2-product-view {
   --v2-product-navy: #1b2d53;
@@ -325,4 +327,5 @@
 .v2-product-information {
   width: 100%;
   margin-top: 24px;
+}
 }

@@ -23,9 +23,8 @@ import { ResilientImage } from "../../shared/resilient-image";
 import { Vitrine2ProductDetail } from "./detail";
 import { Vitrine2TopBars, v2HeaderPalette } from "./header-bars";
 import { launchProducts } from "./launch-products";
-import type { PublicCheckoutStatus } from "../../../storefront-checkout/status-contract";
 import "./detail.css";
-import type { ClassicStorefront } from "../classico/storefront";
+import type { StorefrontProps } from "../../shared/contracts";
 import "./home.css";
 
 type HorizontalRailProps = {
@@ -147,7 +146,7 @@ function Rail({
   );
 }
 
-export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { checkoutStatus?: PublicCheckoutStatus }) {
+export function VitrineHome(props: StorefrontProps) {
   const { catalog, preview, cartCount, onOpenBag, onAdd, productId, checkoutStatus, listing } = props;
   const { theme, slug } = catalog;
   const fonts = typePair(theme.font);

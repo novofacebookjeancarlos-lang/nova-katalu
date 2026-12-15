@@ -14,7 +14,7 @@ import { ProductPhotoZoom } from "../../shared/photo-zoom";
 import { RippleButton } from "../../../../ui/vitrina/motion/ripple-button";
 import { useState, type ReactNode } from "react";
 import { colorSwatch } from "../../../../lib/variant-colors";
-import { fashionAxes, fashionValues } from "./fashion-options";
+import { fashionAxes, fashionValues } from "../../shared/variant-axes";
 import { money } from "../../../../lib/brand";
 import type { Product, Variant } from "../../../../lib/catalog";
 import type { StorefrontSettings } from "../../config/defaults";

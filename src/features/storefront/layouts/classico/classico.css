@@ -1,3 +1,5 @@
+/* F02: scope existing declarations without introducing visual overrides. */
+@scope ([data-storefront="classico"], [class~="classico-store"]) {
 
 .classico-store.virtual-store {
   --virtual-ink: #142131;
@@ -311,4 +313,5 @@
   width: 100%;
   height: auto;
   object-fit: cover;
+}
 }

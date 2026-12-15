@@ -1,3 +1,5 @@
+/* F02: scope existing declarations without introducing visual overrides. */
+@scope ([data-storefront="vitrine2"], [class~="v2-home"], [class~="v2-product-view"]) {
 .v2-home {
   --edge: clamp(16px, 3.5vw, 72px);
   --blue: var(--shop-primary, #0959ef);
@@ -667,4 +669,5 @@ button.v2-scroll-nav {
 @container (max-width:850px){
  .v2-device-banner-desktop{display:none}
  .v2-device-banner-mobile{display:block}
+}
 }
