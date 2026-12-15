@@ -6,6 +6,7 @@ import { orderErrorMessage } from "../features/storefront/shared/order-errors";
 import { orderMessage, whatsappContact, type CatalogReceipt } from "../features/storefront/shared/contact";
 import { readPixSession,persistPixSession,type PixSession } from "../features/storefront-checkout/pix-session";
 import { ShoppingBag } from "../features/storefront/shared/bag";
+import { useBagDialog } from "../features/storefront/shared/use-bag-dialog";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
 import { type Catalog, type Product } from "../lib/catalog";
@@ -78,7 +79,7 @@ function Shop() {
 }
 
 function ShopContent({ initial, category, product, detail }: { initial: PublicCatalogWindow; category: string; product?: string; detail?: PublicCatalogWindow | null }) {
-  const bag = useRef<HTMLDialogElement>(null);
+  const bag = useBagDialog();
   const { listing, paged, query, setQuery, setFavorites, loading, failed, unavailable, retry, loadMore } =
     usePublicCatalogListing(initial, category, category, Boolean(product));
   const pageCatalog = product ? detail ?? (paged ? { ...initial, products: [] } : listing) : listing;
@@ -106,9 +107,9 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   const [onlineChecked,setOnlineChecked] = useState(false);
   const [pixSession,setPixSession]=useState<PixSession|null>(null);
   useEffect(()=>{if(catalog.sales_mode==="storefront"&&catalog.id!=="demo")setPixSession(readPixSession(catalog.slug));},[catalog.slug,catalog.sales_mode,catalog.id]);
-  useEffect(()=>{if(pixSession&&bag.current&&!bag.current.open)bag.current.showModal();},[pixSession?.key]);
+  useEffect(()=>{if(pixSession)bag.open();},[pixSession?.key,bag]);
   function updatePixSession(session:PixSession|null){persistPixSession(catalog.slug,session);setPixSession(session);}
-  function finishPix(paid:boolean){updatePixSession(null);if(paid){setCart({});setRequestKey(undefined);bag.current?.close();}setMessage("");}
+  function finishPix(paid:boolean){updatePixSession(null);if(paid){setCart({});setRequestKey(undefined);bag.close();}setMessage("");}
   useEffect(()=>{
     if(catalog.sales_mode!=="storefront" || catalog.id==="demo") return;
     const controller=new AbortController();
@@ -182,7 +183,7 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
     && (catalog.id === "demo" || catalog.sales_mode !== "storefront" ||
       (checkoutStatus.enabled && checkoutStatus.deliveryReady));
   function openBag() {
-    if (bag.current && !bag.current.open) bag.current.showModal();
+    bag.open();
   }
   function changeQuantity(id: string, quantity: number) {
     if(!ready||busy||pixSession)return;

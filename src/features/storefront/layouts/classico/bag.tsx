@@ -3,7 +3,7 @@ import {productPhotoSources} from "../../../../lib/product-photo";
 import {brandAsset,type SocialName} from "../../config/footer";
 import {ArrowRight,CheckCircle2,Minus,Plus,ShoppingBag as BagIcon,Trash2,X} from "lucide-react";
 import {AnimatePresence,motion,useReducedMotion} from "motion/react";
-import {useEffect,type CSSProperties} from "react";
+import type {CSSProperties} from "react";
 import {money} from "../../../../lib/brand";
 import {bagModel,type BagProps} from "../../shared/bag-model";
 import {RippleButton} from "./ripple-button";
@@ -21,9 +21,8 @@ function BrandIcon({name}:{name:SocialName|"whatsapp"|"google"}){
 export function ShoppingBag({ dialog, catalog, cart, change, order, busy, message, whatsapp, deliveryReady=true,pixEnabled=false,cardPublicKey,pixSession,onPixSession,onPixFinish }: BagProps) {
   const reduce=useReducedMotion();
   const {showPrice,lines,itemCount,subtotal,accent,placement}=bagModel(catalog,cart);
-  const close=()=>dialog.current?.close();
-  useEffect(()=>{if(pixSession&&dialog.current&&!dialog.current.open)dialog.current.showModal();},[pixSession?.key,dialog]);
-  return <div data-layout-bag="classico"><dialog className={`vs-bag vs-bag-${placement}`} data-bag-parts={`vs-bag vs-bag-${placement}`} ref={dialog}
+  const close=dialog.close;
+  return <div data-layout-bag="classico"><dialog className={`vs-bag vs-bag-${placement}`} data-bag-parts={`vs-bag vs-bag-${placement}`} ref={dialog.attach} onClose={event=>dialog.didClose(event.currentTarget)}
     style={{ "--vs-accent": accent.bg, "--vs-ink": accent.fg } as CSSProperties} aria-labelledby="vs-bag-title"><CheckoutFeedbackProvider>
     <header className="vs-bag-header" data-bag-parts="vs-bag-header">
       <div><span>Seu pedido na {catalog.theme.name}</span><h2 id="vs-bag-title">Minha sacola <small>{itemCount} {itemCount === 1 ? "item" : "itens"}</small></h2></div>

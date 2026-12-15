@@ -1,11 +1,12 @@
-import type {FormEvent,RefObject} from "react";
+import type {FormEvent} from "react";
+import type {BagDialogController} from "./bag-dialog-controller";
 import {readableAccent,type Catalog} from "../../../lib/catalog";
 import {layoutSettings} from "../config/layout-settings";
 import {getThemeId} from "../config/defaults";
 import {purchaseCapabilities} from "../config/capabilities";
 import type {PixSession} from "../../storefront-checkout/pix-session";
 export type BagProps = {
-  dialog: RefObject<HTMLDialogElement | null>; catalog: Catalog; cart: Record<string, number>;
+  dialog: BagDialogController; catalog: Catalog; cart: Record<string, number>;
   change: (id: string, quantity: number) => void; order: (event: FormEvent<HTMLFormElement>) => void;
   busy: boolean; message: string; whatsapp: string; deliveryReady?:boolean;
   pixEnabled?:boolean;cardPublicKey?:string|null;pixSession?:PixSession|null;onPixSession?:(session:PixSession|null)=>void;onPixFinish?:(paid:boolean)=>void;
