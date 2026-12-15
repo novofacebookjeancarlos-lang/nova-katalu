@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readdirSync,readFileSync} from "node:fs";
+import {existsSync,statSync,readdirSync,readFileSync} from "node:fs";
 import {join,dirname,resolve,relative} from "node:path";
 import ts from "typescript";
 
@@ -69,4 +69,64 @@ test("F02: storefront dispatcher dynamically loads each renderer; no eager layou
 test("F02: merchant table rules stop at storefront roots",()=>{
  const css=readFileSync(resolve("src/styles/merchant-tables.css"),"utf8");
  assert.ok(css.includes('@scope ([class~="katalu-admin"]) to ([data-storefront])'));
+});
+
+const sourceRoot=resolve("src");
+const footerEntry=resolve("src/features/storefront/shared/store-footer.tsx");
+function resolveSource(file,spec){
+ if(!spec.startsWith(".")&&!spec.startsWith("@/"))return null;
+ const base=spec.startsWith("@/")?resolve("src",spec.slice(2)):resolve(dirname(file),spec);
+ const candidate=[base,...[".ts",".tsx",".js",".jsx",".css"].map(ext=>base+ext),...["index.ts","index.tsx","index.js"].map(name=>join(base,name))].find(p=>existsSync(p)&&statSync(p).isFile());
+ assert.ok(candidate,"Unresolved runtime dependency: "+relative(sourceRoot,file)+" -> "+spec);
+ return candidate;
+}
+function inspectModule(file){
+ const src=readFileSync(file,"utf8");
+ if(file.endsWith(".css"))return {visual:true,imports:[...src.matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/g)].map(m=>m[1])};
+ const parsed=ts.createSourceFile(file,src,ts.ScriptTarget.Latest,true);
+ let visual=false;const imports=[];
+ const visit=node=>{
+  if(ts.isJsxElement(node)||ts.isJsxSelfClosingElement(node)||ts.isJsxFragment(node))visual=true;
+  if(ts.isImportDeclaration(node)&&ts.isStringLiteral(node.moduleSpecifier)){
+   const clause=node.importClause;
+   const typesOnly=clause?.isTypeOnly||(!clause?.name&&clause?.namedBindings&&ts.isNamedImports(clause.namedBindings)&&clause.namedBindings.elements.length>0&&clause.namedBindings.elements.every(e=>e.isTypeOnly));
+   if(!typesOnly)imports.push(node.moduleSpecifier.text);
+  }
+  if(ts.isExportDeclaration(node)&&node.moduleSpecifier&&ts.isStringLiteral(node.moduleSpecifier)&&!node.isTypeOnly&&!(node.exportClause&&ts.isNamedExports(node.exportClause)&&node.exportClause.elements.length>0&&node.exportClause.elements.every(e=>e.isTypeOnly)))imports.push(node.moduleSpecifier.text);
+  if(ts.isCallExpression(node)){
+   if(node.expression.kind===ts.SyntaxKind.ImportKeyword||node.expression.getText(parsed)==="require"){
+    assert.ok(node.arguments.length===1&&ts.isStringLiteral(node.arguments[0]),"Non-auditable import: "+relative(sourceRoot,file));
+    imports.push(node.arguments[0].text);
+   }
+   if(/(?:^|\.)(?:createElement|jsx|jsxs)$/.test(node.expression.getText(parsed)))visual=true;
+  }
+  ts.forEachChild(node,visit);
+ };
+ visit(parsed);
+ return {visual,imports};
+}
+test("F02: complete transitive runtime dependency graph has no visual authority outside each layout except footer",()=>{
+ const violations=[];
+ for(const layout of ["classico","segments","vitrine2"]){
+  const base=join(root,layout),visited=new Set();
+  const visit=(file,chain)=>{
+   if(visited.has(file))return;visited.add(file);
+   if(file===footerEntry)return; // the one explicitly authorized institutional component
+   const {visual,imports}=inspectModule(file);
+   if(!file.startsWith(base+"/")&&(visual||file.startsWith(resolve("src/ui")+"/")||file.startsWith(root+"/")))violations.push([...chain,file].map(p=>relative(sourceRoot,p)).join(" -> "));
+   for(const spec of imports){const next=resolveSource(file,spec);if(next)visit(next,[...chain,file]);}
+  };
+  for(const file of walk(base).filter(p=>/\.(?:tsx?|css)$/.test(p)))visit(file,[]);
+ }
+ assert.deepEqual(violations,[]);
+});
+test("F02: platform primitive and select styles cannot reach a layout or its dialog/portal",()=>{
+ for(const path of ["src/styles.css","src/ui/vitrina/primitives.css","src/ui/vitrina/select.css"]){
+  assert.ok(readFileSync(path,"utf8").includes("@scope (body) to ([data-layout-boundary], [data-layout-bag], [data-zoom-owner])"),path);
+ }
+});
+test("F02: every layout owns bag, checkout, carousel, media, zoom and foundation",()=>{
+ for(const layout of ["classico","segments","vitrine2"])for(const file of ["bag.tsx","bag.css","checkout-form.tsx","catalog-checkout.tsx","pix-checkout.tsx","card-brick.tsx","banner-carousel.tsx","media.tsx","photo-zoom.tsx","foundation.css"]){
+  assert.ok(existsSync(join(root,layout,file)),layout+"/"+file);
+ }
 });
