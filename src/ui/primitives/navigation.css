@@ -1,0 +1,8 @@
+@layer primitives {
+  .ui-tabs { display:grid; gap:var(--ui-space-3); min-inline-size:0; }
+  .ui-tab-list { display:flex; flex-wrap:wrap; gap:var(--ui-space-2); border-block-end:var(--ui-border-width) solid var(--ui-color-border); }
+  .ui-tab { display:flex; align-items:center; min-block-size:var(--ui-touch); min-inline-size:var(--ui-touch); padding:var(--ui-space-2) var(--ui-space-3); border:0; border-block-end:var(--ui-focus-width) solid transparent; background:transparent; color:var(--ui-color-muted); font-weight:var(--ui-font-weight-medium); }
+  .ui-tab[aria-selected="true"] { color:var(--ui-color-brand); border-block-end-color:var(--ui-color-brand); }
+  .ui-tab-panel { min-inline-size:0; }
+  .ui-pagination { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--ui-space-2); color:var(--ui-color-muted); font-size:var(--ui-font-size-sm); }
+}

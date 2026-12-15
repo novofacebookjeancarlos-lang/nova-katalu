@@ -1,0 +1,5 @@
+# F1 — Fundação integrada (Emenda 11)
+Estado: proposta visual em desenvolvimento, sem aprovação estética ou publicação.
+Base de trabalho: e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 (PR #330, ainda separado da produção).
+A nova autoridade fica em src/ui/tokens.css, primitivos e padrões oficiais em src/ui/index.ts. Os valores da proposta são provisórios: branco/gelo, azul existente, tipografia de sistema, controles de 44px. Nenhuma loja utiliza os tokens administrativos novos. O catálogo tem entrada somente em tests/fixtures, servido pelo servidor local de desenvolvimento e não é rota TanStack nem página de produção.
+O isolamento inicial usa Shadow DOM e reset escopado; nenhuma rota de produção foi migrada. O CSS legado existente não deve ser removido nem ter sua cascata alterada sem prova de paridade (Emenda 3). A camada legacy global, catraca de coexistência e revisão da documentação histórica serão validadas antes de considerar a missão concluída. A ilha ainda exige avaliação de SSR e integração futura dos shells. A proposta não implica autorização de publicação.

@@ -1,0 +1,18 @@
+@layer primitives {
+  .ui-field { display:grid; gap:var(--ui-space-2); min-inline-size:0; }
+  .ui-label { font-weight:var(--ui-font-weight-semibold); }
+  .ui-field-hint { color:var(--ui-color-muted); font-size:var(--ui-font-size-sm); }
+  .ui-field-error { color:var(--ui-color-danger); font-size:var(--ui-font-size-sm); }
+  .ui-input {
+    display:block; inline-size:100%; min-inline-size:0; min-block-size:var(--ui-touch);
+    border:var(--ui-border-width) solid var(--ui-color-control-border);
+    border-radius:var(--ui-radius-sm); padding:var(--ui-space-2) var(--ui-space-3);
+    background:var(--ui-color-surface); color:var(--ui-color-text); font-size:var(--ui-font-size-base);
+  }
+  .ui-input::placeholder { color:var(--ui-color-muted); opacity:1; }
+  .ui-input[aria-invalid="true"] { border-color:var(--ui-color-danger); }
+  .ui-input:disabled { background:var(--ui-color-disabled-bg); color:var(--ui-color-disabled-text); }
+  .ui-textarea { min-block-size:calc(var(--ui-touch) + var(--ui-space-8)); resize:block; }
+  .ui-choice { display:flex; align-items:center; gap:var(--ui-space-3); min-block-size:var(--ui-touch); cursor:pointer; }
+  .ui-choice-input { inline-size:var(--ui-check-size); block-size:var(--ui-check-size); flex:none; accent-color:var(--ui-color-brand); }
+}

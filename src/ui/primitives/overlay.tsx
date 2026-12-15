@@ -1,0 +1,22 @@
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { Button } from "./button";
+export function Dialog({title,open,onClose,busy=false,variant="dialog",children}:{title:string;open:boolean;onClose:()=>void;busy?:boolean;variant?:"dialog"|"sheet";children:ReactNode}){
+  const ref=useRef<HTMLDialogElement>(null),id=useId();
+  useEffect(()=>{
+    const dialog=ref.current;
+    if(!dialog||!open)return;
+    const root=dialog.getRootNode();
+    const prior=root instanceof ShadowRoot?root.activeElement:document.activeElement;
+    if(!dialog.open)dialog.showModal();
+    return ()=>{if(dialog.open)dialog.close();if(prior instanceof HTMLElement&&prior.isConnected)prior.focus();};
+  },[open]);
+  return <dialog className="ui-dialog" data-variant={variant} ref={ref} aria-labelledby={id}
+    onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
+    <div className="ui-dialog-header"><h2 id={id}>{title}</h2><Button aria-label="Fechar" disabled={busy} onClick={onClose}><X aria-hidden="true"/></Button></div>
+    <div className="ui-dialog-body">{children}</div>
+  </dialog>;
+}
+export function Menu({label,children}:{label:string;children:ReactNode}){
+  return <details className="ui-menu"><summary className="ui-menu-trigger">{label}</summary><div className="ui-menu-content">{children}</div></details>;
+}
