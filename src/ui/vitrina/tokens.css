@@ -59,7 +59,18 @@
   --vt-content-max:1280px;
   --vt-stat-min-width:220px;
   --vt-page-gutter:clamp(16px,2.3vw,32px);
-  --vt-motion:160ms cubic-bezier(.2,.72,.2,1);
+  /* Interaction scale: finite transitions, not loading indicators. */
+  --vt-motion-fast:100ms;
+  --vt-motion-control:160ms;
+  --vt-motion-menu:200ms;
+  --vt-motion-expand:240ms;
+  --vt-motion-overlay:280ms;
+  --vt-motion-ripple:280ms;
+  --vt-motion-ease:cubic-bezier(.2,.72,.2,1);
+  --vt-motion-enter:cubic-bezier(.16,1,.3,1);
+  --vt-motion:var(--vt-motion-control) var(--vt-motion-ease);
+  --vt-overlay-scrim:rgb(16 27 45 / .56);
+  --vt-gallery-scrim:rgb(16 21 28 / .74);
   /* Inherited root snapshot for storefront previews. */
   --vt-platform-font:var(--vt-font);
   --vt-platform-ink:var(--vt-ink);

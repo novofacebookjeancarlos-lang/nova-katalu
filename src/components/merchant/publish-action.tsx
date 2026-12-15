@@ -10,15 +10,15 @@ export function PublishAction({publish,label,revision,disabled=false}:{publish:(
   const running=useRef(false);
   const [savedRevision,setSavedRevision]=useState<string>();
   return <div className="ms-save">
-    <ActionButton type="button" variant="primary" className="ms-save-button" busy={state==="busy"} disabled={disabled} onClick={async()=>{
+    <ActionButton type="button" variant="primary" className="ms-save-button" busy={state==="busy"} confirmed={state==="saved"&&savedRevision===revision} disabled={disabled} onClick={async()=>{
       if(running.current)return;
       running.current=true;setState("busy");
       try{const ok=await publish();if(ok)setSavedRevision(revision);setState(ok?"saved":"error");/* The shared editor owns save/publish notifications. */}catch{setState("error");notify("error","Não foi possível publicar. Confira sua conexão e tente novamente.");}finally{running.current=false;}
     }}>
-      {state==="busy"?"Publicando…":<><Send size={17} aria-hidden="true"/>{label}</>}
+      {state==="busy"?"Publicando…":<>{!(state==="saved"&&savedRevision===revision)&&<Send size={17} aria-hidden="true"/>}{label}</>}
     </ActionButton>
     <span className="ms-save-feedback" role="status">
-      {state==="saved"&&savedRevision===revision&&<motion.span initial={reduce?false:{opacity:0,y:5}} animate={{opacity:1,y:0}}><Check size={14}/> Publicado com sucesso</motion.span>}
+      {state==="saved"&&savedRevision===revision&&<motion.span initial={reduce?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:reduce?0:.16}}><Check size={14}/> Publicado com sucesso</motion.span>}
       {state==="error"&&<span className="ms-save-error">Não publicado. Confira o aviso.</span>}
     </span>
   </div>;

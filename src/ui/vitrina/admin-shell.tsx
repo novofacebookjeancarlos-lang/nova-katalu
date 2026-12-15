@@ -7,7 +7,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  const [collapsed,setCollapsed]=useState(false),[mobile,setMobile]=useState(false);
  const menu=useRef<HTMLButtonElement>(null);
  const page=useRef<HTMLDivElement>(null);
- useEffect(()=>{if(immersive||!page.current||matchMedia("(prefers-reduced-motion: reduce)").matches||!page.current.animate)return;const animation=page.current.animate([{transform:"translateY(10px)"},{transform:"translateY(0)"}],{duration:440,easing:"cubic-bezier(.16,1,.3,1)"});return()=>animation.cancel();},[title,immersive]);
+ useEffect(()=>{if(immersive||!page.current||matchMedia("(prefers-reduced-motion: reduce)").matches||!page.current.animate)return;const animation=page.current.animate([{transform:"translateY(4px)"},{transform:"translateY(0)"}],{duration:180,easing:"cubic-bezier(.16,1,.3,1)"});return()=>animation.cancel();},[title,immersive]);
  useEffect(()=>{try{setCollapsed(localStorage.getItem("katalu:rail:"+kind)==="compact");}catch{}},[kind]);
  useEffect(()=>{
    
@@ -34,15 +34,15 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  <div className="ka-nav" onClick={e=>{const target=e.target as HTMLElement;if(target.closest("a"))setMobile(false);if(merchant&&collapsed&&target.closest("button[aria-controls]"))toggleRail();}}>{navigation}</div><div className="ka-account">{account}</div></aside>
  {<Dialog.Root open={mobile} onOpenChange={setMobile}>
    <Dialog.Portal>
-     <Dialog.Overlay className="ka-menu-backdrop" />
-     <Dialog.Content className="ka-merchant-menu" data-kind={kind} data-admin-appearance={merchant?"tailadmin":undefined} onCloseAutoFocus={event=>{event.preventDefault();menu.current?.focus();}}>
+     <Dialog.Overlay className="ka-menu-backdrop" data-shell-menu-backdrop="" />
+     <Dialog.Content className="ka-merchant-menu" data-shell-menu="" data-kind={kind} data-admin-appearance={merchant?"tailadmin":undefined} onCloseAutoFocus={event=>{event.preventDefault();menu.current?.focus();}}>
        <div className="ka-menu-heading">
          <Dialog.Title>{kind==="control"?"Navegação administrativa":"Navegação da loja"}</Dialog.Title>
          <Dialog.Close aria-label="Fechar menu"><X aria-hidden="true" size={19}/></Dialog.Close>
        </div>
        <Dialog.Description className="sr-only">{kind==="control"?"Acesse as áreas administrativas e sua conta.":"Acesse sua operação, configurações e conta."}</Dialog.Description>
-       <div className="ka-nav" onClick={event=>{if((event.target as HTMLElement).closest("a"))setMobile(false);}}>{navigation}</div>
-       <div className="ka-account">{account}</div>
+       <div className="ka-nav" data-shell-menu-nav="" onClick={event=>{if((event.target as HTMLElement).closest("a"))setMobile(false);}}>{navigation}</div>
+       <div className="ka-account" data-shell-menu-account="">{account}</div>
      </Dialog.Content>
    </Dialog.Portal>
  </Dialog.Root>}

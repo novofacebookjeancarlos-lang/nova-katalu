@@ -89,7 +89,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
           <a href="/acesso">Voltar ao login <ArrowRight size={15} aria-hidden="true" /></a>}
       </nav>
 
-      <motion.div key={modo} className="access-content" initial={reduce?false:{y:12}} animate={{y:0}} transition={{duration:reduce?0:.35}}> 
+      <motion.div key={modo} className="access-content" initial={reduce?false:{y:12}} animate={{y:0}} transition={{duration:reduce?0:.18}}> 
         <header className="access-heading">
           <span className="access-symbol" aria-hidden="true">{modo==="cadastro"?<UserRound size={22}/>:modo==="recuperar"?<Mail size={22}/>:<KeyRound size={22}/>}</span>
           <h1 id="access-heading">{heading}</h1><p>{description}</p>
@@ -104,8 +104,8 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
               <input id="access-password" name="password" required type={showPassword ? "text" : "password"}
                 minLength={passwordMinimum} autoComplete={modo === "entrar" ? "current-password" : "new-password"}
                 aria-describedby={modo !== "entrar" ? "access-password-hint" : undefined} />
-              <button type="button" className="access-password-toggle" onClick={() => setShowPassword(value => !value)}
-                aria-pressed={showPassword} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff size={19} /> : <Eye size={19} />}</button>
+              <button type="button" className="access-password-toggle" data-password-visibility="" onClick={() => setShowPassword(value => !value)}
+                aria-pressed={showPassword} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff key="visible" size={19} aria-hidden="true" /> : <Eye key="hidden" size={19} aria-hidden="true" />}</button>
             </div>
             {modo === "entrar" ? <a className="access-recover" href="/acesso?modo=recuperar">Esqueceu a senha?</a> :
               <small id="access-password-hint">Use pelo menos {passwordMinimum} caracteres.</small>}

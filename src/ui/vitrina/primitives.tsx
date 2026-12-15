@@ -2,9 +2,9 @@ import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, InputHTMLAttr
 import { AlertCircle, CheckCircle2, Info, LoaderCircle } from "lucide-react";
 
 type ButtonVariant="primary"|"secondary"|"danger";
-export function ActionButton({variant="primary",busy=false,children,...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:ButtonVariant;busy?:boolean}){
- return <button {...props} className={["vt-button",props.className].filter(Boolean).join(" ")} data-variant={variant} disabled={busy||props.disabled} aria-busy={busy||undefined}>
-  {busy?<LoaderCircle size={16} className="vt-button-spinner" aria-hidden="true"/>:null}{children}
+export function ActionButton({variant="primary",busy=false,confirmed=false,children,...props}:ButtonHTMLAttributes<HTMLButtonElement>&{variant?:ButtonVariant;busy?:boolean;confirmed?:boolean}){
+ return <button {...props} className={["vt-button",props.className].filter(Boolean).join(" ")} data-vt-action="" data-variant={variant} data-state={busy?"busy":confirmed?"success":"idle"} disabled={busy||props.disabled} aria-busy={busy||undefined}>
+  {busy?<LoaderCircle size={16} className="vt-button-spinner" aria-hidden="true"/>:confirmed?<CheckCircle2 size={16} data-vt-confirm-icon="" aria-hidden="true"/>:null}{children}
  </button>;
 }
 export function Panel({title,description,actions,children,className=""}:{title?:string;description?:string;actions?:ReactNode;children:ReactNode;className?:string}){

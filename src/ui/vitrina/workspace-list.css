@@ -20,3 +20,14 @@
 .vt-entity-copy small{font-size:var(--vt-text-xs);line-height:1.4;color:var(--vt-muted);font-weight:500}
 .vt-entity-action{display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-width:max-content;white-space:nowrap;overflow-wrap:normal;word-break:normal;min-height:40px;padding:var(--vt-space-2) var(--vt-space-3);border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-sm);background:var(--vt-surface);color:var(--vt-ink);font-weight:650}
 .vt-entity-action:hover:not(:disabled){border-color:var(--vt-blue);background:var(--vt-blue-tint);color:var(--vt-blue-hover)}
+
+/* Shared selection list; one owner for product editor and freight workspace. */
+[data-bulk-selection="review"]{display:grid;gap:var(--vt-space-2);min-width:0}
+[data-bulk-selection="head"]{display:flex;align-items:center;justify-content:space-between;gap:var(--vt-space-2);flex-wrap:wrap}
+[data-bulk-selection="list"]{max-height:300px;overflow:auto;overscroll-behavior:contain;border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);min-width:0}
+[data-bulk-selection="list"] [data-bulk-choice]{display:flex;align-items:center;gap:var(--vt-space-3);padding:var(--vt-space-3);margin:0;min-height:var(--vt-control-min-height);border-bottom:1px solid var(--vt-line);cursor:pointer}
+[data-bulk-selection="list"] [data-bulk-choice]:last-child{border-bottom:0}
+[data-bulk-selection="list"] [data-bulk-choice] span{display:grid;min-width:0;overflow-wrap:anywhere}
+[data-bulk-selection="list"] small{color:var(--vt-muted);font-weight:400}
+[data-bulk-selection="list"] [data-bulk-choice] input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;padding:0;flex:none}
+[data-bulk-selection="list"]>p{padding:var(--vt-space-3);margin:0}
