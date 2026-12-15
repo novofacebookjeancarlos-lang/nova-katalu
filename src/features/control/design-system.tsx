@@ -23,7 +23,8 @@ const colors = [
 export function DesignSystem() {
   const [resolvedColors,setResolvedColors]=useState<Record<string,string>>({});
   useEffect(()=>{
-    const style=getComputedStyle(document.documentElement);
+    const scope=document.querySelector('[data-kind="control"][data-admin-appearance="tailadmin"]');
+    const style=getComputedStyle(scope??document.documentElement);
     setResolvedColors(Object.fromEntries(colors.map(({token})=>[token,style.getPropertyValue("--vt-"+token).trim()])));
   },[]);
   const [enabled,setEnabled]=useState(true);

@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import {useEffect,useRef,useState,type ReactNode} from "react";
-import {Ellipsis,Menu,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
+import {Ellipsis,Menu,PanelLeftOpen,X} from "lucide-react";
 import {BrandLink} from "../../components/brand-link";
 import "./admin-shell.css";
 export function AdminShell({kind,title,navigation,account,children,immersive=false,headerContent,quickSearch}:{kind:"merchant"|"control";title:string;navigation:ReactNode;account:ReactNode;children:ReactNode;immersive?:boolean;headerContent?:ReactNode;quickSearch?:ReactNode}){
@@ -11,7 +11,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  useEffect(()=>{try{setCollapsed(localStorage.getItem("katalu:rail:"+kind)==="compact");}catch{}},[kind]);
  useEffect(()=>{
    
-   const query=matchMedia(kind==="control"?"(max-width: 900px)":"(max-width: 1279px)");
+   const query=matchMedia("(max-width: 1279px)");
    const dismiss=()=>{if(!query.matches)setMobile(false);};
    query.addEventListener("change",dismiss);
    return()=>query.removeEventListener("change",dismiss);
@@ -19,23 +19,23 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  const href=kind==="control"?"/control":"/painel";
  const merchant=kind==="merchant";
  const toggleRail=()=>{setCollapsed(!collapsed);try{localStorage.setItem("katalu:rail:"+kind,collapsed?"full":"compact");}catch{}};
- return <div className="katalu-admin" data-kind={kind} data-admin-appearance={merchant?"tailadmin":undefined} data-immersive={immersive || undefined} data-collapsed={collapsed} data-mobile={mobile}>
+ return <div className="katalu-admin" data-kind={kind} data-admin-appearance="tailadmin" data-immersive={immersive || undefined} data-collapsed={collapsed} data-mobile={mobile}>
  <a className="ka-skip" href="#katalu-main">Pular para conteúdo</a>
- <header className="ka-mobile" data-shell-header={merchant?"merchant":undefined}>{merchant?<>
+ <header className="ka-mobile" data-shell-header={kind}>
    <button data-shell-mobile-toggle type="button" ref={menu} aria-label="Menu" aria-expanded={mobile} aria-haspopup="dialog" onClick={()=>setMobile(!mobile)}>{mobile?<X size={22}/>:<Menu size={22}/>}</button>
    <button data-shell-desktop-toggle type="button" aria-label={collapsed?"Expandir menu":"Recolher menu"} aria-expanded={!collapsed} onClick={toggleRail}>{collapsed?<PanelLeftOpen size={22}/>:<Menu size={22}/>}</button>
    <span data-shell-mobile-brand><BrandLink href={href}/></span>
    {quickSearch&&<div data-shell-search-slot>{quickSearch}</div>}
-   <div data-shell-header-content>{headerContent}<a data-shell-account-link href="/conta" aria-label="Abrir minha conta"><span aria-hidden="true">K</span></a></div>
-   <details data-shell-mobile-actions><summary aria-label="Opções da conta e loja"><Ellipsis size={22} aria-hidden="true"/></summary><div>{headerContent}<a data-shell-account-link href="/conta">Minha conta</a></div></details>
- </>:<><BrandLink href={href}/><button type="button" ref={menu} aria-label="Menu" aria-expanded={mobile} aria-haspopup="dialog" onClick={()=>setMobile(!mobile)}>{mobile?<X size={19}/>:<Menu size={19}/>} Menu</button></>}</header>
- <aside className="ka-rail" id="ka-rail" data-shell-rail={merchant?"merchant":undefined}><div className="ka-rail-head"><BrandLink href={href}/>{merchant?<a data-shell-compact-logo href={href} aria-label="Katáluu">K</a>:<button className="ka-collapse" type="button" aria-label={collapsed?"Expandir menu":"Recolher menu"} aria-expanded={!collapsed} onClick={toggleRail}>{collapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button>}</div>
+   <div data-shell-header-content>{headerContent}{merchant?<a data-shell-account-link href="/conta" aria-label="Abrir minha conta"><span aria-hidden="true">K</span></a>:<span>Control</span>}</div>
+   {merchant&&<details data-shell-mobile-actions><summary aria-label="Opções da conta e loja"><Ellipsis size={22} aria-hidden="true"/></summary><div>{headerContent}<a data-shell-account-link href="/conta">Minha conta</a></div></details>}
+ </header>
+ <aside className="ka-rail" id="ka-rail" data-shell-rail={kind}><div className="ka-rail-head"><BrandLink href={href}/><a data-shell-compact-logo href={href} aria-label={merchant?"Katáluu":"Control"}>{merchant?"K":"C"}</a></div>
  {!merchant&&<div className="ka-identity"><span className="ka-mark">{kind==="control"?"C":"K"}</span><span className="ka-text"><strong>{kind==="control"?"Control":"Minha loja"}</strong><small>{kind==="control"?"Administração":"Área do lojista"}</small></span></div>}
  <div className="ka-nav" onClick={e=>{const target=e.target as HTMLElement;if(target.closest("a"))setMobile(false);if(merchant&&collapsed&&target.closest("button[aria-controls]"))toggleRail();}}>{navigation}</div><div className="ka-account">{account}</div></aside>
  {<Dialog.Root open={mobile} onOpenChange={setMobile}>
    <Dialog.Portal>
      <Dialog.Overlay className="ka-menu-backdrop" />
-     <Dialog.Content className="ka-merchant-menu" data-kind={kind} data-admin-appearance={merchant?"tailadmin":undefined} onCloseAutoFocus={event=>{event.preventDefault();menu.current?.focus();}}>
+     <Dialog.Content className="ka-merchant-menu" data-kind={kind} data-admin-appearance="tailadmin" onCloseAutoFocus={event=>{event.preventDefault();menu.current?.focus();}}>
        <div className="ka-menu-heading">
          <Dialog.Title>{kind==="control"?"Navegação administrativa":"Navegação da loja"}</Dialog.Title>
          <Dialog.Close aria-label="Fechar menu"><X aria-hidden="true" size={19}/></Dialog.Close>
@@ -46,5 +46,5 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
      </Dialog.Content>
    </Dialog.Portal>
  </Dialog.Root>}
- <main className="ka-main" data-shell-main={merchant?"merchant":undefined} id="katalu-main" tabIndex={-1}>{!merchant&&!immersive&&<div className="ka-breadcrumb"><span>{kind==="control"?"Control":"Painel"}</span><span aria-hidden="true">/</span><strong>{title}</strong></div>}<div className="ka-page" ref={page}>{children}</div></main></div>;
+ <main className="ka-main" data-shell-main={kind} id="katalu-main" tabIndex={-1}><div className="ka-page" ref={page}>{children}</div></main></div>;
 }

@@ -46,8 +46,8 @@ export type ControlSection = keyof typeof controlSections;
 
 export function Control({ section, storeSlug }: { section: ControlSection; storeSlug?: string }) {
   const { db, session } = useSession();
-  if (!db) return <main className="control-gate"><BrandLink /><h1>Banco indisponível</h1></main>;
-  if (session === undefined) return <main className="control-gate"><BrandLink /><LoadingState label="Carregando sessão"/></main>;
+  if (!db) return <main className="control-gate" data-admin-appearance="tailadmin"><BrandLink /><h1>Banco indisponível</h1></main>;
+  if (session === undefined) return <main className="control-gate" data-admin-appearance="tailadmin"><BrandLink /><LoadingState label="Carregando sessão"/></main>;
   if (!session) return <ControlLogin db={db} />;
   return <AdminWorkspace key={session.user.id} db={db} section={section} storeSlug={storeSlug} />;
 }
@@ -106,11 +106,11 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
 
   if(authorizationLost)return <ControlAccessShell title="Sessão administrativa encerrada" description="Por segurança, os dados administrativos foram ocultados. Entre novamente para continuar." step="restricted"><button className="ca-submit" type="button" onClick={()=>void db.auth.signOut({scope:"local"}).then(()=>window.location.replace("/control"))}>Entrar novamente</button></ControlAccessShell>;
   if (mfaRequired) return <ControlMfa db={db} />;
-  if (failed) return <main className="control-gate"><BrandLink /><h1>Control indisponível</h1>
+  if (failed) return <main className="control-gate" data-admin-appearance="tailadmin"><BrandLink /><h1>Control indisponível</h1>
     <p role="alert">{notice ? `${notice} Não foi possível recarregar os dados.` : "Não foi possível carregar os dados administrativos."}</p>
     <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>
   </main>;
-  if (data === undefined) return <main className="control-gate"><BrandLink /><LoadingState label="Verificando acesso administrativo"/></main>;
+  if (data === undefined) return <main className="control-gate" data-admin-appearance="tailadmin"><BrandLink /><LoadingState label="Verificando acesso administrativo"/></main>;
   if (data === null) return <ControlNotAuthorized db={db} />;
 
   return <AdminShell kind="control" title={controlSections[section].title} navigation={<nav aria-label="Áreas administrativas"><div className="ka-group"><span className="ka-label">Administração</span>{(Object.entries(controlSections) as [ControlSection,(typeof controlSections)[ControlSection]][]).filter(([id])=>id!=="ia"||isFeatureVisible("ai")).map(([id,{title,icon:Icon}])=><a href={id==="resumo"?"/control":"/control?secao="+id} key={id} aria-current={section===id?"page":undefined} aria-label={title} title={title}><Icon aria-hidden="true"/><span className="ka-text">{title}</span></a>)}</div></nav>}
