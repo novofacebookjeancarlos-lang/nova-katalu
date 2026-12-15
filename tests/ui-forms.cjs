@@ -108,10 +108,11 @@ async function ready() {
         sales_margin: [{ channel: "whatsapp", order_count: 1, total_cents: 6000, gross_margin_cents: 3000, missing_cost_count: 0 }],
       };
       let licenseActive=true,accountAllowed=true,selection={required:false,mode:"catalog",status:"active"};
-      const identityCalls=[],planCalls=[],publicationCalls=[],retiredCalls=[];
+      const identityCalls=[],planCalls=[],publicationCalls=[],retiredCalls=[],accountGuardCalls=[];
       await page.route("https://vitrina-test.supabase.co/**", route => {
         const key = new URL(route.request().url()).pathname.split("/").at(-1);
-        if(key==="control_account_allowed")return route.fulfill({json:accountAllowed});
+        if(key==="control_account_allowed"){accountGuardCalls.push(accountAllowed);return route.fulfill({json:accountAllowed});}
+        if(key==="merchant_billing_locked")return route.fulfill({json:false});
         if(key==="merchant_overview_summary")return route.fulfill({json:merchantOverviewFixture(fixtures)});
         if(key==="merchant_plan_limits")return route.fulfill({json:{maxProducts:1000,maxPhotos:6,productCount:fixtures.products.length}});
         if (key === "stores" && route.request().method() === "POST") throw Error("Direct store creation bypassed identity authority");
@@ -332,7 +333,10 @@ async function ready() {
       await page.getByRole("button",{name:"Publicar minha vitrine",exact:true}).and(page.locator(":enabled")).waitFor();
       accountAllowed=false;
       await page.goto(base+"/painel?secao=produtos");
-      await page.getByRole("heading",{name:"Acesso bloqueado",exact:true}).waitFor();
+      // useSession signs out an account blocked without a billing lock.
+      await page.getByRole("heading",{name:"Acesse seu painel",exact:true}).waitFor();
+      assert.ok(accountGuardCalls.includes(false),"server guard denied account");
+      assert.equal(await page.getByRole("link",{name:"Novo produto",exact:true}).count(),0);
       assert.equal(await page.getByRole("button",{name:"Publicar minha vitrine",exact:true}).count(),0);
       accountAllowed=true;fixtures.stores[0].suspended_at="2026-12-14T12:00:00Z";
       await page.goto(base+"/painel?secao=configuracao");
