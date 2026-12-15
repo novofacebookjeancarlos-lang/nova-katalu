@@ -22,9 +22,9 @@ async function run(){
   await shop.getByRole("button",{name:"Salvando…",exact:true}).waitFor();assert.equal(await button.isDisabled(),true);assert.deepEqual(await size(),initial);
   await button.evaluate(b=>b.click());assert.equal(await shop.getByLabel("Solicitações de publicação").textContent(),"1");
   await page.screenshot({path:out+"/busy-"+width+"-"+reducedMotion+".png",animations:"disabled"});
-  await shop.getByRole("button",{name:"Confirmar retorno"}).click();await shop.getByRole("button",{name:"Salvo",exact:true}).waitFor();assert.deepEqual(await size(),initial);
+  await shop.getByRole("button",{name:"Confirmar retorno"}).click();await shop.getByRole("button",{name:"Salvo",exact:true}).waitFor();assert.match(await shop.getByLabel("Rascunho normalizado").textContent(),/normalized/);assert.deepEqual(await size(),initial);
   await page.screenshot({path:out+"/success-"+width+"-"+reducedMotion+".png",animations:"disabled"});
-  await shop.getByRole("button",{name:"Editar revisão"}).click();await shop.getByRole("button",{name:"Salvar configurações",exact:true}).click();
+  await shop.getByRole("button",{name:"Editar revisão"}).click();await shop.getByRole("button",{name:"Salvar configurações",exact:true}).waitFor();assert.equal(await button.getAttribute("data-state"),"idle");await shop.getByRole("button",{name:"Salvar configurações",exact:true}).click();
   await shop.getByRole("button",{name:"Recusar retorno"}).click();await shop.getByRole("button",{name:"Tentar novamente",exact:true}).waitFor();assert.deepEqual(await size(),initial);assert.equal(await button.getAttribute("data-state"),"error");
   const control=page.getByRole("region",{name:"Control"});await control.locator("form").evaluate(form=>{for(let i=0;i<2;i++)form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));});
   await control.getByRole("button",{name:"Salvando…",exact:true}).waitFor();assert.equal(await control.getByLabel("Solicitações do formulário").textContent(),"1");await control.getByRole("button",{name:"Encerrar retorno"}).click();await control.getByRole("button",{name:"Salvar dados"}).waitFor();

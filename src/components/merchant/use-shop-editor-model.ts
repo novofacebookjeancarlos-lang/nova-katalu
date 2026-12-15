@@ -1,8 +1,9 @@
+import { useActionRevision } from "../../ui/vitrina/primitives";
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { userErrorMessage } from "../../lib/user-errors";
 import { validTikTok } from "../../features/storefront/config/footer";
 import { getThemeId } from "../../features/storefront/config/defaults";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, type Catalog, type SalesMode, type Theme } from "../../lib/catalog";
@@ -73,7 +74,9 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   const toast=useActionNotification();
   function showSuccess(message:string){setStatus(message);toast("success",message);}
   function showError(message:string){setStatus(message);toast("error",message);}
-  const updateTheme=(values:Partial<Theme>)=>setTheme(current=>({...current,...values}));
+  const {revision:editRevision,markEdited}=useActionRevision();
+  const editTheme=(next:SetStateAction<Theme>)=>{markEdited();setTheme(next);};
+  const updateTheme=(values:Partial<Theme>)=>editTheme(current=>({...current,...values}));
   const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible) };
   const latestCategoryLoad = useRef(0);
   const refreshCategories = useCallback(async () => {
@@ -238,7 +241,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
     }finally{publishInFlight.current=false;setSavingStep(false);}
   }
 
-  return {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
+  return {creatingProduct,navigate,theme,setTheme:editTheme,editRevision,savingStep,salesMode,step,
     panelOpen,products,categoryProducts,categories,hasCategoryData,categoryState,productCountsReady,dataReady,limits,loadFailed,status,setStatus,showSuccess,
     removeCategory:(id:string)=>setCategories(items=>items?.filter(item=>item.id!==id)),
     updateTheme,catalog,refresh,refreshCategories,saveTheme,publish};

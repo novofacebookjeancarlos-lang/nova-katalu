@@ -35,7 +35,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   db: SupabaseClient; store: Shop; section: Section; newProduct: boolean; subscriptionActive: boolean;
   onSaved: (theme: Theme, step: number) => void;
 }) {
-  const {creatingProduct,navigate,theme,setTheme,savingStep,salesMode,step,
+  const {creatingProduct,navigate,theme,setTheme,editRevision,savingStep,salesMode,step,
     panelOpen,products,categoryProducts,categories,hasCategoryData,categoryState,productCountsReady,dataReady,limits,loadFailed,status,setStatus,showSuccess,
     removeCategory,updateTheme,catalog,refresh,refreshCategories,saveTheme,publish}=useShopEditorModel({
       db,store,section,newProduct,subscriptionActive,onSaved,
@@ -71,7 +71,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {onOverview && overview.summary && <Overview summary={overview.summary} slug={store.slug} published={step === 7} />}
     {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(Math.max(6,step),next))} publish={publish}/>}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog} categories={categories} refresh={refresh}
-      publish={publish} saving={savingStep} update={updateTheme}
+      publish={publish} revision={editRevision} saving={savingStep} update={updateTheme}
       updateLayout={(layout, patch) => setTheme(current => withLayoutSettingsPatch(current, layout, patch))} />}
     {panelOpen && section === "ia" && <AIWorkspace products={products} db={db} shop={store.id} onApplied={async purpose=>{
         if(purpose==="banner"){
@@ -104,8 +104,8 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
         products={categoryProducts ?? []} productCountsReady={productCountsReady} refresh={refreshCategories} notify={showSuccess} />}
     {panelOpen && section === "compras" && dataReady && !loadFailed && <Purchases db={db} shop={store.id} products={products} refresh={refresh} />}
     {panelOpen && section === "marketing" && (salesMode==="storefront"?<Marketing db={db} shop={store.id} storefrontHref={"/loja/"+encodeURIComponent(store.slug)} />:<ModeNotice/>)}
-    {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" update={updateTheme} publish={publish} saving={savingStep}/>}
-    {panelOpen && section === "loja-config" && (salesMode==="storefront"?<SalesSettings db={db} catalog={catalog} mode="storefront" update={updateTheme} publish={publish} saving={savingStep}/>:<ModeNotice/>)}
+    {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" revision={editRevision} update={updateTheme} publish={publish} saving={savingStep}/>}
+    {panelOpen && section === "loja-config" && (salesMode==="storefront"?<SalesSettings db={db} catalog={catalog} mode="storefront" revision={editRevision} update={updateTheme} publish={publish} saving={savingStep}/>:<ModeNotice/>)}
     {panelOpen && section === "loja-integracoes" && (salesMode==="storefront"?<MerchantIntegrations db={db} storeId={store.id}/>:<ModeNotice/>)}
     {panelOpen && section === "marketplaces" && (salesMode==="storefront"?<MarketplaceWorkspace key={store.id} db={db} storeId={store.id} products={dataReady&&!loadFailed?products:null}/>:<ModeNotice/>)}
     {panelOpen && section === "loja-frete" && (salesMode==="storefront"?<MerchantShipping db={db} catalog={catalog} update={values=>{const persisted={...theme,...values};setTheme(persisted);onSaved(persisted,7);}}/>:<ModeNotice/>)}

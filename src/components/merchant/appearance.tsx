@@ -21,12 +21,13 @@ import type { Category } from "./types";
 import type { UpdateLayoutSettings } from "./layout-settings-patch";
 import "./appearance.css";
 
-export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, update, updateLayout, publish, saving=false }: {
+export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, update, updateLayout, publish, revision, saving=false }: {
   db: SupabaseClient;
   catalog: Catalog;
   update: (values: Partial<Theme>) => void;
   updateLayout: UpdateLayoutSettings;
   publish: () => Promise<boolean>;
+  revision?:string;
   saving?:boolean;
   categories?:Category[];
   refresh?:()=>Promise<void>;
@@ -50,7 +51,7 @@ export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, up
   return <div className="appearance" id="configuracao">
     <header className="appearance-heading">
       <div><h1>Aparência</h1><p>Personalize a identidade visual e o layout da sua vitrine.</p></div>
-      <PublishAction revision={JSON.stringify(theme)} publish={publish} label="Publicar alterações" disabled={saving||uploading.length>0||!theme.name.trim()}/>
+      <PublishAction revision={revision??JSON.stringify(theme)} publish={publish} label="Publicar alterações" disabled={saving||uploading.length>0||!theme.name.trim()}/>
     </header>
     <div className="appearance-grid" data-device={view}>
       <div className="appearance-sections"><nav className="appearance-index" aria-label="Seções de aparência">{[["edit-layout","Layout"],["edit-brand","Logo e banners"],["edit-style","Estilo"],...(theme.layoutId==="classico"?[["edit-classic-sections","Seções e categorias"]]:[]),...(theme.layoutId==="vitrine2"?[["edit-v2-sections","Editar página V2"]]:[]),["edit-data","Dados da loja"]].map(([id,label])=><button type="button" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}>{label}</button>)}</nav>
@@ -90,7 +91,7 @@ export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, up
             Imagens enviadas aparecem na prévia. Para atualizar a loja pública,
             salve e publique as alterações. O envio sozinho não publica.
           </p>
-          <PublishAction revision={JSON.stringify(theme)} publish={publish}
+          <PublishAction revision={revision??JSON.stringify(theme)} publish={publish}
             label="Salvar e publicar imagens"
             disabled={saving||uploading.length>0||!theme.name.trim()}/>
         </section>

@@ -18,8 +18,8 @@ export function PublishAction({publish,label,revision,disabled=false}:{publish:(
       <Send size={17} aria-hidden="true"/>{label}
     </ActionButton>
     <span className="ms-save-feedback" role="status">
-      {state==="saved"&&savedRevision===revision&&<motion.span initial={reduce?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:reduce?0:.16}}><Check size={14}/> Publicado com sucesso</motion.span>}
-      {state==="error"&&<span className="ms-save-error">Não publicado. Confira o aviso.</span>}
+      {state==="saved"&&savedRevision===revision&&<motion.span initial={reduce?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} transition={{duration:reduce?0:.16}}><Check size={14}/>{label.startsWith("Salvar")?"Salvo com sucesso":"Publicado com sucesso"}</motion.span>}
+      {state==="error"&&<span className="ms-save-error">{label.startsWith("Salvar")?"Não salvo. Confira o aviso.":"Não publicado. Confira o aviso."}</span>}
     </span>
   </div>;
 }
