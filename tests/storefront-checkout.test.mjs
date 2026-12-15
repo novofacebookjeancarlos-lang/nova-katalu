@@ -163,6 +163,38 @@ test("entrega a combinar guarda o endereço e cobra apenas os produtos", async (
   } finally { await db.close(); }
 });
 
+test("modo do checkout exige sessão do titular e protege edição concorrente", async () => {
+  const db = await preparedDatabase();
+  try {
+    await db.exec(await readFile("supabase/migrations/20261215160000_checkout_delivery_modes.sql", "utf8"));
+    await db.exec(`create or replace function auth.jwt() returns jsonb language sql stable as $$
+      select jsonb_build_object('session_id',current_setting('request.jwt.claim.session_id',true))
+    $$`);
+    const acl = await db.query(`select
+      has_function_privilege('anon','public.save_checkout_delivery_mode(uuid,text,text)','EXECUTE') anonymous_save,
+      has_function_privilege('authenticated','public.start_storefront_checkout_delivery(uuid,uuid,text,text,text,jsonb,uuid,jsonb)','EXECUTE') merchant_checkout,
+      has_function_privilege('service_role','public.start_storefront_checkout_delivery(uuid,uuid,text,text,text,jsonb,uuid,jsonb)','EXECUTE') server_checkout`);
+    assert.deepEqual(acl.rows[0], { anonymous_save: false, merchant_checkout: false, server_checkout: true });
+
+    const session = "90000000-0000-4000-8000-000000000011";
+    const foreignUser = "10000000-0000-4000-8000-000000000012";
+    const foreignSession = "90000000-0000-4000-8000-000000000012";
+    await db.query("insert into auth.users(id,email) values($1,'foreign@example.test')",[foreignUser]);
+    await db.query("insert into auth.sessions(id,user_id) values($1,$2),($3,$4)",[session,owner,foreignSession,foreignUser]);
+    const claims = (user,sessionId)=>db.query("select set_config('request.jwt.claim.sub',$1,false),set_config('request.jwt.claim.session_id',$2,false)",[user,sessionId]);
+    const save = (mode,expected)=>db.query("select save_checkout_delivery_mode($1,$2,$3) as mode",[shop,mode,expected]);
+    await db.exec("set role authenticated");
+    await claims(foreignUser,foreignSession);
+    await assert.rejects(save("payment_only",null), /Loja indisponível/);
+    await claims(owner,foreignSession);
+    await assert.rejects(save("payment_only",null), /Loja indisponível/);
+    await claims(owner,session);
+    assert.equal((await save("payment_only",null)).rows[0].mode,"payment_only");
+    await assert.rejects(save("payment_and_shipping",null), /STORE_CONCURRENT_EDIT/);
+    assert.equal((await save("payment_and_shipping","payment_only")).rows[0].mode,"payment_and_shipping");
+  } finally { await db.close(); }
+});
+
 test("compras: fornecedor, recebimento atômico, despesa e repetição; loja alheia bloqueada",async()=>{
   const db=await preparedDatabase();
   const purchase="80000000-0000-4000-8000-000000000011", supplier="90000000-0000-4000-8000-000000000011";

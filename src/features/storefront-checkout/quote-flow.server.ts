@@ -23,7 +23,7 @@ export async function handleShippingQuote(request:Request):Promise<Response> {
     const body=quoteRequestSchema.safeParse(json);
     if(!body.success) return Response.json({message:"Confira o CEP e os produtos."},{status:400});
     const input=body.data;
-    const destinationCep=input.destinationCep??"00000000";
+    const destinationCep=input.destinationCep||"00000000";
     const db=adminDb();
     try {
       await requirePublicRateLimit(db,request,input.slug,"quote");

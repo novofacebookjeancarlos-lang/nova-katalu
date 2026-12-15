@@ -100,7 +100,7 @@ export function useCheckoutState({catalog,cart,subtotal,pixEnabled=false,cardPub
     try{
       const response=await fetch("/api/storefront/quote",{
         method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({slug:catalog.slug,requestKey:key,...(cep?{destinationCep:cep}:{}),buyerEmail:email.trim(),...(coupon.trim()?{coupon:coupon.trim().toUpperCase()}:{}),basket:basketItems(cart)}),
+        body:JSON.stringify({slug:catalog.slug,requestKey:key,destinationCep:cep,buyerEmail:email.trim(),...(coupon.trim()?{coupon:coupon.trim().toUpperCase()}:{}),basket:basketItems(cart)}),
       });
       const payload=await response.json() as QuotesResponse;
       if(!response.ok || !payload.quotes?.length)
