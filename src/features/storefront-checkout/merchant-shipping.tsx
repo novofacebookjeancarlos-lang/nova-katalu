@@ -1,3 +1,4 @@
+import { BulkShippingEditor } from "./bulk-shipping-editor";
 import { MerchantDeliveryMode } from "./merchant-delivery-mode";
 import type { DeliveryMode } from "./delivery-mode-client";
 import { useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
@@ -23,6 +24,7 @@ export function MerchantShipping({db,catalog,update}:{
   db:SupabaseClient;catalog:Catalog;update:(theme:Partial<Theme>)=>void;
 }){
   const notify=useActionNotification();
+  const [bulkOpen,setBulkOpen]=useState(false);
   const [savedMode,setSavedMode]=useState<DeliveryMode|null|undefined>(undefined);
   const [originError,setOriginError]=useState("");
   const [dimensionErrors,setDimensionErrors]=useState<Partial<Record<keyof Omit<Dimensions,"product_id">,string>>>({});
@@ -168,6 +170,8 @@ export function MerchantShipping({db,catalog,update}:{
   const spec=product?dimensions[product.id]:undefined;
   return <div className="merchant-shipping">
     <MerchantDeliveryMode db={db} shop={catalog.id} onSavedMode={setSavedMode} />
+    <section className="shipping-surface"><div className="shipping-list-head"><div><h3><Ruler size={17}/> Peso e dimensões em massa</h3><p>Selecione todos os produtos ou uma categoria, desmarque exceções e aplique as medidas de uma vez.</p></div><button type="button" className="vt-primary" disabled={busy} onClick={()=>setBulkOpen(true)}>Aplicar em massa</button></div></section>
+    {bulkOpen&&<BulkShippingEditor db={db} shop={catalog.id} close={()=>setBulkOpen(false)} onSaved={(ids,values)=>{setDimensions(current=>({...current,...Object.fromEntries(ids.map(id=>[id,{product_id:id,width_cm:String(values.width_cm),height_cm:String(values.height_cm),length_cm:String(values.length_cm),weight_kg:String(values.weight_kg)}]))}));setBulkOpen(false);notify("success",ids.length+" produto(s) com peso e dimensões atualizados.");}}/>}
     {savedMode==="whatsapp"?<section className="shipping-surface"><h3>Pedidos pelo WhatsApp</h3><p>Configure os meios de pagamento e as opções de recebimento em Loja Virtual → Configurações. Nenhuma integração de pagamento ou frete é necessária.</p></section>:savedMode!==undefined&&<>
     <section className="shipping-surface" aria-label="Verificar checkout">
       <h3>Disponibilidade do checkout</h3>
