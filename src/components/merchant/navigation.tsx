@@ -27,7 +27,7 @@ function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Se
      aria-controls={prefix+"-"+group.id} data-active={selected===group.id} onClick={()=>toggle(group.id)}>
      <Icon aria-hidden="true"/><span className="ka-text">{group.label}</span><ChevronDown className="merchant-topic-chevron" aria-hidden="true"/>
     </button>
-    <div className="merchant-topic-items" id={prefix+"-"+group.id} hidden={!expanded}>{group.items.map(id=><SectionLink key={id} id={id} label={id==="configurar-loja"?sectionLabel(id,mode):undefined} section={current} previewHref={previewHref} onClick={onClick}/>)}</div>
+    <div className="merchant-topic-items" data-topic-items="" id={prefix+"-"+group.id} hidden={!expanded}>{group.items.map(id=><SectionLink key={id} id={id} label={id==="configurar-loja"?sectionLabel(id,mode):undefined} section={current} previewHref={previewHref} onClick={onClick}/>)}</div>
    </div>;
   })}
  </nav>;

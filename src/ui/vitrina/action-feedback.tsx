@@ -24,7 +24,7 @@ export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
     <div className="kt-notice-stack" role="region" aria-label="Notificações">
       {notices.map(({ id, kind, message }) => {
         const Icon = kind === "success" ? CircleCheck : kind === "error" ? CircleAlert : Info;
-        return <div key={id} className="kt-notice" data-kind={kind}>
+        return <div key={id} className="kt-notice" data-feedback-notice="" data-kind={kind}>
           <Icon size={21} aria-hidden="true" />
           <div role={kind === "error" ? "alert" : "status"}><strong>{kind === "success" ? "Tudo certo!" : kind === "error" ? "Atenção" : "Informação"}</strong><p>{message}</p></div>
           <button type="button" aria-label="Fechar notificação" onClick={() => dismiss(id)}><X size={18} aria-hidden="true" /></button>

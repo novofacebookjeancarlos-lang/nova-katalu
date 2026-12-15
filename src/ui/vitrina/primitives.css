@@ -15,8 +15,8 @@
 .vt-button[data-variant="secondary"]:hover:not(:disabled),:where(.kat-outline,.vt-secondary):hover:not(:disabled){background:var(--vt-blue-tint);border-color:var(--vt-blue);color:var(--vt-secondary-hover-ink,var(--vt-blue-hover))}
 .vt-button[data-variant="danger"]{background:var(--vt-danger-surface);border-color:#d8a0ac;color:var(--vt-danger)}
 .vt-button[data-variant="danger"]:hover:not(:disabled){background:var(--vt-danger);border-color:var(--vt-danger);color:#fff}
-.vt-button:not(:disabled):active{scale:.98}
-.vt-button[data-state=success]>.vt-action-icon{animation:vt-confirm-icon var(--vt-motion-expand) var(--vt-motion-enter) both}
+[data-vt-action]:not(:disabled):active{scale:.98}
+[data-vt-action][data-state=success]>[data-vt-confirm-icon]{animation:vt-confirm-icon var(--vt-motion-expand) var(--vt-motion-enter) both}
 @keyframes vt-confirm-icon{0%{opacity:.6;scale:.86}65%{opacity:1;scale:1.06}100%{scale:1}}
 .vt-button:focus-visible{outline:3px solid var(--vt-focus);outline-offset:3px}
 .vt-button:disabled,:where(.button,.kat-action,.access-submit,.kd-primary,.vt-primary,.kat-outline,.vt-secondary):disabled{opacity:1;cursor:not-allowed;background:var(--vt-surface-alt);border-color:var(--vt-line);color:var(--vt-muted);box-shadow:none}
@@ -55,7 +55,7 @@
 .vt-kpi span{font-size:var(--vt-text-xs);color:var(--vt-muted)}.vt-kpi strong{display:block;margin-top:var(--vt-space-2);font-size:clamp(var(--vt-text-lg),2vw,var(--vt-text-title));font-weight:740;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media(max-width:980px){.vt-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.vt-form-row{grid-template-columns:1fr}.vt-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vt-card{padding:var(--vt-space-3)}.vt-dialog-surface{border-radius:var(--vt-radius);padding:var(--vt-space-4)}}
-@media(prefers-reduced-motion:reduce){.vt-button{transition:none}.vt-button:not(:disabled):active{scale:1}.vt-button-spinner,.vt-button[data-state=success]>.vt-action-icon{animation:none}}
+@media(prefers-reduced-motion:reduce){.vt-button{transition:none}[data-vt-action]:not(:disabled):active{scale:1}.vt-button-spinner,[data-vt-action][data-state=success]>[data-vt-confirm-icon]{animation:none}}
 
 /* Layout primitives: children do not own the rhythm between siblings. */
 .vt-page-shell{width:min(100% - 2 * var(--vt-page-gutter),var(--vt-content-max));margin-inline:auto;min-width:0;display:grid;gap:var(--vt-space-6)}

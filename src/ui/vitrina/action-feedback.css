@@ -3,13 +3,13 @@
 .kt-notice{pointer-events:auto;display:grid;grid-template-columns:22px minmax(0,1fr) 44px;align-items:start;gap:var(--vt-space-3);padding:var(--vt-space-4);border:1px solid #dce3ec;border-left:4px solid #245edb;border-radius:var(--vt-radius);background:#fff;color:#1f2937;box-shadow:0 8px 30px #172c4930;font-size:var(--vt-text-sm);line-height:1.5;text-align:left;animation:kt-notice-enter var(--vt-motion-menu) var(--vt-motion-enter) both}
 @keyframes kt-notice-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes kt-confirm{0%{opacity:.5;scale:.86}65%{opacity:1;scale:1.06}100%{scale:1}}
-.kt-notice[data-kind=success]>svg{animation:kt-confirm var(--vt-motion-expand) var(--vt-motion-enter) both}
+[data-feedback-notice][data-kind=success]>svg{animation:kt-confirm var(--vt-motion-expand) var(--vt-motion-enter) both}
 .kt-notice[data-kind=success]{border-left-color:#166534}.kt-notice[data-kind=success]>svg{color:#166534}.kt-notice[data-kind=error]{border-left-color:#b91c1c}.kt-notice[data-kind=error]>svg{color:#b91c1c}.kt-notice[data-kind=info]>svg{color:#245edb}
 .kt-notice strong{font-weight:650;display:block;color:#1f2937}.kt-notice p{margin:var(--vt-space-1) 0 0;color:#334155;overflow-wrap:anywhere;font-size:var(--vt-text-sm)}
 .kt-notice button{display:grid;place-items:center;width:44px;height:44px;min-height:44px;min-width:44px;padding:0;margin:-var(--vt-space-1) -var(--vt-space-1) 0 0;background:#fff;color:#475569;border:0;border-radius:var(--vt-radius-sm);box-shadow:none;cursor:pointer}.kt-notice button:hover{background:#f1f5f9}.kt-notice button:focus-visible{outline:2px solid #245edb;outline-offset:2px}
 .kt-field-error{display:block;color:#b91c1c!important;font-size:var(--vt-text-sm);line-height:1.5;margin:var(--vt-space-1) 0 0;font-weight:500}
 input[aria-invalid=true],textarea[aria-invalid=true],select[aria-invalid=true],input:user-invalid,textarea:user-invalid,select:user-invalid{border-color:#b91c1c!important;outline-color:#b91c1c}
-@media(prefers-reduced-motion:reduce){.kt-notice,.kt-notice[data-kind=success]>svg{animation:none}}
+@media(prefers-reduced-motion:reduce){[data-feedback-notice],[data-feedback-notice][data-kind=success]>svg{animation:none}}
 @media(max-width:560px){.kt-notice-stack{top:auto;bottom:calc(88px + env(safe-area-inset-bottom,0px));right:10px;width:calc(100vw - 20px);max-height:min(36dvh,300px);overflow-y:auto;overscroll-behavior:contain}}
 
 }

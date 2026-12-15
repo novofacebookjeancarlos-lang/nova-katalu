@@ -21,13 +21,13 @@
 @keyframes ka-menu-slide{from{transform:translateX(-16px);opacity:.6}to{transform:none;opacity:1}}
 .ka-merchant-menu{position:fixed;inset:0 auto 0 0;width:min(88vw,var(--vt-shell-rail,325px));z-index:111;background:#fff;overflow:auto;overscroll-behavior:contain;padding:var(--vt-space-4);display:flex;flex-direction:column;gap:var(--vt-space-3);box-shadow:var(--vt-shadow-floating)}
 .ka-menu-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--vt-space-2);padding:0 0 var(--vt-space-3);border-bottom:1px solid var(--vt-line)}.ka-menu-heading h2{margin:0;font-size:var(--vt-text-base)}.ka-menu-heading button{display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--vt-line);background:#fff;color:var(--vt-muted);border-radius:var(--vt-radius-sm)}
-.ka-merchant-menu[data-state=open]{animation:ka-menu-slide var(--vt-motion-overlay) var(--vt-motion-enter) both;padding-bottom:max(var(--vt-space-4),env(safe-area-inset-bottom,0px))}
+[data-shell-menu][data-state=open]{animation:ka-menu-slide var(--vt-motion-overlay) var(--vt-motion-enter) both;padding-bottom:max(var(--vt-space-4),env(safe-area-inset-bottom,0px))}
 .ka-merchant-menu .ka-nav{flex:1}.ka-merchant-menu .ka-account{margin-top:0}
 .katalu-admin[data-immersive]{height:100dvh;min-height:0;grid-template-rows:minmax(0,1fr)}.katalu-admin[data-immersive] :is(.ka-main,.ka-page){display:flex;flex:1;flex-direction:column;min-height:0}
 @media(max-width:900px){.katalu-admin[data-kind=control],.katalu-admin[data-kind=control][data-collapsed=true]{display:block}.katalu-admin[data-kind=control] .ka-rail{display:none}.katalu-admin[data-kind=control] .ka-mobile{display:flex}}
 @media(max-width:760px){.katalu-admin,.katalu-admin[data-collapsed=true]{display:block}.ka-rail{display:none}.ka-mobile{display:flex;justify-content:space-between;align-items:center;gap:var(--vt-space-3);padding:var(--vt-space-2) var(--vt-space-4);border-bottom:1px solid var(--vt-line);background:#fff}.ka-mobile button{width:auto;padding:0 var(--vt-space-3)}.ka-breadcrumb{min-height:43px;padding:var(--vt-space-2) var(--vt-space-4)}.ka-merchant-menu .ka-text,.ka-merchant-menu .ka-label{display:block}.katalu-admin[data-immersive]{display:grid;grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}}
-@media(max-width:1279px){.ka-merchant-menu .ka-nav :is(a,button),.ka-merchant-menu .ka-account :is(a,button){min-height:var(--vt-control-min-height)}}
-@media(prefers-reduced-motion:reduce){.ka-nav :is(a,button),.ka-account :is(a,button){transition:none}.ka-menu-backdrop,.ka-merchant-menu[data-state=open]{animation:none}}
+@media(max-width:1279px){[data-shell-menu] :is([data-shell-menu-nav],[data-shell-menu-account]) :is(a,button){min-height:var(--vt-control-min-height)}}
+@media(prefers-reduced-motion:reduce){.ka-nav :is(a,button),.ka-account :is(a,button){transition:none}[data-shell-menu-backdrop],[data-shell-menu][data-state=open]{animation:none}}
 
 /* Merchant shell, single responsive header; Control keeps its existing defaults. */
 [data-kind="merchant"][data-admin-appearance="tailadmin"]{grid-template-areas:"rail header" "rail main";grid-template-rows:auto minmax(0,1fr)}

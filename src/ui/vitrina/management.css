@@ -10,7 +10,7 @@
 .vt-list tbody tr:last-child :is(td,th){border-bottom:0}.vt-list tbody tr{transition:background var(--vt-motion)}.vt-list tbody tr:hover{background:var(--vt-canvas)}
 .vt-list p{margin:0;padding:var(--vt-space-4)}.vt-list td:last-child{width:1%;white-space:nowrap}
 .vt-dialog{position:fixed;inset:0;margin:auto;width:min(calc(100% - 24px),34rem);max-height:calc(100dvh - 24px);overflow:auto;background:var(--vt-surface);border:1px solid var(--vt-line);padding:var(--vt-space-6);border-radius:var(--vt-radius);box-shadow:var(--vt-shadow-floating)}
-html:has(.vt-dialog:modal){overflow:hidden}
+html:has([data-vt-native-dialog]:modal){overflow:hidden}
 .vt-dialog header{padding-bottom:var(--vt-space-4);border-bottom:1px solid var(--vt-line);margin-bottom:var(--vt-space-4)}
 .vt-dialog header button{min-width:var(--vt-control-min-height);min-height:var(--vt-control-min-height);padding:var(--vt-space-2)}
 .vt-dialog::backdrop{background:var(--vt-overlay-scrim);animation:vt-backdrop var(--vt-motion-menu) var(--vt-motion-ease) both}

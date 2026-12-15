@@ -104,7 +104,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
               <input id="access-password" name="password" required type={showPassword ? "text" : "password"}
                 minLength={passwordMinimum} autoComplete={modo === "entrar" ? "current-password" : "new-password"}
                 aria-describedby={modo !== "entrar" ? "access-password-hint" : undefined} />
-              <button type="button" className="access-password-toggle" onClick={() => setShowPassword(value => !value)}
+              <button type="button" className="access-password-toggle" data-password-visibility="" onClick={() => setShowPassword(value => !value)}
                 aria-pressed={showPassword} aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}>{showPassword ? <EyeOff key="visible" size={19} aria-hidden="true" /> : <Eye key="hidden" size={19} aria-hidden="true" />}</button>
             </div>
             {modo === "entrar" ? <a className="access-recover" href="/acesso?modo=recuperar">Esqueceu a senha?</a> :
