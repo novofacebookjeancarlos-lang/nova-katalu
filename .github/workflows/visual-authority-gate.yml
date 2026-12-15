@@ -149,10 +149,13 @@ jobs:
           UI_SCREENSHOTS: artifacts/visual-authority/storefront
       - name: Comparação visual automática com tolerância e justificativas
         run: |
-          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before artifacts/visual-authority/after artifacts/visual-authority/pixel-fixture.json config/ui-css-visual-exceptions.json
-          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-merchant artifacts/visual-authority/merchant artifacts/visual-authority/pixel-merchant.json config/ui-css-visual-exceptions.json
-          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-control artifacts/visual-authority/control artifacts/visual-authority/pixel-control.json config/ui-css-visual-exceptions.json
-          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-public artifacts/visual-authority/public artifacts/visual-authority/pixel-public.json config/ui-css-visual-exceptions.json
+          # Execute every comparison even when one fails; preserve the final failing gate.
+          status=0
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before artifacts/visual-authority/after artifacts/visual-authority/pixel-fixture.json config/ui-css-visual-exceptions.json || status=1
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-merchant artifacts/visual-authority/merchant artifacts/visual-authority/pixel-merchant.json config/ui-css-visual-exceptions.json || status=1
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-control artifacts/visual-authority/control artifacts/visual-authority/pixel-control.json config/ui-css-visual-exceptions.json || status=1
+          python3 scripts/ui-css-pixel-diff.py artifacts/visual-authority/before-public artifacts/visual-authority/public artifacts/visual-authority/pixel-public.json config/ui-css-visual-exceptions.json || status=1
+          exit "$status"
       - name: Evidências
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
