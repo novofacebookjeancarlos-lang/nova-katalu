@@ -1,3 +1,4 @@
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import { ControlAccessShell } from "./access-shell";
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -13,6 +14,7 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
   const [state, setState] = useState<"loading" | "setup" | "enroll" | "verify" | "error">("loading");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const lock=useActionLock();
 
   useEffect(() => {
     let mounted = true;
@@ -42,7 +44,7 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
 
   async function enroll() {
     if (busy) return;
-    setBusy(true);
+    if(!lock.acquire())return;setBusy(true);
     setMessage("");
     try {
       if (pendingId) {
@@ -75,14 +77,14 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
       setState("error");
       setMessage("Não foi possível configurar o autenticador. Atualize a página para tentar novamente.");
     } finally {
-      setBusy(false);
+      lock.release();setBusy(false);
     }
   }
 
   async function verify(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!factorId || busy || !/^\d{6}$/.test(code)) return;
-    setBusy(true); setMessage("");
+    if(!lock.acquire())return;setBusy(true); setMessage("");
     try {
       const { error } = await db.auth.mfa.challengeAndVerify({ factorId, code });
       if (error) throw error;
@@ -96,7 +98,7 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
       window.location.replace("/control");
     } catch {
       setMessage("Código inválido ou sessão expirada. Confira o aplicativo e tente novamente.");
-      setBusy(false);
+      lock.release();setBusy(false);
     }
   }
 
@@ -104,9 +106,7 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
     {state === "loading" && <p role="status">Verificando autenticação de dois fatores…</p>}
     {state === "setup" && <>
       {pendingId && <p>Uma configuração anterior ficou pendente. Ao reiniciar, use o novo código QR no seu aplicativo.</p>}
-      <button type="button" disabled={busy} onClick={() => void enroll()}>
-        {busy ? "Preparando…" : pendingId ? "Reiniciar configuração do autenticador" : "Configurar autenticador"}
-      </button>
+      <ActionButton type="button" busy={busy} feedback={{busyLabel:"Preparando…"}} onClick={()=>void enroll()}>{pendingId ? "Reiniciar configuração do autenticador" : "Configurar autenticador"}</ActionButton>
     </>}
     {state === "enroll" && <>
       <p>Configure o segundo fator no seu aplicativo autenticador. O código muda periodicamente.</p>
@@ -121,9 +121,7 @@ export function ControlMfa({ db }: { db: SupabaseClient }) {
       <input id="control-mfa-code" className="ca-mfa-code" type="text" inputMode="numeric" autoComplete="one-time-code"
         pattern="[0-9]{6}" minLength={6} maxLength={6} required
         value={code} onChange={event => setCode(event.target.value.replace(/[^0-9]/g, ""))} />
-      <button className="ca-submit" type="submit" disabled={busy || code.length !== 6}>
-        {busy ? "Verificando…" : "Verificar e entrar no Control"}
-      </button>
+      <ActionButton className="ca-submit" type="submit" busy={busy} disabled={code.length!==6} feedback={{busyLabel:"Verificando…"}}>Verificar e entrar no Control</ActionButton>
     </form>}
     {message && <p role="alert">{message}</p>}
     {state === "error" && <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>}

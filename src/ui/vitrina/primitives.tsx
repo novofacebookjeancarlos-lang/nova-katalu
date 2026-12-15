@@ -23,7 +23,7 @@ export function useActionLock(){
 export function ActionButton({variant="primary",busy=false,feedback,children,...props}:ActionButtonProps){
  const state=busy?"busy":feedback?.confirmed&&feedback.successLabel?"success":feedback?.failed&&feedback.errorLabel?"error":"idle";
  return <button {...props} className={["vt-button",props.className].filter(Boolean).join(" ")} data-vt-action="" data-variant={variant} data-state={state} disabled={busy||props.disabled} aria-busy={busy||undefined}>
-  {feedback?<ActionContent busy={busy} feedback={feedback}>{children}</ActionContent>:<>{busy?<LoaderCircle size={16} className="vt-button-spinner" aria-hidden="true"/>:null}{children}</>}
+  {feedback?<ActionContent busy={busy} feedback={feedback}>{children}</ActionContent>:<><span data-vt-action-content><span data-vt-action-slot="idle" data-visible={!busy} aria-hidden={busy||undefined}>{children}</span><span data-vt-action-slot="busy" data-visible={busy} aria-hidden={!busy||undefined}><LoaderCircle size={16} data-vt-action-spinner aria-hidden="true"/>{children}</span></span></>}
  </button>;
 }
 export function Panel({title,description,actions,children,className=""}:{title?:string;description?:string;actions?:ReactNode;children:ReactNode;className?:string}){

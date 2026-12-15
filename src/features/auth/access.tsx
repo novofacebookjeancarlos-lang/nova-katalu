@@ -1,7 +1,7 @@
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { commercialTermsEnabled } from "../legal/operator";
 import {motion,useReducedMotion} from "motion/react";
-import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle, Mail, UserRound, ShieldCheck } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "../../lib/session";
@@ -30,6 +30,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
   const [captchaAttempt, setCaptchaAttempt] = useState(0);
   const needsCaptcha = Boolean(turnstileSiteKey) && modo !== "redefinir";
   const [busy, setBusy] = useState(false);
+  const lock=useActionLock();
   const [showPassword, setShowPassword] = useState(false);
   const [pendingEmail, setPendingEmail] = useState<string | null>(modo === "entrar" && confirmacao === "reenviar" ? "" : null);
   const { heading, description, action } = copy[modo];
@@ -44,7 +45,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!db || busy || !maySubmit || (needsCaptcha && !captchaToken)) return;
-    setBusy(true);
+    if(!lock.acquire())return;setBusy(true);
     setNotice(undefined);
     const form = event.currentTarget;
     try {
@@ -69,7 +70,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
     } finally {
       setCaptchaToken("");
       setCaptchaAttempt(value => value + 1);
-      setBusy(false);
+      lock.release();setBusy(false);
     }
   }
 
@@ -120,9 +121,7 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
             <span>Li e aceito os <a href="/termos" target="_blank" rel="noopener">Termos de Uso</a>. Consulte a <a href="/privacidade" target="_blank" rel="noopener">Política de Privacidade</a>.</span>
           </label>}
           {needsCaptcha && <TurnstileChallenge key={captchaAttempt} onToken={setCaptchaToken}/> }
-          <RippleButton className="access-submit" type="submit" disabled={busy || !maySubmit || (needsCaptcha && !captchaToken)}>
-            {busy ? <>Aguarde… <LoaderCircle className="access-spinner" size={18} aria-hidden="true" /></> : <>{action} <ArrowRight size={16} aria-hidden="true" /></>}
-          </RippleButton>
+          <ActionButton className="access-submit" type="submit" busy={busy} disabled={!maySubmit || (needsCaptcha && !captchaToken)} feedback={{busyLabel:"Aguarde…"}}>{action} <ArrowRight size={16} aria-hidden="true" /></ActionButton>
         </form>}
         <p className="access-security-note"><ShieldCheck size={16} aria-hidden="true"/> Acesso à sua conta individual.</p>
       </motion.div>
