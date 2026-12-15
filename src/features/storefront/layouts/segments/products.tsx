@@ -1,8 +1,6 @@
 import { PreviewImage } from "../../../../features/security-foundation/private-preview";
-import { quantityDraft,quantityValue } from "../../../../lib/numeric-input";
 import { MultiVariantPicker } from "../../shared/multi-variant-picker";
 import type { AddVariants } from "../../shared/multi-variant";
-import {selectedFeedVariant} from "../../../google-feed/feed-format";
 import { ProductThumbnail } from "../../../../ui/vitrina/product-thumbnail";
 import { productPhoto,productPhotoSources } from "../../../../lib/product-photo";
 import { BrandIcon } from "./brand-icon";
@@ -13,9 +11,10 @@ import { ArrowLeft, CheckCircle, Heart, ImageIcon, Minus, Plus, ShoppingBag } fr
 import { motion,useReducedMotion } from "motion/react";
 import { ProductPhotoZoom } from "../../shared/photo-zoom";
 import { RippleButton } from "../../../../ui/vitrina/motion/ripple-button";
-import { useState, type ReactNode } from "react";
-import { colorSwatch } from "../../../../lib/variant-colors";
-import { fashionAxes, fashionValues } from "../../shared/variant-axes";
+import type { ReactNode } from "react";
+import { useProductDetailState } from "../../shared/product-detail-state";
+import { getDisplayPrice, originalProductPrice as original, displayPriceFacts } from "../../shared/display-price";
+export { getDisplayPrice } from "../../shared/display-price";
 import { money } from "../../../../lib/brand";
 import type { Product, Variant } from "../../../../lib/catalog";
 import type { StorefrontSettings } from "../../config/defaults";
@@ -25,24 +24,18 @@ import { ProductImage, type AddProduct } from "../../shared/product";
 export type Segment = "classico" | "colecoes";
 export type ItemProps = { product: Product; settings?: StorefrontSettings; segment: Segment; demo: boolean; onAdd?: AddProduct; onAddMany?:AddVariants; phone?: string; onDemoContact?: () => void };
 export const segmentLabels: Record<Segment,string> = {classico:"Opções",colecoes:"Tamanho e cor"};
-const original = (product: Product) => product.sale_price_cents ?? product.price_cents;
-export function getDisplayPrice(product: Product) {
-  const amounts = product.variants.filter(v=>v.stock>0).map(v=>v.price_cents ?? original(product)).filter((p):p is number=>p!=null);
-  return amounts.length ? Math.min(...amounts) : original(product);
-}
 export function Photo({ src, sources, alt, eager, children }: {src?:string|null;sources?:readonly string[];alt:string;eager?:boolean;children?:ReactNode}) {
   return <ProductImage className="seg-photo" src={src} sources={sources} alt={alt} eager={eager}>{children}</ProductImage>;
 }
 function Price({ product, settings, demo, exact }: Pick<ItemProps,"product"|"settings"|"demo"> & {exact?:number|null}) {
-  const amount=exact ?? getDisplayPrice(product);
-  if(!settings || amount==null) return null;
-  const pix=settings.pixPercent ?? 0, installments=settings.installments ?? 1;
-  const shown=pix>0?Math.round(amount*(100-pix)/100):amount;
+  const facts=displayPriceFacts(product,settings,exact);
+  if(!facts)return null;
+  const {amount,pix,installments,shown,promotion,installmentAmount}=facts;
   return <div className="seg-prices">
-    {settings.showPromotion!==false && product.price_cents!=null && product.price_cents>amount && <del>{money(product.price_cents)}</del>}
+    {promotion && <del>{money(product.price_cents!)}</del>}
     <strong>{money(shown)} {pix>0 && <small>no Pix</small>}</strong>
     {pix>0 && <span>{money(amount)} no cartão</span>}
-    {installments>1 && <span>{demo ? `Até ${installments}x de ${money(Math.ceil(amount/installments))}` : `Até ${installments}x no cartão`}</span>}
+    {installments>1 && <span>{demo ? `Até ${installments}x de ${money(installmentAmount)}` : `Até ${installments}x no cartão`}</span>}
   </div>;
 }
 function Promo({product,settings}:Pick<ItemProps,"product"|"settings">) {
@@ -90,34 +83,15 @@ export function SegmentCard({product,settings,segment,demo,onAdd,phone,onDemoCon
 export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,phone,onDemoContact,favorite=false,toggleFavorite,footer,slug}:ItemProps & {slug:string;favorite?:boolean;toggleFavorite?:()=>void;footer?:FooterSettings}) {
   const reduce=useReducedMotion();
   const requested=useRouterState({select:s=>s.location.searchStr});
-  const [id,setId]=useState(()=>selectedFeedVariant(requested,product.variants) ?? (product.variants.find(v=>v.stock>0) ?? product.variants[0])?.id);
-  const [photo,setPhoto]=useState<string>();
-  const [quantityInput,setQuantityInput]=useState("");
-  const variant=product.variants.find(v=>v.id===id);
-  const stock=variant?.stock ?? 0;
-  const quantity=quantityValue(quantityInput,Math.min(stock,999));
-  const photos=[...new Set([...product.photos,...product.variants.flatMap(v=>v.photo?[v.photo]:[])])];
-  const active=photo || variant?.photo || photos[0];
+  const {id,variant,stock,quantity,photos,active,setPhoto,selectVariant,groups,quantityInput,changeQuantity,editQuantity}=useProductDetailState(product,requested);
   const fashion=segment==="colecoes";
-  const axes=fashionAxes(product.variants);
-  const chosen=axes?.rows.find(row=>row.variant.id===id)?.attrs??{};
-  const selectVariant=(next:string)=>{setId(next);setQuantityInput("");setPhoto(undefined);};
-  const groupedOptions=axes && axes.keys.map(key=>{
-    const preceding=axes.keys.slice(0,axes.keys.indexOf(key));
-    const candidates=axes.rows.filter(row=>preceding.every(axis=>row.attrs[axis]===chosen[axis]));
-    return <fieldset className={"seg-options fashion-options"+(key==="Cor"?" fashion-colors":"")} key={key}>
-      <legend>{key}{key==="Cor"&&chosen[key]?": "+chosen[key]:""}</legend>
-      {fashionValues(candidates,key).map(value=>{
-        const matches=candidates.filter(row=>row.attrs[key]===value && row.variant.stock>0);
-        const next=matches.find(row=>axes.keys.every(axis=>axis===key||row.attrs[axis]===chosen[axis]))??matches[0];
-        const swatch=key==="Cor"?colorSwatch(value):undefined;
-        return <button type="button" key={value} className={swatch?"fashion-swatch":undefined} style={swatch?{backgroundColor:swatch}:undefined}
-          disabled={!next} aria-pressed={chosen[key]===value} aria-label={key+": "+value} title={value} onClick={()=>next&&selectVariant(next.variant.id)}>
+  const groupedOptions=groups?.map(({key,chosen,values})=><fieldset className={"seg-options fashion-options"+(key==="Cor"?" fashion-colors":"")} key={key}>
+      <legend>{key}{key==="Cor"&&chosen?": "+chosen:""}</legend>
+      {values.map(({value,nextId,swatch,selected})=><button type="button" key={value} className={swatch?"fashion-swatch":undefined} style={swatch?{backgroundColor:swatch}:undefined}
+          disabled={!nextId} aria-pressed={selected} aria-label={key+": "+value} title={value} onClick={()=>nextId&&selectVariant(nextId)}>
           {swatch?<span aria-hidden="true" className="fashion-swatch-mark"/>:value}
-        </button>;
-      })}
-    </fieldset>;
-  });
+        </button>)}
+    </fieldset>);
   return <article className={"seg-detail"+(fashion?" fashion-detail":"")} data-store-detail>
     <div className="seg-gallery">
       <Photo src={active} sources={photos} alt={product.name} eager>{active&&<ProductPhotoZoom photos={photos} active={active} name={product.name} onSelect={setPhoto}/>}</Photo>
@@ -129,16 +103,16 @@ export function SegmentDetail({product,settings,segment,demo,onAdd,onAddMany,pho
       <span className="seg-category">{product.category}</span>
       <h1>{product.name}</h1>
       <Price product={product} settings={settings} demo={demo} exact={variant?.price_cents ?? original(product)}/>
-      {axes ? groupedOptions : (product.variants.length>1 || (variant && variant.label!=="Padrão")) && <fieldset className="seg-options">
+      {groups ? groupedOptions : (product.variants.length>1 || (variant && variant.label!=="Padrão")) && <fieldset className="seg-options">
         <legend>{segmentLabels[segment]}</legend>
         {product.variants.map(v=><button type="button" key={v.id} disabled={v.stock<=0} aria-pressed={v.id===id}
-          onClick={()=>{setId(v.id);setQuantityInput("");setPhoto(undefined);}}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}
+          onClick={()=>selectVariant(v.id)}>{v.photo && <ProductThumbnail src={productPhoto(product,v)} size={28}/>} {v.label}</button>)}
       </fieldset>}
       <p className="seg-stock" data-available={stock>0} role="status">{stock>0?<><CheckCircle size={17}/> Em estoque</>:"Esgotado"}</p>
       {onAdd && <><div className="seg-qty"><span>Quantidade</span><div className="vt-quantity" role="group" aria-label="Quantidade do produto">
-        <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>setQuantityInput(String(Math.max(1,quantity-1)))}><Minus size={16}/></button>
-        <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" placeholder="1" value={quantityInput} onChange={e=>setQuantityInput(quantityDraft(e.target.value,Math.min(stock,999),1))}/>
-        <button type="button" disabled={quantity>=Math.min(stock,999)} aria-label="Aumentar quantidade" onClick={()=>setQuantityInput(String(Math.min(stock,999,quantity+1)))}><Plus size={16}/></button>
+        <button type="button" disabled={quantity<=1} aria-label="Diminuir quantidade" onClick={()=>changeQuantity(-1)}><Minus size={16}/></button>
+        <input type="number" min={1} max={Math.max(1,stock)} aria-label="Quantidade" placeholder="1" value={quantityInput} onChange={e=>editQuantity(e.target.value)}/>
+        <button type="button" disabled={quantity>=Math.min(stock,999)} aria-label="Aumentar quantidade" onClick={()=>changeQuantity(1)}><Plus size={16}/></button>
       </div></div><div className="fashion-purchase-actions">
         {fashion && toggleFavorite && <button type="button" className="vt-button fashion-wishlist" data-variant="secondary" aria-label="Favoritar produto" aria-pressed={favorite} onClick={toggleFavorite}><Heart size={24} fill={favorite?"currentColor":"none"}/></button>}
         <RippleButton className="vt-button seg-buy" data-variant="primary" type="button" disabled={!stock} onClick={()=>variant && onAdd(variant.id,quantity)}><ShoppingBag size={20}/>{stock?(settings?.addLabel || "Adicionar ao carrinho"):"Esgotado"}</RippleButton></div></>}

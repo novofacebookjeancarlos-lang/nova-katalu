@@ -1,5 +1,5 @@
 /* F02: scope existing declarations without introducing visual overrides. */
-@scope ([data-storefront="colecoes"], [data-storefront="classico"], [class~="seg-store"], [class~="classico-store"]) {
+@scope ([data-storefront="colecoes"], [class~="seg-store"]) {
 /* Isolated public storefronts, no legacy .vs selectors. */
 .seg-store{--seg-ink:#222;--seg-paper:#fff;--seg-line:#ddd;--seg-radius:4px;--seg-card-radius:var(--seg-radius);--seg-action:var(--seg-accent);--seg-action-text:var(--seg-on-accent);container:segment/inline-size;width:100%;min-width:0;background:var(--seg-paper);color:var(--seg-ink);font:14px/1.45 var(--seg-body,Arial),Arial,sans-serif;}
 .seg-store *, .seg-store *::before,.seg-store *::after{box-sizing:border-box;}
@@ -68,8 +68,7 @@
 .seg-thumbs button{position:relative;width:65px;height:65px;min-height:0;background:#fff;border:1px solid #ccc;padding:0;border-radius:3px;overflow:hidden;}
 .seg-thumbs img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
 .seg-thumbs button[aria-pressed=true]{border:2px solid var(--seg-accent);}
-/* One product-purchase authority shared by Clássico and Coleções.
-   Layouts provide identity tokens, never override controls. */
+/* Product-purchase presentation owned by Moda. */
 .seg-purchase{
   --vt-font:var(--seg-body,var(--classic-font,"DM Sans",sans-serif));
   --vt-ink:var(--shop-text,var(--seg-ink));

@@ -5,3 +5,5 @@ Dívida explicitamente aberta: Clássico ainda usa SegmentDetail/Back e CSS de C
 Nenhuma alteração em dados, permissões, preços, pagamento ou estoque. Não autoriza merge, deploy ou F03.
 
 Revisão adicional: rodapé exporta exclusivamente StoreFooter; informações do produto e ícones possuem apresentação local; pedidos administrativos e contato usam contrato neutro de checkout. Redução esperada de uma classe duplicada, sujeita ao gate original.
+
+Revisão: Clássico possui detalhes, retorno e CSS próprios; seleção e preço centralizados em módulos headless. Gate de imports diretos agora exige zero, sem lista de exceções. Ainda restam componentes visuais de carrinho, banners, imagens e seletores compartilhados, carregamento e separação administrativa.

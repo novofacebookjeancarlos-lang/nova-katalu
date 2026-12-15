@@ -10,9 +10,8 @@ import { resolveStorefront } from "../../config/resolve";
 import { getBanners } from "../../config/banners";
 import { typePair } from "../../config/identity";
 import { layoutSettings } from "../../config/layout-settings";
-import "../segments/segments.css";
 import { BannerCarousel } from "../../shared/banner-carousel";
-import { Back, SegmentDetail } from "../segments/products";
+import { Back, ClassicDetail } from "./detail";
 import { ClassicProductCard } from "./card";
 import { buildStorefrontShelves } from "./merchandising";
 import "./classico.css";
@@ -116,7 +115,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
     {demoNotice && <p className="virtual-home" role="status">{demoNotice}</p>}
     {current ? <div className="atelier-main">
       <Back slug={slug} preview={preview} goBack={() => setPreviewProduct(undefined)} />
-      {selected ? <><SegmentDetail key={selected.id} product={selected} slug={slug} segment="classico" demo={catalog.id === "demo"} settings={pricing}
+      {selected ? <><ClassicDetail key={selected.id} product={selected} slug={slug} demo={catalog.id === "demo"} settings={pricing}
         onAdd={add} onAddMany={add?onAddMany:undefined} phone={phone} footer={settings?.footer} />
         {model.showRelated && selected.category && grid(products.filter(product => product.id !== selected.id && product.category === selected.category).slice(0, model.columns))}
       </> : <h1>Produto indisponível</h1>}

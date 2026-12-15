@@ -23,14 +23,9 @@ for(const file of paths){
  };
  visit(parsed);
 }
-test("F02: no new direct imports between layouts, including type-only imports",()=>{
- // Frozen historical debt; remove these two entries with their implementations.
- // This transitional gate is not the final F02 acceptance gate.
- const debt=["classico/storefront.tsx -> segments/products","classico/storefront.tsx -> segments/segments.css"];
- assert.deepEqual(edges.filter(e=>!debt.includes(e)),[]);
-});
+test("F02: zero direct imports between layouts, including type-only imports",()=>assert.deepEqual(edges,[]));
 test("F02: existing layout styles have explicit independent scope boundaries",()=>{
- for(const path of ["classico/classico.css","segments/segments.css","vitrine2/home.css","vitrine2/detail.css"])
+ for(const path of ["classico/classico.css","classico/detail.css","segments/segments.css","vitrine2/home.css","vitrine2/detail.css"])
   assert.match(readFileSync(join(root,path),"utf8"),/@scope\s*\(/,path);
 });
 

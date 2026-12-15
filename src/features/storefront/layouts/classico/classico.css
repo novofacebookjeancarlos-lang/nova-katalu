@@ -255,7 +255,7 @@
 
 
 .classico-store {
-  container: segment classic / inline-size;
+  container: classic / inline-size;
   --seg-ink: #151515;
   --seg-action: #151515;
   --seg-action-text: #fff;
