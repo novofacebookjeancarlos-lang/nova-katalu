@@ -117,6 +117,7 @@
   --vt-radius-sm:8px;
   --vt-weight-semibold:600;
   --vt-page-gutter:clamp(16px,2vw,24px);
+  --vt-admin-content-max:1536px;
   --vt-shell-rail:290px;
   --vt-shell-compact-rail:90px;
   --vt-shell-nav-size:var(--vt-text-sm);

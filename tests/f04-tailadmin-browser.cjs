@@ -113,7 +113,7 @@ async function capture(page,width,screen,mode){
  });
  assert.equal(measure.scrollWidth,width,screen+" document overflow");
  assert.match(measure.font,/Outfit/);assert.equal(measure.loaded,true);assert.equal(measure.primary,"#465fff");assert.equal(measure.headers,1);assert.equal(measure.legacyHeader,0);
- if(width>=1280){assert.equal(measure.railVisible,true);assert(Math.abs(measure.railWidth-290)<1);assert(measure.headerHeight>=72&&measure.headerHeight<=88)}else assert.equal(measure.railVisible,false);
+ if(width>=1280){assert.equal(measure.railVisible,true);assert(Math.abs(measure.railWidth-290)<1);assert(measure.headerHeight>=72&&measure.headerHeight<=88)}else {assert.equal(measure.railVisible,false);assert(measure.headerHeight<=76,"mobile header exceeds reference geometry");}
  await page.screenshot({path:path.join(output,mode+"-"+screen+"-"+width+".png"),fullPage:true,animations:"disabled"});
  evidence.push({screen,mode,...measure});write();
 }
@@ -138,6 +138,7 @@ async function capture(page,width,screen,mode){
     }else{
      await page.getByRole("button",{name:"Menu",exact:true}).click();
      const menu=page.getByRole("dialog",{name:"Navegação da loja"});await menu.waitFor();
+     await page.evaluate(axe.source);const issues=await page.evaluate(async()=> (await axe.run(document.querySelector(".ka-merchant-menu"),{runOnly:{type:"rule",values:["color-contrast"]}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));assert.deepEqual(issues,[],"mobile navigation contrast");
      await menu.getByRole("button",{name:"Produtos",exact:true}).click();
      await page.screenshot({path:path.join(output,mode+"-menu-"+width+".png"),animations:"disabled"});
      await menu.getByRole("link",{name:"Produtos",exact:true}).click();

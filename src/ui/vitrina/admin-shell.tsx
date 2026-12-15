@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import {useEffect,useRef,useState,type ReactNode} from "react";
-import {Menu,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
+import {Ellipsis,Menu,PanelLeftClose,PanelLeftOpen,X} from "lucide-react";
 import {BrandLink} from "../../components/brand-link";
 import "./admin-shell.css";
 export function AdminShell({kind,title,navigation,account,children,immersive=false,headerContent,quickSearch}:{kind:"merchant"|"control";title:string;navigation:ReactNode;account:ReactNode;children:ReactNode;immersive?:boolean;headerContent?:ReactNode;quickSearch?:ReactNode}){
@@ -27,9 +27,10 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
    <span data-shell-mobile-brand><BrandLink href={href}/></span>
    {quickSearch&&<div data-shell-search-slot>{quickSearch}</div>}
    <div data-shell-header-content>{headerContent}<a data-shell-account-link href="/conta" aria-label="Abrir minha conta"><span aria-hidden="true">K</span></a></div>
+   <details data-shell-mobile-actions><summary aria-label="Opções da conta e loja"><Ellipsis size={22} aria-hidden="true"/></summary><div>{headerContent}<a data-shell-account-link href="/conta">Minha conta</a></div></details>
  </>:<><BrandLink href={href}/><button type="button" ref={menu} aria-label="Menu" aria-expanded={mobile} aria-haspopup="dialog" onClick={()=>setMobile(!mobile)}>{mobile?<X size={19}/>:<Menu size={19}/>} Menu</button></>}</header>
  <aside className="ka-rail" id="ka-rail" data-shell-rail={merchant?"merchant":undefined}><div className="ka-rail-head"><BrandLink href={href}/>{merchant?<a data-shell-compact-logo href={href} aria-label="Katáluu">K</a>:<button className="ka-collapse" type="button" aria-label={collapsed?"Expandir menu":"Recolher menu"} aria-expanded={!collapsed} onClick={toggleRail}>{collapsed?<PanelLeftOpen size={19}/>:<PanelLeftClose size={19}/>}</button>}</div>
- <div className="ka-identity"><span className="ka-mark">{kind==="control"?"C":"K"}</span><span className="ka-text"><strong>{kind==="control"?"Control":"Minha loja"}</strong><small>{kind==="control"?"Administração":"Área do lojista"}</small></span></div>
+ {!merchant&&<div className="ka-identity"><span className="ka-mark">{kind==="control"?"C":"K"}</span><span className="ka-text"><strong>{kind==="control"?"Control":"Minha loja"}</strong><small>{kind==="control"?"Administração":"Área do lojista"}</small></span></div>}
  <div className="ka-nav" onClick={e=>{const target=e.target as HTMLElement;if(target.closest("a"))setMobile(false);if(merchant&&collapsed&&target.closest("button[aria-controls]"))toggleRail();}}>{navigation}</div><div className="ka-account">{account}</div></aside>
  {<Dialog.Root open={mobile} onOpenChange={setMobile}>
    <Dialog.Portal>
