@@ -148,6 +148,15 @@ async function ready() {
        }
        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,`Control ${area} ${width}px`);
        if(expanded)await assertTailadmin(page,'.katalu-admin[data-kind="control"]',"Control "+area,width);
+       if(expanded&&area==="componentes"){
+        await page.waitForFunction(()=>{
+         const swatches=[...document.querySelectorAll(".design-gallery-swatch")];
+         return swatches.length===9&&swatches.every(el=>{
+          const token=el.querySelector("code")?.textContent;
+          return token&&el.querySelector("small")?.textContent===getComputedStyle(el).getPropertyValue(token).trim();
+         });
+        });
+       }
        if(process.env.MIGUEL_SCREENSHOTS&&["resumo","usuarios","lojas","configuracoes","cobrancas","seguranca","auditoria"].includes(area)){
         fs.mkdirSync(process.env.MIGUEL_SCREENSHOTS,{recursive:true});
         await page.screenshot({path:path.join(process.env.MIGUEL_SCREENSHOTS,`control-${area}-${width}.png`),animations:"disabled",timeout:18000});
