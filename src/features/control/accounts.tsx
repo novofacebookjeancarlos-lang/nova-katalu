@@ -42,7 +42,7 @@ export function Accounts({db,mode="users"}:{db:SupabaseClient;mode?:Mode}){
  const accountLabel=(u:AccountRow)=>u.blocked?"Suspensa":u.confirmed?"Ativa":"E-mail pendente";
  const title=mode==="security"?"Administradores e segurança":"Usuários cadastrados";
  return <section className="control-report account-registry" aria-label={title}>
-  <div className="ctrl-registry-head"><div><h2>{title}</h2><p>{mode==="security"?"Consulte administradores e sessões; contas administrativas são protegidas.":"Todas as contas, inclusive quem ainda não criou uma loja."}</p></div>{mode==="users"&&<button type="button" className="control-secondary" onClick={()=>{setSelected(undefined);start("invite");}}>Convidar usuário</button>}</div>
+  <div className="ctrl-registry-head"><div>{mode==="security"&&<h2>{title}</h2>}<p>{mode==="security"?"Consulte administradores e sessões; contas administrativas são protegidas.":"Todas as contas, inclusive quem ainda não criou uma loja."}</p></div>{mode==="users"&&<button type="button" className="control-secondary" onClick={()=>{setSelected(undefined);start("invite");}}>Convidar usuário</button>}</div>
   {data&&<div className="kd-metrics" data-columns="4"><Metric label="Contas" value={data.counts.all} icon={<UsersRound size={18}/>}/><Metric label="Com loja" value={data.counts.with_store} icon={<Store size={18}/>}/><Metric label="Sem loja" value={data.counts.without_store} icon={<UserRound size={18}/>}/><Metric label="Suspensas" value={data.counts.blocked} icon={<ShieldOff size={18}/>}/></div>}
   <form className="ctrl-filter-panel account-filters" onSubmit={event=>{
     event.preventDefault();

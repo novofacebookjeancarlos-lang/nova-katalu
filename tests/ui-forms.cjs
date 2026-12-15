@@ -17,6 +17,7 @@ function recordViolations(width,stage,violations){
  if(violations.length)visualFailures.push({width,stage,violations});
 }
 const expandedAccessibility=process.env.F04B_EXPECT_TAILADMIN==="1";
+const authOnly=process.env.AUTH_ONLY==="1";
 async function openMerchantNavigation(page){
  const toggle=page.getByRole("button",{name:"Menu",exact:true});
  if(await toggle.isVisible()){
@@ -47,7 +48,7 @@ async function ready() {
   await ready();
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
-    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[375,390,768,1280,1440,1920].includes(w)) : [1920, 1440, 1024, 768, 390])) {
+    for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[320,375,390,768,1280,1440,1920].includes(w)) : [1920, 1440, 1024, 768, 390])) {
       try {
       const guest = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
@@ -55,6 +56,7 @@ async function ready() {
         ["entrar", "Acesse seu painel", "login"],
         ["cadastro", "Acesse seu painel", "cadastro-restrito"],
         ["recuperar", "Recupere sua senha", "recuperar"],
+        ...(authOnly ? [["redefinir","Defina sua nova senha","redefinir"]] : []),
       ]) {
         await guest.goto(base + "/acesso?modo=" + mode);
         await guest.getByRole("heading", { name: heading }).waitFor();
@@ -74,7 +76,21 @@ async function ready() {
         assert.equal(accessTokens.canvas, accessTokens.expected, "fundo de acesso deve usar o token central --vt-canvas");
         assert.match(accessTokens.font, /DM Sans/, "acesso deve usar a tipografia unificada");
         if(process.env.F04B_EXPECT_TAILADMIN==="1")assert.match(accessTokens.font,/Outfit/,"autenticação usa a fonte TailAdmin");
-        if (width >= 768) {
+        if(authOnly)assert.equal(await guest.locator("[data-auth-page]").count(),1,"autoridade central obrigatória");
+        if (await guest.locator("[data-auth-page]").count()) {
+          assert.equal(await guest.locator(".access-rail").count(),0,"sem painel decorativo");
+          assert.equal(await guest.locator("[data-auth-brand] img").count(),1,"uma única logo");
+          if(mode==="entrar"||mode==="cadastro"){
+            assert.equal(await guest.locator('a[href="/acesso?modo=recuperar"]').count(),1,"recuperação identificável");
+            assert.equal(await guest.locator('a[href*="modo=cadastro"]').count(),0,"cadastro permanece restrito");
+            await guest.getByRole("button",{name:"Mostrar senha"}).click();
+            assert.equal(await guest.locator('input[name="password"]').getAttribute("type"),"text");
+            await guest.getByRole("button",{name:"Ocultar senha"}).click();
+          }
+          const geometry=await guest.locator("[data-auth-stack]").evaluate(el=>{const r=el.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,viewportW:innerWidth,viewportH:innerHeight};});
+          assert.ok(Math.abs(geometry.x+geometry.w/2-geometry.viewportW/2)<2,"formulário centralizado horizontalmente");
+          if(geometry.h<=geometry.viewportH-32)assert.ok(Math.abs(geometry.y+geometry.h/2-geometry.viewportH/2)<2,"formulário centralizado verticalmente");
+        } else if (width >= 768) {
           assert.equal(await guest.locator(".access-nav .access-mobile-brand").isVisible(), false,
             "marca exclusiva do celular não deve aparecer ao lado do link desktop");
           // The approved current access layout centers the card in its grid row.
@@ -104,10 +120,11 @@ async function ready() {
         if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
       }
       if(process.env.F04B_EXPECT_TAILADMIN==="1"){
-        for(const route of ["/confirmar-email","/recuperar-senha","/revenda","/revenda-entrada"]){
+        for(const route of (authOnly?["/confirmar-email","/recuperar-senha","/revenda-entrada"]:["/confirmar-email","/recuperar-senha","/revenda","/revenda-entrada"])){
          await guest.goto(base+route);
          await guest.locator('[data-admin-appearance="tailadmin"]').first().waitFor();
          await guest.getByRole("heading",{level:1}).first().waitFor();
+         if(authOnly){assert.equal(await guest.locator("[data-auth-page] [data-auth-card]").count(),1);assert.equal(await guest.locator("[data-auth-brand] img").count(),1);}
          await auditOnboarding(guest,width,route);
          assert.equal(await guest.evaluate(()=>document.documentElement.scrollWidth),width,route+" overflow");
          if(process.env.UI_SCREENSHOTS)await guest.screenshot({path:process.env.UI_SCREENSHOTS+"/acesso-"+route.slice(1)+"-"+width+".png",fullPage:true});
@@ -117,6 +134,7 @@ async function ready() {
       await guest.getByRole("heading",{name:"Acesse seu painel",exact:true}).waitFor();
       assert.equal(await guest.getByRole("button",{name:"Publicar minha vitrine",exact:true}).count(),0);
       await guest.close();
+      if(authOnly){console.log(width+"px: autenticação e links de acesso validados");continue;}
       const page = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       const user = { id: "demo-user", aud: "authenticated", email: "demo@example.test", email_confirmed_at:"2026-12-01T12:00:00Z" };
       await page.addInitScript(user => localStorage.setItem("sb-vitrina-test-auth-token", JSON.stringify({

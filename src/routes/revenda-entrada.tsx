@@ -25,9 +25,9 @@ function ResaleEntry() {
       else window.location.replace("/painel");
     },()=>setError(true));
   },[]);
-  return <main className="access-link-page" data-admin-appearance="tailadmin">
-    <section className="access-confirmation" aria-labelledby="resale-entry-title">
-      <BrandLink href="/" />
+  return <main className="access-link-page" data-admin-appearance="tailadmin" data-auth-page>
+    <section className="access-confirmation" data-auth-card aria-labelledby="resale-entry-title">
+      <div data-auth-brand><BrandLink href="/" /></div>
       <div className="access-confirmation-body" role="status"><h1 id="resale-entry-title">{error?"Entre com a conta da loja":"Abrindo seu painel"}</h1></div>
       {error&&<div className="access-confirmation-actions"><a className="access-submit" href="/acesso">Ir para o login</a></div>}
     </section>

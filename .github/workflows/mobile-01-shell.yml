@@ -62,6 +62,7 @@ jobs:
       - run: node tests/ui-control.cjs
         env:
           MOBILE_SHELL_CONTROL: '1'
+          MOBILE_CONTROL_POLISH: '1'
           EVA_VIEWPORTS: '390,768,1440'
           MIGUEL_SCREENSHOTS: artifacts/mobile-control
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

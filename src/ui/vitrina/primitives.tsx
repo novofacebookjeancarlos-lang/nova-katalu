@@ -43,8 +43,8 @@ export function InlineStatus({tone="info",children}:{tone?:"info"|"success"|"war
 export function StatusBadge({tone="neutral",children}:{tone?:"neutral"|"success"|"warning"|"danger";children:ReactNode}){
  return <span className="vt-badge" data-tone={tone}>{children}</span>;
 }
-export function DataTable({children,label}:{children:ReactNode;label:string}){
- return <div className="vt-table-scroll" role="region" tabIndex={0} aria-label={label}><table className="vt-data-table">{children}</table></div>;
+export function DataTable({children,label,mobileList=false}:{children:ReactNode;label:string;mobileList?:boolean}){
+ return <div className="vt-table-scroll" role="region" tabIndex={0} aria-label={label} data-vt-mobile-list={mobileList||undefined}><table className="vt-data-table" role={mobileList?"table":undefined} aria-label={mobileList?label:undefined}>{children}</table></div>;
 }
 /** Empty-result copy is not a document section; do not invent a heading level. */
 export function EmptyMessage({title,description,action,icon,className="vt-empty"}:{title:string;description?:string;action?:ReactNode;icon?:ReactNode;className?:string}){
