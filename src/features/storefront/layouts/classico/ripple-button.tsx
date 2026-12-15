@@ -76,12 +76,14 @@ export const RippleButton = React.forwardRef<
       className,
       children,
       rippleColor = "#ffffff",
-      duration = "600ms",
+      duration = "280ms",
       onClick,
       ...props
     },
     ref
   ) => {
+    const durationMs = Math.min(400, Math.max(80, /^\d+(?:\.\d+)?ms$/.test(duration) ? Number.parseFloat(duration) : 280))
+    const boundedDuration = durationMs + "ms"
     const [buttonRipples, setButtonRipples] = useState<Array<RippleItem>>([])
     const nextKeyRef = useRef(0)
 
@@ -106,7 +108,7 @@ export const RippleButton = React.forwardRef<
 
       nextKeyRef.current += 1
       const newRipple = { x, y, size, key: nextKeyRef.current }
-      setButtonRipples((prevRipples) => [...prevRipples, newRipple])
+      setButtonRipples((prevRipples) => [...prevRipples.slice(-2), newRipple])
     }
 
     return (
@@ -124,7 +126,7 @@ export const RippleButton = React.forwardRef<
           {buttonRipples.map((ripple) => (
             <ButtonRipple
               key={ripple.key}
-              duration={duration}
+              duration={boundedDuration}
               onDone={removeRipple}
               ripple={ripple}
               rippleColor={rippleColor}

@@ -60,7 +60,7 @@ export function ShoppingBag({ dialog, catalog, cart, change, order, busy, messag
       </div>}
       {message && <p className="vs-bag-message" data-bag-parts="vs-bag-message" role="status">{message}</p>}
       {whatsapp && <div className="vs-bag-confirmed" data-bag-parts="vs-bag-confirmed">
-        <motion.span className="vs-bag-success-icon" data-bag-parts="vs-bag-success-icon" initial={reduce?false:{scale:.6}} animate={{scale:1}} transition={reduce?{duration:0}:{type:"spring",bounce:.4,duration:.55}}><CheckCircle2 size={34} aria-hidden="true"/></motion.span>
+        <motion.span className="vs-bag-success-icon" data-bag-parts="vs-bag-success-icon" initial={reduce?false:{scale:.6}} animate={{scale:1}} transition={reduce?{duration:0}:{type:"spring",bounce:.12,duration:.24}}><CheckCircle2 size={34} aria-hidden="true"/></motion.span>
         <strong>Pedido registrado</strong>
         <p>Agora envie sua solicitação para a loja pelo WhatsApp.</p>
         <a className="vs-bag-whatsapp" data-bag-parts="vs-bag-whatsapp" href={whatsapp} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp"/> Continuar no WhatsApp</a>
