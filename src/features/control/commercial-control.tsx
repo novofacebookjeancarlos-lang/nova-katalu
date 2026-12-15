@@ -82,7 +82,7 @@ export function CommercialControl({db}:{db:SupabaseClient}){
  }
  return <div className="commercial-account">
   <header className="commercial-account-head"><h1>Catálogo comercial do Control</h1><p>Defina recursos, publique versões imutáveis de preço e controle novas vendas. Os direitos e pagamentos permanecem com os servidores de Adão e Roberto.</p></header>
-  <div className="commercial-action-bar"><ActionButton variant="secondary" disabled={busy} onClick={()=>void load()}><RefreshCw size={15}/> Recarregar</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setShowForm(v=>!v)}><Plus size={15}/> Nova definição</ActionButton></div>
+  <div className="commercial-action-bar"><ActionButton variant="secondary" busy={loading} disabled={busy} feedback={{busyLabel:"Recarregando…"}} onClick={()=>void load()}><RefreshCw size={15}/> Recarregar</ActionButton><ActionButton variant="secondary" disabled={busy} onClick={()=>setShowForm(v=>!v)}><Plus size={15}/> Nova definição</ActionButton></div>
   {loading&&<p className="vt-loading-block" role="status">Consultando ofertas e revisões…</p>}
   {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
   {notice&&<InlineStatus tone="success">{notice}</InlineStatus>}
@@ -98,14 +98,14 @@ export function CommercialControl({db}:{db:SupabaseClient}){
     {kind==="addon"&&<label>Identificador técnico do serviço<input required pattern="[a-z][a-z0-9_]*" value={service} onChange={e=>setService(e.target.value)} placeholder="google_shopping"/></label>}
     <label>Dependências (códigos separados por vírgula)<input value={dependencies} onChange={e=>setDependencies(e.target.value)} placeholder="plan.storefront.base"/></label>
     <label>Loja exclusiva (opcional)<input value={privateStore} onChange={e=>setPrivateStore(e.target.value.trim())} placeholder="Identificador da loja"/></label>
-    <div className="commercial-action-bar"><ActionButton type="submit" busy={busy}>Salvar rascunho</ActionButton><ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>setShowForm(false)}>Cancelar</ActionButton></div>
+    <div className="commercial-action-bar"><ActionButton type="submit" busy={busy} feedback={{busyLabel:"Salvando…"}}>Salvar rascunho</ActionButton><ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>setShowForm(false)}>Cancelar</ActionButton></div>
    </form></Panel>}
   {publishing&&<Panel title={"Publicar preço de " + publishing.name} description="O valor digitado é cadastrado como versão de preço no servidor. Não há cálculo de pró-rata nem cobrança nesta tela.">
    <form onSubmit={event=>void publish(event)} className="form-grid">
     <label>Nova versão<input value={version} maxLength={80} required onChange={e=>setVersion(e.target.value)} placeholder="Ex.: 2026-12-v2"/></label>
     <label>Valor mensal (R$)<input type="text" inputMode="decimal" required pattern="[0-9]+(,[0-9]{2})?" value={price} onChange={e=>setPrice(e.target.value)} placeholder="19,90"/></label>
     <InlineStatus tone="warning">A versão será registrada inicialmente com novas vendas pausadas. Confira a oferta publicada antes de habilitar.</InlineStatus>
-    <div className="commercial-action-bar"><ActionButton type="submit" busy={busy}>Publicar versão com vendas pausadas</ActionButton><ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>setPublishing(null)}>Cancelar</ActionButton></div>
+    <div className="commercial-action-bar"><ActionButton type="submit" busy={busy} feedback={{busyLabel:"Publicando…"}}>Publicar versão com vendas pausadas</ActionButton><ActionButton type="button" variant="secondary" disabled={busy} onClick={()=>setPublishing(null)}>Cancelar</ActionButton></div>
    </form></Panel>}
   <Panel title="Ofertas e versões" description="Vendas novas só são possíveis após habilitação explícita. Rascunhos e preços ausentes não são oferecidos publicamente.">
    <DataTable label="Ofertas comerciais do Control"><thead><tr><th>Recurso</th><th>Tipo</th><th>Modalidade</th><th>Versão</th><th>Mensalidade</th><th>Situação</th><th>Ações</th></tr></thead>

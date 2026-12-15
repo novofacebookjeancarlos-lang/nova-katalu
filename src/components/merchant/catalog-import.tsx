@@ -1,3 +1,4 @@
+import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { countDistinctPhotos,type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import {readOperationalDecision} from "../../features/commerce/operational-authority.ts";
@@ -27,13 +28,14 @@ export function CatalogImport({ db, shop, refresh, limits }: {
   const [backup, setBackup] = useState<Awaited<ReturnType<typeof readBackup>>>();
   const [uploaded, setUploaded] = useState(new Map<string, string>());
   const [busy, setBusy] = useState(false);
+  const lock=useActionLock();
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
 
   async function select(file?: File) {
     if (!file || busy) return;
-    setBusy(true);
+    if(!lock.acquire())return;setBusy(true);
     setError("");
     setProgress("Verificando o arquivo…");
     setFilename(file.name);
@@ -52,14 +54,14 @@ export function CatalogImport({ db, shop, refresh, limits }: {
     } catch (problem) {
       setError(userErrorMessage(problem, "Não foi possível ler o arquivo. Confira se o backup está completo e tente novamente."));
     } finally {
-      setBusy(false);
+      lock.release();setBusy(false);
       setProgress("");
     }
   }
 
   async function run() {
     if (!backup || busy || !operation) return;
-    setBusy(true);
+    if(!lock.acquire())return;setBusy(true);
     setError("");
     let importedCount=0;
     try {
@@ -162,7 +164,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
       // cancelled and asynchronously evicted under the database lease.
       void cancelImportImages(db,shop,operation).catch(()=>false);
     } finally {
-      setBusy(false);
+      lock.release();setBusy(false);
     }
   }
 
@@ -198,7 +200,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
         <p>Categorias com o mesmo nome serão reaproveitadas. Fotos existentes serão preservadas.</p>
         <div className="vt-actions">
           <button type="button" className="vt-secondary" disabled={busy} onClick={() => { if(operation)void cancelImportImages(db,shop,operation).catch(()=>false);setOperation(null);setBackup(undefined);setUploaded(new Map());setError("");setProgress(""); }}>Trocar arquivo</button>
-          <button type="button" disabled={busy} onClick={() => void run()}><Upload size={17} aria-hidden="true" /> Importar catálogo</button>
+          <ActionButton type="button" busy={busy} feedback={{busyLabel:"Importando…",errorLabel:"Tentar novamente",failed:!!error}} onClick={() => void run()}><Upload size={17} aria-hidden="true" /> Importar catálogo</ActionButton>
         </div>
       </>}
       <p className="vt-import-progress" role="status">{progress}</p>

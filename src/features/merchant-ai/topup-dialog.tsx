@@ -1,3 +1,4 @@
+import {ActionButton} from "../../ui/vitrina/primitives";
 import * as Dialog from "@radix-ui/react-dialog";
 import {useState,useRef,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
@@ -11,6 +12,7 @@ type Payment={id:string;amount_cents:number;state:string;pix:PixPayment|null};
 export function TopupDialog({db,shop,data,onRefresh,disabled}:{db:SupabaseClient;shop:string;data:WorkspaceState|undefined;onRefresh:()=>Promise<void>;disabled:boolean}){
  const [open,setOpen]=useState(false),[value,setValue]=useState("20.00"),[payment,setPayment]=useState<Payment>(),[error,setError]=useState(""),[busy,setBusy]=useState(false);
  const inFlight=useRef(false);
+ const [operation,setOperation]=useState<"start"|"check">();
  const minimum=data?.minimum_topup_cents??990;
  const cents=Math.round(Number(value.replace(",","."))*100);
  const pending=data?.pending_topup;
@@ -18,7 +20,7 @@ export function TopupDialog({db,shop,data,onRefresh,disabled}:{db:SupabaseClient
  const available=!!data?.topups_enabled&&!data.wallet_blocked;
  async function run(body:object){
   if(inFlight.current)return;
-  inFlight.current=true;setBusy(true);setError("");
+  inFlight.current=true;setOperation("op" in body&&body.op==="topup_status"?"check":"start");setBusy(true);setError("");
   try{const result=await aiRequest<Payment>(db,body);setPayment(result);if(result.state==="received"||result.state==="review"||result.state==="canceled")await onRefresh();}
   catch(e){setError(e instanceof Error?e.message:"Recarga indisponível.");await onRefresh();}
   finally{setBusy(false);inFlight.current=false;}
@@ -36,9 +38,9 @@ export function TopupDialog({db,shop,data,onRefresh,disabled}:{db:SupabaseClient
    payment?.state==="review"?<p role="alert">Recarga em revisão. Não realize um novo pagamento.</p>:
    payment?.state==="canceled"?<p role="status">Cobrança cancelada. Feche esta janela antes de iniciar outra.</p>:
    payment&&canPay?<PixCheckout provider="Asaas" context="topup" payment={payment.pix!} busy={busy} onRefresh={check}/>: 
-   payment?<div className="ai-wallet-payment"><p>A cobrança está pendente ou em conciliação. Não pague novamente se já enviou o Pix.</p><button type="button" disabled={busy} onClick={check}>Consultar pagamento</button>{payment.state==="creating"&&available&&<button type="button" disabled={busy} onClick={()=>void run({op:"topup_start",shop,cents:payment.amount_cents})}>Recuperar cobrança existente</button>}</div>:
-   pending?<form onSubmit={start}><p>Você tem uma recarga pendente de {centsBRL(pending.amount_cents)}. Recupere esta cobrança em vez de criar outra.</p><button type="submit" disabled={!available||busy}>{busy?"Recuperando…":"Recuperar Pix existente"}</button><button type="button" disabled={busy} onClick={check}>Verificar pagamento</button></form>:
-   !available?<p>As recargas ainda não estão liberadas para esta loja.</p>:<form onSubmit={start}><label htmlFor="ai-topup-value">Valor da recarga (R$)</label><input id="ai-topup-value" inputMode="decimal" value={value} onChange={e=>setValue(e.target.value)} required/><small>Valor mínimo: {centsBRL(minimum)}. R$ 10 em recarga equivalem a 1.200 créditos.</small>{valid&&<p role="status">Você recebe <strong>{formatCredits(cents*10)}</strong>.</p>}<div className="ai-wallet-presets">{[minimum,2000,5000,10000].filter((v,i,a)=>v>=minimum&&a.indexOf(v)===i).map(v=><button type="button" key={v} aria-pressed={cents===v} onClick={()=>setValue((v/100).toFixed(2))}>{centsBRL(v)}</button>)}</div><button type="submit" disabled={!valid||busy}>{busy?"Gerando Pix…":"Gerar Pix de "+(valid?centsBRL(cents):"recarga")}</button></form>}
+   payment?<div className="ai-wallet-payment"><p>A cobrança está pendente ou em conciliação. Não pague novamente se já enviou o Pix.</p><ActionButton type="button" variant="secondary" busy={busy&&operation==="check"} disabled={busy} feedback={{busyLabel:"Consultando…"}} onClick={check}>Consultar pagamento</ActionButton>{payment.state==="creating"&&available&&<ActionButton type="button" busy={busy&&operation==="start"} disabled={busy} feedback={{busyLabel:"Recuperando…"}} onClick={()=>void run({op:"topup_start",shop,cents:payment.amount_cents})}>Recuperar cobrança existente</ActionButton>}</div>:
+   pending?<form onSubmit={start}><p>Você tem uma recarga pendente de {centsBRL(pending.amount_cents)}. Recupere esta cobrança em vez de criar outra.</p><ActionButton type="submit" busy={busy&&operation==="start"} disabled={!available||busy} feedback={{busyLabel:"Recuperando…"}}>Recuperar Pix existente</ActionButton><ActionButton type="button" variant="secondary" busy={busy&&operation==="check"} disabled={busy} feedback={{busyLabel:"Verificando…"}} onClick={check}>Verificar pagamento</ActionButton></form>:
+   !available?<p>As recargas ainda não estão liberadas para esta loja.</p>:<form onSubmit={start}><label htmlFor="ai-topup-value">Valor da recarga (R$)</label><input id="ai-topup-value" inputMode="decimal" value={value} onChange={e=>setValue(e.target.value)} required/><small>Valor mínimo: {centsBRL(minimum)}. R$ 10 em recarga equivalem a 1.200 créditos.</small>{valid&&<p role="status">Você recebe <strong>{formatCredits(cents*10)}</strong>.</p>}<div className="ai-wallet-presets">{[minimum,2000,5000,10000].filter((v,i,a)=>v>=minimum&&a.indexOf(v)===i).map(v=><button type="button" key={v} aria-pressed={cents===v} onClick={()=>setValue((v/100).toFixed(2))}>{centsBRL(v)}</button>)}</div><ActionButton type="submit" busy={busy&&operation==="start"} disabled={!valid||busy} feedback={{busyLabel:"Gerando Pix…"}}>{"Gerar Pix de "+(valid?centsBRL(cents):"recarga")}</ActionButton></form>}
    <footer><ShieldCheck size={16}/> Asaas · Créditos separados da mensalidade.</footer>
   </Dialog.Content></Dialog.Portal>
  </Dialog.Root>;

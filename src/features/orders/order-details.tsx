@@ -1,6 +1,7 @@
+import {ActionButton} from "../../ui/vitrina/primitives";
 import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
 import {OrderShipment} from "../shipping/index";
-import { ArrowLeft, ArrowRight, Check, CircleAlert, LoaderCircle, Package, ReceiptText, ShoppingBag, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleAlert, Package, ReceiptText, ShoppingBag, UserRound } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -94,10 +95,9 @@ export function OrderDetails({ db, shop, order, refresh, action, result, error, 
         {result || !editable ? <button type="button" className="order-primary" onClick={onClose}>Voltar aos pedidos <ArrowRight size={16} aria-hidden="true" /></button>
           : action ? <>
             <button type="button" className="order-secondary" disabled={busy} onClick={() => onChoose()}><ArrowLeft size={16} aria-hidden="true" /> Voltar</button>
-            <button type="button" className={action === "cancel" ? "order-destructive" : "order-primary"} disabled={busy} onClick={() => onCommit(action)}>
-              {busy ? <LoaderCircle className="order-spinner" size={17} aria-hidden="true" /> : <Check size={17} aria-hidden="true" />}
-              {busy ? "Salvando…" : action === "confirm" ? "Confirmar venda" : "Confirmar cancelamento"}
-            </button>
+            <ActionButton type="button" variant={action==="cancel"?"danger":"primary"} busy={busy} feedback={{busyLabel:"Salvando…",errorLabel:"Tentar novamente",failed:!!error}} onClick={()=>onCommit(action)}>
+              <Check size={17} aria-hidden="true"/>{action==="confirm"?"Confirmar venda":"Confirmar cancelamento"}
+            </ActionButton>
           </> : <>
             <button type="button" className="order-secondary" onClick={() => onChoose("cancel")}>Venda não realizada</button>
             {!order.confirmed_at && <button type="button" className="order-primary" onClick={() => onChoose("confirm")}>Venda realizada <ArrowRight size={17} aria-hidden="true" /></button>}
