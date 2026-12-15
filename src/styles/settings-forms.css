@@ -27,7 +27,7 @@
 .settings-test-warning strong{display:block}
 .settings-panel .settings-form .settings-primary{margin-top:var(--vt-space-1)}
 .settings-billing-step{display:flex;align-items:center;gap:var(--vt-space-3);padding:var(--vt-space-4) 0;border-top:1px solid var(--vt-line)}
-.settings-billing-step>span{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;color:var(--vt-blue);background:var(--vt-blue-tint);font-weight:750}
+.settings-billing-step>span{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;color:var(--vt-blue-hover);background:var(--vt-blue-tint);font-weight:750}
 .settings-billing-step strong{font-size:var(--vt-text-sm)}
 .settings-billing-step p{font-size:var(--vt-text-xs);color:var(--vt-muted);margin:var(--vt-space-1) 0 0}
 .settings-billing-actions{display:flex;align-items:center;gap:var(--vt-space-3);flex-wrap:wrap;margin-top:var(--vt-space-2)}

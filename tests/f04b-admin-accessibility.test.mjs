@@ -1,0 +1,53 @@
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+import {test} from "node:test";
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+const tokens=read("src/ui/vitrina/tokens.css");
+const scope=tokens.split(':where([data-admin-appearance="tailadmin"]){')[1].split("\n}")[0];
+const boundary=tokens.split(':where([data-admin-appearance="tailadmin"]) :where([data-layout-boundary],[data-layout-bag],[data-zoom-owner]){')[1].split("\n}")[0];
+const palette=Object.fromEntries([...tokens.slice(0,tokens.indexOf("/* F04 —")).matchAll(/(--vt-[\w-]+):\s*([^;{}]+);/g),...scope.matchAll(/(--vt-[\w-]+):\s*([^;{}]+);/g)].map(m=>[m[1],m[2].trim()]));
+function resolve(color){
+ const alias=/^var\((--vt-[\w-]+)\)$/.exec(color);
+ if(alias)return resolve(palette[alias[1]]);
+ assert.match(color,/^#[0-9a-f]{3}(?:[0-9a-f]{3})?$/i);
+ return color.length===4?"#"+[...color.slice(1)].map(c=>c+c).join(""):color;
+}
+function luminance(color){
+ const hex=resolve(color);
+ const values=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+ return values[0]*.2126+values[1]*.7152+values[2]*.0722;
+}
+const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+const verify=(fg,bg,min=4.5)=>{const result=ratio(palette[fg],palette[bg]);assert.ok(result>=min,`${fg} / ${bg}: ${result.toFixed(3)} < ${min}`);};
+const surfaces=["--vt-surface","--vt-canvas","--vt-surface-alt","--vt-blue-tint"];
+test("TailAdmin text, selected states, control boundaries and focus retain WCAG AA contrast",()=>{
+ for(const surface of surfaces){
+  for(const text of ["--vt-ink","--vt-muted","--vt-subtle","--vt-action-ink"])verify(text,surface);
+  for(const component of ["--vt-line-strong","--vt-focus"])verify(component,surface,3);
+ }
+ verify("--vt-surface","--vt-blue");
+ verify("--vt-surface","--vt-blue-hover");
+ for(const kind of ["success","warning","danger"]){verify(`--vt-${kind}`,`--vt-${kind}-surface`);verify(`--vt-${kind}`,"--vt-surface");}
+ assert.equal(palette["--vt-blue"],"#465fff","primary TailAdmin color remains unchanged");
+});
+test("Selected import steps and tinted administrative text use the high-contrast action ink",()=>{
+ assert.match(read("src/components/merchant/catalog-operations.css"),/\.vt-import-steps \[aria-current=step\]\s*\{\s*color:var\(--vt-blue-hover\);\s*background:var\(--vt-catalog-soft\)/);
+ assert.match(read("src/features/control/design-system.css"),/\.design-gallery-secondary\{[^}]*background:var\(--vt-blue-tint\)[^}]*color:var\(--vt-blue-hover\)/);
+ assert.match(read("src/ui/vitrina/motion/interactions.css"),/\[role=tab\]\[aria-selected=true\]\{[^}]*color:var\(--vt-blue-hover\)/);
+ assert.match(read("src/ui/vitrina/primitives.css"),/\.vt-tab-list button\[aria-selected="true"\]\{color:var\(--vt-action-ink,var\(--vt-blue\)\)/);
+});
+test("Search landmarks have distinct accessible names, separate from input labels",()=>{
+ const navigation=read("src/components/merchant/navigation.tsx");
+ const customers=read("src/features/customers/customers.tsx");
+ assert.match(navigation,/<form role="search" aria-label="Navegação por seções do painel" data-admin-search/);
+ assert.match(navigation,/<input ref=\{field\} aria-label="Buscar no painel"/);
+ assert.match(customers,/<form className="vt-toolbar vt-customers-search" role="search" aria-label="Busca de clientes da loja"/);
+ assert.match(read("src/ui/vitrina/admin-shell.css"),/\[data-admin-search\]>input\{[^}]*border-color:var\(--vt-line-strong\)/);
+ assert.match(read("src/styles.css"),/:where\(\[data-admin-appearance="tailadmin"\]\) :is\(input,textarea\)::placeholder\{color:var\(--vt-muted\);opacity:1\}/);
+});
+test("New administrative action token is scoped and reset at every storefront boundary",()=>{
+ assert.match(scope,/--vt-action-ink:var\(--vt-blue-hover\);/);
+ assert.match(boundary,/--vt-action-ink:var\(--vt-platform-blue\);/);
+ for(const token of ["muted","subtle","line-strong"]){assert.match(boundary,new RegExp(`--vt-${token}:var\\(--vt-platform-${token}\\);`));}
+ assert.doesNotMatch(tokens.slice(0,tokens.indexOf("/* F04 —")),/--vt-action-ink:/);
+});

@@ -22,7 +22,7 @@ async function extraCapture(page,label,width,audit=false){
  await page.evaluate(()=>document.fonts.ready);
  if(audit){
   await page.addScriptTag({content:axe.source});
-  const issues=await page.evaluate(async()=> (await axe.run(document.body,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}})).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})));
+  const issues=await page.evaluate(async()=> (await axe.run(document.body)).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})));
   assert.deepEqual(issues,[],label+" acessibilidade");
  }
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,label+" overflow");
@@ -164,7 +164,19 @@ async function ready() {
        await page.addScriptTag({content:axe.source});
        const issues=await page.evaluate(async()=> (await axe.run(document.body,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(x=>({id:x.id,target:x.nodes[0]?.target})));
        assert.deepEqual(issues,[],`Control ${area} acessibilidade`);
-       if(expanded)await extraCapture(page,"control-"+area,width);
+       if(expanded){
+        await extraCapture(page,"control-"+area,width,true);
+        if(area==="componentes"){
+         const selected=page.getByRole("group",{name:"Filtro de exemplo"}).getByRole("button",{name:"Ativos",exact:true});
+         await selected.click();assert.equal(await selected.getAttribute("aria-pressed"),"true");
+         await extraCapture(page,"control-componentes-selecionado",width,true);
+         await page.getByRole("button",{name:"Abrir diálogo",exact:true}).click();
+         const dialog=page.getByRole("dialog",{name:"Diálogo de demonstração",exact:true});await dialog.waitFor();
+         await extraCapture(page,"control-componentes-dialogo",width,true);
+         await dialog.getByRole("button",{name:"Cancelar",exact:true}).click();
+         await dialog.waitFor({state:"hidden"});
+        }
+       }
        console.log(`${width}px: Control ${area} validado`);
       }
       if(process.env.MIGUEL_CORE_BEFORE!=="1"){

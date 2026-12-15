@@ -4,7 +4,6 @@
   --vt-catalog-muted:var(--vt-muted);
   --vt-catalog-rule:var(--vt-line);
   --vt-catalog-soft:var(--vt-blue-tint);
-  --vt-catalog-blue:var(--vt-blue);
   color:var(--vt-catalog-ink);
   min-width:0;
 }
@@ -75,7 +74,7 @@
 .vt-stock .vt-toolbar input,.vt-import input { width:100%; }
 .vt-import-steps { display:flex; flex-wrap:wrap; gap:var(--vt-space-3); list-style:none; padding:0; margin:0 0 var(--vt-space-4); }
 .vt-import-steps li { padding:var(--vt-space-2) var(--vt-space-3); border-radius:var(--vt-radius-md); color:var(--vt-catalog-muted); background:white; }
-.vt-import-steps [aria-current=step] { color:var(--vt-catalog-blue); background:var(--vt-catalog-soft); font-weight:700; }
+.vt-import-steps [aria-current=step] { color:var(--vt-blue-hover); background:var(--vt-catalog-soft); font-weight:700; }
 .vt-import-work { padding:var(--vt-space-6); display:grid; gap:var(--vt-space-3); max-width:48rem; }
 .vt-import-work h2 { overflow-wrap:anywhere; }
 .vt-import-work > p { padding:0; }

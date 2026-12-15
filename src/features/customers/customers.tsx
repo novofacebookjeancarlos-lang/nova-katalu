@@ -92,7 +92,7 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
     <ActionFeedback kind="success" message={notice}/>
     {!formOpen && !deletion && <ActionFeedback kind="error" message={error}/>}
     <div className="vt-list">
-      <form className="vt-toolbar vt-customers-search" role="search" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
+      <form className="vt-toolbar vt-customers-search" role="search" aria-label="Busca de clientes da loja" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
         <label>Buscar por nome<span className="vt-customers-search-input"><Search size={17} aria-hidden="true"/><input type="search" placeholder="Nome do cliente" value={search} onChange={event => setSearch(event.target.value)} maxLength={120}/></span></label>
         <button type="submit" className="vt-secondary">Buscar</button>{filter&&<button type="button" className="vt-secondary" onClick={()=>{setSearch("");setFilter("");}}>Limpar busca</button>}
       </form>

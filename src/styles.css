@@ -26,6 +26,7 @@
   :where(.katalu-admin) :where(button:not([class]),button.km-ripple-button){display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-height:44px;padding:var(--vt-space-3) var(--vt-space-4);border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-sm);background:var(--vt-surface);color:var(--vt-ink);font:650 13px/1.4 var(--vt-font)}
   button:disabled{cursor:not-allowed;opacity:.58}
   input,select,textarea{display:block;min-width:0;max-width:100%;min-height:42px;padding:var(--vt-space-2) var(--vt-space-3);color:var(--vt-ink);background:white;border:1px solid var(--vt-line-strong);border-radius:var(--vt-input-radius,var(--vt-radius-sm));box-shadow:var(--vt-input-shadow,none)}
+  :where([data-admin-appearance="tailadmin"]) :is(input,textarea)::placeholder{color:var(--vt-muted);opacity:1}
   input[type="checkbox"],input[type="radio"],input[type="color"]{min-height:0}
   input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]{border-color:var(--vt-danger)}
   label{display:block;font-size:var(--vt-text-sm);font-weight:630;color:var(--vt-ink)}

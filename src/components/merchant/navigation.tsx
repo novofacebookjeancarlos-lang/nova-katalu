@@ -38,7 +38,7 @@ function MerchantQuickSearch({mode,ready}:{mode:SalesMode;ready?:boolean}){
  const normalize=(value:string)=>value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
  const matches=query.trim()?allowed.filter(id=>normalize(sectionLabel(id,mode)).includes(normalize(query.trim()))).slice(0,8):[];
  useEffect(()=>{const handle=(event:KeyboardEvent)=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"&&field.current?.getClientRects().length){event.preventDefault();field.current.focus();}};window.addEventListener("keydown",handle);return()=>window.removeEventListener("keydown",handle);},[]);
- return <form role="search" data-admin-search onSubmit={event=>{event.preventDefault();const id=matches[0];if(id){setQuery("");void navigate({to:"/painel",search:id==="visao-geral"?{}:{secao:id}});}}} onKeyDown={event=>{if(event.key==="Escape")setQuery("");}}>
+ return <form role="search" aria-label="Navegação por seções do painel" data-admin-search onSubmit={event=>{event.preventDefault();const id=matches[0];if(id){setQuery("");void navigate({to:"/painel",search:id==="visao-geral"?{}:{secao:id}});}}} onKeyDown={event=>{if(event.key==="Escape")setQuery("");}}>
   <Search size={20} aria-hidden="true"/><input ref={field} aria-label="Buscar no painel" placeholder="Buscar no painel..." value={query} onChange={event=>setQuery(event.target.value)}/><kbd aria-hidden="true">Ctrl K</kbd>
   {query.trim()&&<div data-admin-search-results>{matches.length?matches.map(id=><Link key={id} to="/painel" search={id==="visao-geral"?{}:{secao:id}} onClick={()=>setQuery("")}>{sectionLabel(id,mode)}</Link>):<p role="status">Nenhuma seção encontrada.</p>}</div>}
  </form>;

@@ -16,7 +16,7 @@
 .store-preview-frame{min-width:0;width:100%;max-width:1500px;border:1px solid #d9e0ea;background:#fff;border-radius:var(--vt-radius);overflow:hidden;box-shadow:0 20px 45px #152c5830;container-type:inline-size}
 .store-preview-stage[data-device=tablet] .store-preview-frame{max-width:768px}
 .store-preview-stage[data-device=mobile] .store-preview-frame{max-width:390px}
-.store-preview-browser{min-height:39px;display:flex;align-items:center;gap:var(--vt-space-3);padding:var(--vt-space-2) var(--vt-space-4);background:#f9fafc;border-bottom:1px solid #e6eaf0;color:#69778a;font-size:var(--vt-text-xs)}
+.store-preview-browser{min-height:39px;display:flex;align-items:center;gap:var(--vt-space-3);padding:var(--vt-space-2) var(--vt-space-4);background:#f9fafc;border-bottom:1px solid #e6eaf0;color:var(--vt-muted);font-size:var(--vt-text-xs)}
 .store-preview-dots{display:flex;gap:var(--vt-space-1)}.store-preview-dots i{display:block;width:8px;height:8px;border-radius:50%;background:#c4ccd8}
 .store-preview-browser>span:last-child{margin-inline:auto;padding:var(--vt-space-1) var(--vt-space-3);background:#eef1f5;border-radius:var(--vt-radius-sm);max-width:75%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .store-preview-frame .vs-store{min-height:400px}

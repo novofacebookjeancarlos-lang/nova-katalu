@@ -184,7 +184,9 @@ async function assertScreenshot(page,section,mode,width){
   const bg=await publish.evaluate(el=>getComputedStyle(el).backgroundColor);
   assert.notEqual(bg,"rgba(0, 0, 0, 0)","publicar precisa ter CTA visível");
  }
- if([390,1440].includes(width)&&["categorias","clientes","faturamento","configuracao"].includes(section)){
+ {
+  // Audit every rendered merchant section in every requested viewport, not only 390/1440.
+  await page.evaluate(()=>document.fonts.ready);
   await page.addScriptTag({content:axe.source});
   const violations=await page.evaluate(async()=>{
    const audit=await axe.run(document.body,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}});

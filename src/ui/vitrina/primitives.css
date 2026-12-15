@@ -43,7 +43,7 @@
 .vt-filter-bar{display:flex;align-items:center;gap:var(--vt-space-2);flex-wrap:wrap;padding:var(--vt-space-3);border-bottom:1px solid var(--vt-line)}
 .vt-tab-list{display:flex;align-items:center;gap:var(--vt-space-1);border-bottom:1px solid var(--vt-line);overflow-x:auto}
 .vt-tab-list button{background:transparent;color:var(--vt-muted);border:0;border-bottom:2px solid transparent;border-radius:0;padding:var(--vt-space-2) var(--vt-space-3);min-height:42px}
-.vt-tab-list button[aria-selected="true"]{color:var(--vt-blue);border-color:var(--vt-blue);font-weight:700}
+.vt-tab-list button[aria-selected="true"]{color:var(--vt-action-ink,var(--vt-blue));border-color:var(--vt-blue);font-weight:700}
 .vt-dialog-surface{background:#fff;border:1px solid var(--vt-line);border-radius:var(--vt-radius-xl);box-shadow:var(--vt-shadow-floating);padding:var(--vt-space-5);max-height:min(88dvh,900px);overflow:auto}
 .vt-dialog-surface h2{margin:0 0 var(--vt-space-3)}.vt-dialog-actions{display:flex;justify-content:flex-end;gap:var(--vt-space-2);margin-top:var(--vt-space-5)}
 .vt-page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--vt-space-3);margin-bottom:var(--vt-space-4);flex-wrap:wrap}.vt-page-heading h1{font-size:clamp(var(--vt-text-title),2.6vw,var(--vt-text-display));margin:0}
@@ -63,7 +63,7 @@
 .vt-cluster{display:flex;align-items:center;flex-wrap:wrap;gap:var(--vt-layout-gap,var(--vt-space-2));min-width:0}
 .vt-action-bar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--vt-space-2);padding-block:var(--vt-space-3);min-width:0}
 .vt-stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--vt-stat-min-width)),1fr));gap:var(--vt-space-3);min-width:0}
-.vt-inline-status a{display:inline-flex;align-items:center;white-space:nowrap;flex:0 0 auto;color:var(--vt-blue);font-weight:var(--vt-weight-semibold);text-decoration:underline;text-underline-offset:var(--vt-space-1)}
+.vt-inline-status a{display:inline-flex;align-items:center;white-space:nowrap;flex:0 0 auto;color:var(--vt-action-ink,var(--vt-blue));font-weight:var(--vt-weight-semibold);text-decoration:underline;text-underline-offset:var(--vt-space-1)}
 .vt-inline-status a:focus-visible{outline:2px solid var(--vt-focus);outline-offset:var(--vt-space-1)}
 @media(max-width:767px){.vt-action-bar>.vt-button{min-height:var(--vt-control-min-height)}}
 
