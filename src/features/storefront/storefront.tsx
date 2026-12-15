@@ -11,7 +11,8 @@ const VitrineHome = lazy(() => import("./layouts/vitrine2/home").then(m => ({ de
 
 export function Storefront(props: StorefrontProps) {
   if (props.catalog.theme.layoutId === "vitrine2") return <Suspense fallback={<p role="status">Carregando vitrine…</p>}><VitrineHome key={props.catalog.slug} {...props}/></Suspense>;
-  return <Suspense fallback={<p role="status">Carregando vitrine…</p>}>{getThemeId(props.catalog.theme.layoutId) === "colecoes"
-    ? <SegmentedStorefront key={props.catalog.slug} {...props}/>
-    : <ClassicStorefront key={props.catalog.slug} {...props}/>}<StoreFooter catalog={props.catalog} preview={props.preview}/></Suspense>;
+  const layout=getThemeId(props.catalog.theme.layoutId);
+  return <Suspense fallback={<p role="status">Carregando vitrine…</p>}><div data-layout-boundary={layout}>
+    {layout === "colecoes" ? <SegmentedStorefront key={props.catalog.slug} {...props}/>
+    : <ClassicStorefront key={props.catalog.slug} {...props}/>}<StoreFooter catalog={props.catalog} preview={props.preview}/></div></Suspense>;
 }

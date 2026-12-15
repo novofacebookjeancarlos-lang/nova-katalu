@@ -239,7 +239,7 @@ export function VitrineHome(props: StorefrontProps) {
       ? <ResilientImage sources={[theme.logo]} alt={theme.name} fallback={<span>{theme.name}</span>} />
       : theme.name;
     return (
-      <div className="v2-shell" style={{ ...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading": fonts.heading, "--v2-font-body": fonts.body } as CSSProperties}>
+      <div className="v2-shell" data-layout-boundary="vitrine2" style={{ ...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading": fonts.heading, "--v2-font-body": fonts.body } as CSSProperties}>
         <Vitrine2TopBars catalog={catalog} checkoutStatus={checkoutStatus}/>
         <div className="v2-product-view" data-storefront="vitrine2">
           <header className="v2-product-header">
@@ -327,7 +327,7 @@ export function VitrineHome(props: StorefrontProps) {
     ),
   };
   return (
-    <div className="v2-shell" style={{...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading":fonts.heading, "--v2-font-body":fonts.body} as CSSProperties}>
+    <div className="v2-shell" data-layout-boundary="vitrine2" style={{...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading":fonts.heading, "--v2-font-body":fonts.body} as CSSProperties}>
       <div
         data-storefront="vitrine2"
         className="v2-home"

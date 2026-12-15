@@ -1,5 +1,5 @@
 /* F02: scope existing declarations without introducing visual overrides. */
-@scope ([data-storefront="colecoes"], [class~="seg-store"]) {
+@scope ([data-layout-boundary="colecoes"]) {
 /* Isolated public storefronts, no legacy .vs selectors. */
 .seg-store{--seg-ink:#222;--seg-paper:#fff;--seg-line:#ddd;--seg-radius:4px;--seg-card-radius:var(--seg-radius);--seg-action:var(--seg-accent);--seg-action-text:var(--seg-on-accent);container:segment/inline-size;width:100%;min-width:0;background:var(--seg-paper);color:var(--seg-ink);font:14px/1.45 var(--seg-body,Arial),Arial,sans-serif;}
 .seg-store *, .seg-store *::before,.seg-store *::after{box-sizing:border-box;}

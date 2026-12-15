@@ -26,7 +26,10 @@ for(const file of paths){
 test("F02: zero direct imports between layouts, including type-only imports",()=>assert.deepEqual(edges,[]));
 test("F02: existing layout styles have explicit independent scope boundaries",()=>{
  for(const path of ["classico/classico.css","classico/detail.css","segments/segments.css","vitrine2/home.css","vitrine2/detail.css"])
-  assert.match(readFileSync(join(root,path),"utf8"),/@scope\s*\(/,path);
+  {
+   const ownerId=path.startsWith("segments/")?"colecoes":path.split("/")[0];
+   assert.ok(readFileSync(join(root,path),"utf8").includes('@scope ([data-layout-boundary="'+ownerId+'"])'),path);
+  }
 });
 
 test("F02: footer exports only its institutional component",()=>{
