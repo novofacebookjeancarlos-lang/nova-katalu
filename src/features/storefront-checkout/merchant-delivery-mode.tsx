@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { CreditCard, Truck } from "lucide-react";
+import { CreditCard, Truck, MessageCircle } from "lucide-react";
 import { ActionButton, InlineStatus, Panel } from "../../ui/vitrina/primitives";
 import { useActionNotification } from "../../lib/action-feedback-state";
 
 import { saveDeliveryMode, type DeliveryMode } from "./delivery-mode-client";
 
 const choices = [
+  { value: "whatsapp", title: "Finalizar pelo WhatsApp", description: "O cliente monta a sacola e envia o pedido pelo WhatsApp. Sem cobrança online ou integração obrigatória.", Icon: MessageCircle },
   { value: "payment_only", title: "Só pagamento", description: "Receba pelo Mercado Pago. O cliente escolhe retirada ou combina a entrega com a loja.", Icon: CreditCard },
   { value: "payment_and_shipping", title: "Pagamento e frete", description: "Calcule pelo Melhor Envio e cobre o frete junto com os produtos.", Icon: Truck },
 ] as const;
@@ -63,7 +64,7 @@ export function MerchantDeliveryMode({ db, shop }: { db: SupabaseClient; shop: s
     }
   }
 
-  return <Panel title="Como cobrar pelo checkout">
+  return <Panel title="Como finalizar os pedidos">
     <form className="checkout-mode-form" onSubmit={save} aria-busy={busy || (!loaded && !failed)}>
       <fieldset className="checkout-mode-options" aria-label="Modo do checkout" disabled={!loaded || busy}>
         {choices.map(({ value, title, description, Icon }) => (

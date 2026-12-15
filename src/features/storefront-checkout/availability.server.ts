@@ -27,6 +27,8 @@ export async function checkoutDiagnostic(
     return blocked("A loja está suspensa. Consulte o suporte da plataforma.");
   if(store.sales_mode!=="storefront")
     return blocked("Selecione Loja Virtual para habilitar pagamentos online.");
+  if(store.checkout_delivery_mode==="whatsapp")
+    return blocked("A loja está configurada para finalizar pedidos pelo WhatsApp.");
   if(!store.published)
     return blocked("Publique a loja antes de receber pagamentos.");
   let environment:string;

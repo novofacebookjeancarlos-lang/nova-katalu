@@ -38,7 +38,7 @@ export async function handleCatalogOrder(request:Request):Promise<Response> {
       const db = adminDb();
       await requirePublicRateLimit(db, request, data.slug, "catalog");
       const { data: store, error: shopError } = await db.from("stores")
-        .select("id").eq("slug", data.slug).eq("sales_mode", "catalog").maybeSingle();
+        .select("id").eq("slug", data.slug).or("sales_mode.eq.catalog,and(sales_mode.eq.storefront,checkout_delivery_mode.eq.whatsapp)").maybeSingle();
       if (shopError) return reply(503, "Não foi possível consultar a loja.");
       if (!store) return reply(404, "Catálogo indisponível.");
       const denied=await checkCommercialOperation(db,store.id,"catalog.order");
