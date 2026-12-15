@@ -22,7 +22,7 @@ export function isPublishedThemeVerified(
   if (!published || !persistedDraft ||
       !published.layoutId || !persistedDraft.layoutId ||
       published.layoutId !== persistedDraft.layoutId) return false;
-  const fields = ["name", "logo", "banner", "banners", "settingsByLayout", "settings"] as const;
+  const fields = ["name", "logo", "banner", "banners", "settingsByLayout", "settings", ...(persistedDraft.layoutId==="classico"?["font","palette","accent","radius","buttonStyle"] as const:[])] as const;
   return fields.every(field => canonical(published[field]) === canonical(persistedDraft[field]));
 }
 
@@ -33,7 +33,8 @@ export function isEditedThemePersisted(
   persisted: Partial<Theme> | null | undefined,
 ): boolean {
   if (!persisted || persisted.layoutId !== requested.layoutId) return false;
-  for (const field of ["name", "logo", "banner", "banners"] as const) {
+  for (const field of ["name", "logo", "banner", "banners", ...(requested.layoutId==="classico"?["font","palette","accent","radius","buttonStyle"] as const:[])] as const) {
+    if (requested.layoutId==="classico" && requested[field]===undefined && (field==="font"||field==="palette"||field==="accent"||field==="radius"||field==="buttonStyle")) continue;
     if (canonical(requested[field]) !== canonical(persisted[field])) return false;
   }
   const expectedOptions = requested.settingsByLayout?.[requested.layoutId];

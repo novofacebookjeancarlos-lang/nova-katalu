@@ -46,10 +46,11 @@ test("Storefront opens in another browser tab from preview, navigation and overv
 test("Product discount badge shows real savings, not an unverified coupon", () => {
   const detail = source("src/features/storefront/layouts/vitrine2/detail.tsx");
   const style = source("src/features/storefront/layouts/vitrine2/detail.css");
-  assert.match(detail, /settings\?\.showPromotion !== false/);
-  assert.match(detail, /regularPrice > price/);
+  assert.match(detail,/detailPriceFacts\(product,variant,settings,catalog\.sales_mode==="storefront"\)/);
+ assert.match(source("src/features/storefront/shared/display-price.ts"),/settings\?\.showPromotion!==false/);
+  assert.match(source("src/features/storefront/shared/display-price.ts"),/regularPrice>amount/);
   assert.match(detail, /\{discount\}% OFF/);
-  assert.match(detail, /money\(regularPrice! - price\)/);
+  assert.match(detail, /money\(savings\)/);
   assert.match(style, /\.v2-product-offer-strip/);
   assert.match(style, /background: #edfdf5/);
   assert.doesNotMatch(detail, /promo_code|PRIMEIRA5|frete gratis/i);

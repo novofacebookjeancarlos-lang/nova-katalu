@@ -1,0 +1,207 @@
+name: F02 - visual isolation evidence
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/features/storefront/**'
+      - 'src/styles.css'
+      - 'src/ui/vitrina/**'
+      - 'tests/*f02*'
+      - '.github/workflows/f02-visual-isolation.yml'
+permissions:
+  contents: read
+concurrency:
+  group: f02-visual-isolation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  f03-personalization:
+    if: github.head_ref == 'reconstrucao/f03-classico'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-f03-classic.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: f03-personalization-${{ github.run_id }}
+          path: artifacts/f03
+          if-no-files-found: error
+          retention-days: 14
+  residual-overflow:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Reproduce original V2 PDP geometry gate (12 cold / 12 warm)
+        run: node tests/f02-v2-overflow-probe.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: f02-residual-overflow-${{ github.run_id }}
+          path: artifacts/f02/overflow/
+          if-no-files-found: error
+          retention-days: 14
+  audit-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - name: Export tracked code for offline structural review (no environment or credentials)
+        run: git archive --format=zip --output=/tmp/f02-source.zip HEAD src tests scripts config package.json package-lock.json tsconfig.json vite.config.ts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f02-offline-source-${{ github.run_id }}
+          path: /tmp/f02-source.zip
+          retention-days: 3
+          if-no-files-found: error
+  compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node tests/ui-f02-browser-compatibility.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: f02-browser-compatibility-${{ github.run_id }}
+          path: artifacts/f02/browser-compatibility.json
+          if-no-files-found: error
+  checkout-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: F02_LAYOUTS=all EVA_VIEWPORTS=375,390,768,1280,1440,1920 UI_SCREENSHOTS=artifacts/f02/checkout node tests/ui-storefront-transparent.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: f02-checkout-matrix-${{ github.run_id }}
+          path: artifacts/f02/checkout
+          if-no-files-found: error
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Baseline from exact audited tree with identical fixtures
+        env:
+          BASE_SHA: ${{ github.head_ref == 'reconstrucao/f03-classico' && '46e0d20064c0cee31e7f4c74f89052ea6c9d0bcb' || '4e72b64a165ea6484db119f7ea2c3ae7b01309f4' }}
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/f02
+          printf '%s\n' "$BASE_SHA" > artifacts/f02/base-sha.txt
+          git rev-parse HEAD > artifacts/f02/head-sha.txt
+          git worktree add --detach "$RUNNER_TEMP/f02-base" "$BASE_SHA"
+          cp tests/ui-f02-navigation.cjs "$RUNNER_TEMP/f02-base/tests/"
+          cp tests/fixtures/f02-preview-harness.tsx "$RUNNER_TEMP/f02-base/tests/fixtures/"
+          cd "$RUNNER_TEMP/f02-base"
+          npm ci --ignore-scripts
+          F02_BASELINE=1 F02_DIRECT_ONLY=1 F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before" node tests/ui-f02-navigation.cjs 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/f02/before.log"
+      - name: Baseline SPA (diagnostic, no relaxed candidate assertions)
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          cd "$RUNNER_TEMP/f02-base"
+          F02_BASELINE=1 F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before-navigation" node tests/ui-f02-navigation.cjs 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/f02/before-navigation.log"
+      - name: Existing type and build gates
+        if: success() || failure()
+        run: |
+          npm run check
+          npm run build
+          npm run check:css
+          node scripts/check-css-ratchet.mjs
+          npm test
+      - name: Candidate capture - same six resolutions and fixtures
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          F02_DIRECT_ONLY=1 F02_OUTPUT=artifacts/f02/after node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after.log
+      - name: SPA navigation with computed styles
+        if: success() || failure()
+        run: |
+          set -o pipefail
+          F02_OUTPUT=artifacts/f02/after-navigation node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after-navigation.log
+      - name: Before and after visual diff (no new exceptions)
+        if: success() || failure()
+        env:
+          F03_APPROVED_REDESIGN: ${{ github.head_ref == 'reconstrucao/f03-classico' }}
+        run: |
+          test "$(find artifacts/f02/before/direct -name '*.png' | wc -l)" -eq 108
+          test "$(find artifacts/f02/after/direct -name '*.png' | wc -l)" -eq 108
+          if [ "$F03_APPROVED_REDESIGN" = "true" ]; then
+            mkdir -p artifacts/f02/unchanged/{before,after} artifacts/f02/classic-review/{before,after}
+            for phase in before after; do
+              for png in artifacts/f02/"$phase"/direct/*.png; do
+                case "$png" in
+                  *-classico-*) cp "$png" artifacts/f02/classic-review/"$phase"/ ;;
+                  *) cp "$png" artifacts/f02/unchanged/"$phase"/ ;;
+                esac
+              done
+              test "$(find artifacts/f02/unchanged/"$phase" -name '*.png' | wc -l)" -eq 72
+              test "$(find artifacts/f02/classic-review/"$phase" -name '*.png' | wc -l)" -eq 36
+            done
+            # Classic is intentionally redesigned; retain full diff evidence.
+            python3 scripts/ui-css-pixel-diff.py artifacts/f02/classic-review/before artifacts/f02/classic-review/after artifacts/f02/classic-review/diff.json || test "$?" -eq 1
+            python3 -c 'import json; from pathlib import Path; d=json.loads(Path("artifacts/f02/classic-review/diff.json").read_text()); assert len(d["files"])==36; assert d["beforeFiles"]==d["afterFiles"]==36; assert all(f["before"][0]==f["after"][0] for f in d["files"])'
+            python3 scripts/ui-css-pixel-diff.py artifacts/f02/unchanged/before artifacts/f02/unchanged/after artifacts/f02/pixel-diff.json
+          else
+            python3 scripts/ui-css-pixel-diff.py artifacts/f02/before/direct artifacts/f02/after/direct artifacts/f02/pixel-diff.json
+          fi
+      - name: Evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f02-visual-evidence-${{ github.run_id }}
+          path: artifacts/f02/
+          if-no-files-found: error
+          retention-days: 14

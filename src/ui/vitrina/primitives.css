@@ -1,3 +1,4 @@
+@scope (body) to ([data-layout-boundary], [data-layout-bag], [data-zoom-owner]) {
 /* Common visual behavior. Feature CSS may set layout, not reinvent controls. */
 .vt-card{background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);padding:var(--vt-space-4);min-width:0}
 /* Panel is the canonical vertical layout primitive for application cards. */
@@ -74,3 +75,5 @@
 .vt-quantity>button:hover:not(:disabled){background:var(--vt-surface-alt);}
 .vt-quantity>button:disabled,.vt-quantity>input:disabled{opacity:.45;cursor:not-allowed;}
 .vt-quantity>:is(button,input):focus-visible{outline:2px solid var(--vt-focus);outline-offset:-3px;}
+
+}

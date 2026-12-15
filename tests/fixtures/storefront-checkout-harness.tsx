@@ -1,19 +1,25 @@
 import {createRoot} from "react-dom/client";
 import {useState} from "react";
 import {StorefrontCheckoutForm} from "../../src/features/storefront-checkout/checkout-form";
-import {EmbeddedPixCheckout,type PixSession} from "../../src/features/commercial-ui/pix-checkout";
+import {lazy,Suspense} from "react";
+import {getThemeId} from "../../src/features/storefront/config/defaults";
+const pixViews={classico:lazy(()=>import("../../src/features/storefront/layouts/classico/pix-checkout").then(m=>({default:m.EmbeddedPixCheckout}))),colecoes:lazy(()=>import("../../src/features/storefront/layouts/segments/pix-checkout").then(m=>({default:m.EmbeddedPixCheckout}))),vitrine2:lazy(()=>import("../../src/features/storefront/layouts/vitrine2/pix-checkout").then(m=>({default:m.EmbeddedPixCheckout})))};
+import type {PixSession} from "../../src/features/storefront-checkout/pix-session";
 import type {Catalog} from "../../src/lib/catalog";
-import "../../src/features/storefront/shared/bag.css";
-const catalog:Catalog={id:"shop",slug:"loja-teste",sales_mode:"storefront",theme:{name:"Loja Teste",layoutId:"classico"},products:[]};
+
+const layout=getThemeId(new URLSearchParams(location.search).get("layout"));
+const EmbeddedPixCheckout=pixViews[layout];
+const catalog:Catalog={id:"shop",slug:"loja-teste",sales_mode:"storefront",theme:{name:"Loja Teste",layoutId:layout},products:[]};
 function Harness(){
  const [session,setSession]=useState<PixSession|null>(null);
  const [done,setDone]=useState(false);
- return <main className="vs-bag" style={{position:"static",width:"100%",maxWidth:560,margin:"auto",display:"block",height:"auto"}}>
+ return <Suspense fallback={null}><div data-layout-bag={layout}><main className="vs-bag" data-bag-parts="vs-bag" style={{position:"static",width:"100%",maxWidth:560,margin:"auto",display:"block",height:"auto"}}>
  {done?<h2>Compra concluída</h2>:session?<EmbeddedPixCheckout slug={catalog.slug} session={session} onFinish={paid=>{setSession(null);setDone(paid);}}/>:
  <StorefrontCheckoutForm catalog={catalog} cart={{"40000000-0000-4000-8000-000000000001":1}} subtotal={100} pixEnabled cardPublicKey="TEST-0123456789abcdef" onPixSession={setSession}/>}
- </main>;
+ </main></div></Suspense>;
 }
-export function mountCheckoutHarness(){
+export async function mountCheckoutHarness(){
+ await (layout==="classico"?import("../../src/features/storefront/layouts/classico/bag"):layout==="colecoes"?import("../../src/features/storefront/layouts/segments/bag"):import("../../src/features/storefront/layouts/vitrine2/bag"));
  document.body.innerHTML='<div id="checkout-test-root"></div>';
  createRoot(document.getElementById("checkout-test-root")!).render(<Harness/>);
 }

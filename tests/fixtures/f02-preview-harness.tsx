@@ -1,0 +1,14 @@
+import {createRoot} from "react-dom/client";
+import {createRootRoute,createRoute,createRouter,createMemoryHistory,RouterProvider,Outlet} from "@tanstack/react-router";
+import {StorefrontPreview} from "../../src/components/merchant/storefront-preview";
+import {getStoreDemo} from "../../src/features/storefront/demo/catalogs";
+import "../../src/styles.css";
+const catalog=getStoreDemo("~"+new URLSearchParams(location.search).get("layout"));
+if(!catalog)throw Error("Invalid F02 preview layout");
+const source=catalog;
+const root=createRootRoute({component:Outlet});
+const index=createRoute({getParentRoute:()=>root,path:"/",component:()=> <div className="katalu-admin"><StorefrontPreview catalog={source}/></div>});
+const shop=createRoute({getParentRoute:()=>root,path:"/loja/$slug",component:Outlet});
+const product=createRoute({getParentRoute:()=>shop,path:"produto/$product",component:()=>null});
+const router=createRouter({routeTree:root.addChildren([index,shop.addChildren([product])]),history:createMemoryHistory({initialEntries:["/"]})});
+createRoot(document.getElementById("root")!).render(<RouterProvider router={router}/>);

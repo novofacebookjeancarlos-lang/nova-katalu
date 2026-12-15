@@ -1,7 +1,7 @@
 import { Clock3, CreditCard, RotateCcw, Store, Truck } from "lucide-react";
 import type { CSSProperties } from "react";
 import type { Catalog } from "../../../../lib/catalog";
-import { usePublicStoreOffer } from "./offer";
+import { usePublicStoreOffer } from "../../shared/public-offer";
 import { money } from "../../../../lib/brand";
 import type { PublicCheckoutStatus } from "../../../storefront-checkout/status-contract";
 

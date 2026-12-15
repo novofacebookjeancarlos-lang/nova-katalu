@@ -1,4 +1,6 @@
-import { ResilientImage } from "../../shared/resilient-image";
+import {FloatingContact} from "./floating-contact";
+import "./foundation.css";
+import { ResilientImage } from "./media";
 import { storefrontPaletteStyle } from "../../config/palette";
 import type { PublicListingControls } from "../../shared/use-public-catalog-listing";
 import type { AddVariants } from "../../shared/multi-variant";
@@ -7,13 +9,13 @@ import { ArrowRight, Heart, Search, ShoppingBag } from "lucide-react";
 import type { CSSProperties } from "react";
 import { readableAccent, type Catalog, type Product } from "../../../../lib/catalog";
 import { typePair } from "../../config/identity";
-import { BrandIcon } from "../../shared/store-footer";
+import { BrandIcon } from "./brand-icon";
 import { whatsappContact } from "../../shared/contact";
-import type { AddProduct } from "../../shared/product";
+import type { AddProduct } from "../../shared/contracts";
 import { Back, SegmentCard, SegmentDetail } from "./products";
 import "./segments.css";
 import { FashionCollections } from "./fashion-collections";
-import { BannerCarousel } from "../../shared/banner-carousel";
+import { BannerCarousel } from "./banner-carousel";
 import { getBanners } from "../../config/banners";
 import { useSegmentNavigation } from "./use-segment-navigation";
 type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onAddMany?:AddVariants;onOpenBag?:()=>void;cartCount?:number;preview?:boolean;listing?:PublicListingControls};
@@ -47,11 +49,13 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   const listing=(enabled("products")||browsing)&&<section className="seg-listing" id="produtos">
     <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":category||preset.title}</h2><span role="status" data-store-count>{results.length} produtos</span></div>
     {results.length?<div className="seg-grid">{results.map(card)}</div>:remoteListing?.loading?null:<p className="seg-empty">Nenhum produto encontrado.</p>}
-    {remoteListing?.pagination}
+    {<>{remoteListing?.loading && <p role="status">Carregando produtos…</p>}
+      {remoteListing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={remoteListing.retry}>Tentar novamente</button></p>}
+      {!remoteListing?.loading && !remoteListing?.failed && remoteListing?.hasMore && <button className="button" data-layout-control="colecoes" data-control-kind="button" data-variant="primary" type="button" onClick={remoteListing.loadMore}>Carregar mais produtos</button>}</>}
   </section>;
   const sections={banner,categories,products:listing};
   const order: ("banner"|"categories"|"products")[]=model.sectionOrder??["banner","categories","products"];
-  return <section className={"seg-store seg-colecoes"+(currentId?" fashion-product-page":"")+(theme.buttonStyle==="outline"?" seg-outline":"")} data-storefront="colecoes" data-storefront-palette={paletteStyle ? "" : undefined}
+  return <><section className={"seg-store seg-colecoes"+(currentId?" fashion-product-page":"")+(theme.buttonStyle==="outline"?" seg-outline":"")} data-storefront="colecoes" data-storefront-palette={paletteStyle ? "" : undefined}
     style={{...paletteStyle,"--seg-accent":paletteStyle?"var(--shop-primary)":accent.bg,"--seg-on-accent":paletteStyle?"var(--shop-on-primary)":accent.fg,"--seg-columns":model.columns,"--seg-heading":fonts.heading,"--seg-body":fonts.body,"--seg-radius":theme.radius==="sm"?"2px":theme.radius==="lg"?"16px":undefined} as CSSProperties}>
     {!preview&&!currentId&&<h1 className="sr-only">{theme.name}</h1>}
     {settings?.announcement&&<p className="seg-announcement">{settings.announcement}</p>}
@@ -72,5 +76,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
       {selected?<SegmentDetail key={selected.id} slug={slug} product={selected} settings={pricing} footer={settings?.footer} segment="colecoes" demo={demo} onAdd={add} onAddMany={add?onAddMany:undefined} phone={phone} favorite={favorites.includes(selected.id)} toggleFavorite={()=>toggle(selected.id)} onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+selected.name+"."):undefined}/>:<h1>Produto indisponível</h1>}
       {selected&&model.showRelated&&model.products.some(p=>p.id!==selected.id&&p.category===selected.category)&&<section className="seg-listing"><div className="seg-list-head"><h2>Você também pode gostar</h2></div><div className="seg-grid">{model.products.filter(p=>p.id!==selected.id&&p.category===selected.category).slice(0,4).map(card)}</div></section>}
     </div>:<>{order.map(id=><div key={id}>{sections[id]}</div>)}{browsing&&!order.includes("products")&&listing}</>}
-  </section>;
+  </section><FloatingContact catalog={catalog} preview={preview}/></>;
 }
+
+export {ShoppingBag} from "./bag";

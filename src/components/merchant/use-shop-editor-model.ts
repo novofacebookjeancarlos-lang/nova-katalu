@@ -31,7 +31,7 @@ function editableThemePatch(saved:Partial<Theme>,next:Theme):Record<string,unkno
       }
       if(Object.keys(settings).length)patch.settings=settings;
     }else if(JSON.stringify(previous[key])!==JSON.stringify(value)){
-      patch[key]=value;
+      patch[key]=next.layoutId==="classico"&&value===undefined?null:value;
     }
   }
   return patch;
@@ -74,7 +74,10 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   function showSuccess(message:string){setStatus(message);toast("success",message);}
   function showError(message:string){setStatus(message);toast("error",message);}
   const updateTheme=(values:Partial<Theme>)=>setTheme(current=>({...current,...values}));
-  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible) };
+  // Classic preview must resolve the same category names as public_catalog_window.
+  const categoryNames = new Map(categories.map(category => [category.id, category.name]));
+  const visibleProducts = products.filter(product => product.visible);
+  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: theme.layoutId === "classico" ? visibleProducts.map(product => ({...product,category:product.category_id ? categoryNames.get(product.category_id) ?? null : null})).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR")||a.id.localeCompare(b.id)) : visibleProducts };
   const latestCategoryLoad = useRef(0);
   const refreshCategories = useCallback(async () => {
     const request = ++latestCategoryLoad.current;

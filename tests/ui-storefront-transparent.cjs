@@ -10,7 +10,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
  for(let i=0;i<120;i++){if(await fetch(base).then(r=>r.ok,()=>false))break;if(i===119||server.exitCode!==null)throw Error("Servidor indisponível");await new Promise(r=>setTimeout(r,250));}
  const browser=await chromium.launch();
  try{
- for(const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [390,768,1440,1920]))for(const method of ["pix","card"]){
+ for(const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[375,390,768,1280,1440,1920].includes(w)) : [390,768,1440,1920]))for(const layout of (process.env.F02_LAYOUTS==="all"?["classico","colecoes","vitrine2"]:["classico"]))for(const method of ["pix","card"]){
   const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:"reduce"});
   let created=false,posts=0,polls=0;
   page.on("pageerror",e=>console.error("browser error:",e.message));
@@ -31,7 +31,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    return route.fulfill({json:{orderId:"a1100000-0000-4000-8000-000000000001",totalCents:100,method,status:created?"paid":"preparing"}});
   });
   // Serve a standalone document; do not replace the body of the SSR application.
-  await page.route(base+"/__checkout_test",route=>route.fulfill({contentType:"text/html",body:`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Katáluu — Compra simulada</title></head><body><script type="module">
+  await page.route(url=>url.pathname==="/__checkout_test",route=>route.fulfill({contentType:"text/html",body:`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Katáluu — Compra simulada</title></head><body><script type="module">
     import RefreshRuntime from "/@react-refresh";
     RefreshRuntime.injectIntoGlobalHook(window);
     window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;
@@ -39,7 +39,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
     const mod=await import("/tests/fixtures/storefront-checkout-harness.tsx");
     mod.mountCheckoutHarness();
   </script></body></html>`}));
-  await page.goto(base+"/__checkout_test");
+  await page.goto(base+"/__checkout_test?layout="+layout);
   await page.getByLabel("Seu nome").fill("Comprador Teste");
   const overflow=await page.evaluate(()=>{
     const viewport=window.innerWidth;
@@ -52,7 +52,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
   });
   if(process.env.UI_SCREENSHOTS){
     fs.mkdirSync(process.env.UI_SCREENSHOTS,{recursive:true});
-    await page.screenshot({path:path.join(process.env.UI_SCREENSHOTS,method+"-checkout-"+width+".png"),fullPage:true});
+    await page.screenshot({path:path.join(process.env.UI_SCREENSHOTS,layout+"-"+method+"-checkout-"+width+".png"),fullPage:true});
   }
   if(overflow.documentWidth!==width)console.log("Checkout overflow evidence",width,method,JSON.stringify(overflow));
   assert.equal(overflow.documentWidth,width,"Checkout com rolagem horizontal indevida.");
@@ -63,7 +63,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
   assert.deepEqual(violations,[],"Acessibilidade no checkout real renderizado.");
   if(process.env.UI_SCREENSHOTS){
     fs.mkdirSync(process.env.UI_SCREENSHOTS,{recursive:true});
-    await page.screenshot({path:path.join(process.env.UI_SCREENSHOTS,method+"-checkout-"+width+".png"),fullPage:true});
+    await page.screenshot({path:path.join(process.env.UI_SCREENSHOTS,layout+"-"+method+"-checkout-"+width+".png"),fullPage:true});
   }
   await page.getByLabel("E-mail para acompanhar seu pedido").fill("buyer@example.test");
   await page.getByLabel("Telefone do comprador").fill("11999999999");
@@ -80,7 +80,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
   }
   try{await page.getByRole("heading",{name:"Pagamento confirmado!"}).waitFor({timeout:45000});}catch(error){console.error("checkout state",width,method,{posts,polls},await page.locator("body").innerText());throw error;}
   if(process.env.UI_SCREENSHOTS){
-    await page.screenshot({path:path.join(process.env.UI_SCREENSHOTS,method+"-confirmacao-"+width+".png"),fullPage:true});
+    await page.screenshot({path:path.join(process.env.UI_SCREENSHOTS,layout+"-"+method+"-confirmacao-"+width+".png"),fullPage:true});
   }
   await page.getByRole("button",{name:"Continuar comprando"}).click();
   await page.getByRole("heading",{name:"Compra concluída"}).waitFor();

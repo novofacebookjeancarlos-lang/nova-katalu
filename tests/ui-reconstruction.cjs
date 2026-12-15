@@ -29,6 +29,13 @@ async function navigate(page,url){
  }
 }
 async function capture(page,file,axeScope='body'){
+ const expectedUrl=page.url();
+ for(let attempt=0;attempt<3;attempt++){
+  try{await captureStable(page,file,axeScope);return;}
+  catch(error){if(!/Execution context was destroyed|Cannot find context with specified id/.test(String(error))||attempt===2||page.url()!==expectedUrl)throw error;await page.waitForLoadState('domcontentloaded');}
+ }
+}
+async function captureStable(page,file,axeScope='body'){
  await page.evaluate(()=>document.fonts.ready);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),page.viewportSize().width,'Overflow em '+file);
  await page.addScriptTag({content:axe.source});

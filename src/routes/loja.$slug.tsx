@@ -4,10 +4,20 @@ import { createFileRoute, Outlet, redirect, useMatch, useRouter } from "@tanstac
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { orderErrorMessage } from "../features/storefront/shared/order-errors";
 import { orderMessage, whatsappContact, type CatalogReceipt } from "../features/storefront/shared/contact";
-import { readPixSession,persistPixSession,type PixSession } from "../features/commercial-ui/pix-checkout";
+import { readPixSession,persistPixSession,type PixSession } from "../features/storefront-checkout/pix-session";
 import { ShoppingBag } from "../features/storefront/shared/bag";
+import { useBagDialog } from "../features/storefront/shared/use-bag-dialog";
 import { getStoreDemo } from "../features/storefront/demo/catalogs";
 import { Storefront } from "../features/storefront/storefront";
+// Critical V2 CSS belongs to the static public route manifest, not only the
+// React.lazy graph. The renderer remains lazy and these rules remain owner-scoped.
+import "../features/storefront/layouts/vitrine2/floating-contact.css";
+import "../features/storefront/layouts/vitrine2/foundation.css";
+import "../features/storefront/layouts/vitrine2/media.css";
+import "../features/storefront/layouts/vitrine2/banner-carousel.css";
+import "../features/storefront/layouts/vitrine2/photo-zoom.css";
+import "../features/storefront/layouts/vitrine2/detail.css";
+import "../features/storefront/layouts/vitrine2/home.css";
 import { type Catalog, type Product } from "../lib/catalog";
 import { appendVariants,boundedQuantity,type VariantSelection } from "../features/storefront/shared/multi-variant";
 import { useStoredBasket } from "../features/storefront/shared/use-stored-basket";
@@ -78,7 +88,7 @@ function Shop() {
 }
 
 function ShopContent({ initial, category, product, detail }: { initial: PublicCatalogWindow; category: string; product?: string; detail?: PublicCatalogWindow | null }) {
-  const bag = useRef<HTMLDialogElement>(null);
+  const bag = useBagDialog();
   const { listing, paged, query, setQuery, setFavorites, loading, failed, unavailable, retry, loadMore } =
     usePublicCatalogListing(initial, category, category, Boolean(product));
   const pageCatalog = product ? detail ?? (paged ? { ...initial, products: [] } : listing) : listing;
@@ -106,9 +116,9 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   const [onlineChecked,setOnlineChecked] = useState(false);
   const [pixSession,setPixSession]=useState<PixSession|null>(null);
   useEffect(()=>{if(catalog.sales_mode==="storefront"&&catalog.id!=="demo")setPixSession(readPixSession(catalog.slug));},[catalog.slug,catalog.sales_mode,catalog.id]);
-  useEffect(()=>{if(pixSession&&bag.current&&!bag.current.open)bag.current.showModal();},[pixSession?.key]);
+  useEffect(()=>{if(pixSession)bag.open();},[pixSession?.key,bag]);
   function updatePixSession(session:PixSession|null){persistPixSession(catalog.slug,session);setPixSession(session);}
-  function finishPix(paid:boolean){updatePixSession(null);if(paid){setCart({});setRequestKey(undefined);bag.current?.close();}setMessage("");}
+  function finishPix(paid:boolean){updatePixSession(null);if(paid){setCart({});setRequestKey(undefined);bag.close();}setMessage("");}
   useEffect(()=>{
     if(catalog.sales_mode!=="storefront" || catalog.id==="demo") return;
     const controller=new AbortController();
@@ -182,7 +192,7 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
     && (catalog.id === "demo" || catalog.sales_mode !== "storefront" ||
       (checkoutStatus.enabled && checkoutStatus.deliveryReady));
   function openBag() {
-    if (bag.current && !bag.current.open) bag.current.showModal();
+    bag.open();
   }
   function changeQuantity(id: string, quantity: number) {
     if(!ready||busy||pixSession)return;
@@ -208,11 +218,7 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   }
   if (unavailable) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
   return <main className="vs-page"><Storefront key={catalog.slug} catalog={pageCatalog} productId={product}
-    listing={paged ? { query, setQuery, setFavorites, loading, pagination: <>
-      {loading && <p role="status">Carregando produtos…</p>}
-      {failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={retry}>Tentar novamente</button></p>}
-      {!loading && !failed && listing.hasMore && <button className="button" type="button" onClick={loadMore}>Carregar mais produtos</button>}
-    </> } : undefined}
+    listing={paged ? { query, setQuery, setFavorites, loading, failed, hasMore:listing.hasMore, retry, loadMore } : undefined}
     checkoutStatus={onlineChecked?checkoutStatus:undefined}
     onOpenBag={canOrder||pixSession ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}

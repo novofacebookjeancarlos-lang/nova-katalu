@@ -1,3 +1,6 @@
+import {originalProductPrice,discountFacts} from "../../shared/display-price";
+import {FloatingContact} from "./floating-contact";
+import "./foundation.css";
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import {
@@ -16,16 +19,15 @@ import { typePair } from "../../config/identity";
 import { storefrontPaletteStyle } from "../../config/palette";
 import { resolveStorefront } from "../../config/resolve";
 import { useStorefrontCategory } from "../../shared/category-navigation";
-import { ProductImage } from "../../shared/product";
+import { ProductImage } from "./media";
 import { StoreFooter } from "../../shared/store-footer";
-import { BannerCarousel } from "../../shared/banner-carousel";
-import { ResilientImage } from "../../shared/resilient-image";
+import { BannerCarousel } from "./banner-carousel";
+import { ResilientImage } from "./media";
 import { Vitrine2ProductDetail } from "./detail";
 import { Vitrine2TopBars, v2HeaderPalette } from "./header-bars";
 import { launchProducts } from "./launch-products";
-import type { PublicCheckoutStatus } from "../../../storefront-checkout/status-contract";
 import "./detail.css";
-import type { ClassicStorefront } from "../classico/storefront";
+import type { StorefrontProps } from "../../shared/contracts";
 import "./home.css";
 
 type HorizontalRailProps = {
@@ -147,7 +149,7 @@ function Rail({
   );
 }
 
-export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { checkoutStatus?: PublicCheckoutStatus }) {
+export function VitrineHome(props: StorefrontProps) {
   const { catalog, preview, cartCount, onOpenBag, onAdd, productId, checkoutStatus, listing } = props;
   const { theme, slug } = catalog;
   const fonts = typePair(theme.font);
@@ -193,7 +195,8 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
     if (!preview) window.scrollTo(0, 0);
   }
   function card(item: Product) {
-    const value = item.sale_price_cents ?? item.price_cents;
+    const value=originalProductPrice(item);
+    const promotion=discountFacts(item.price_cents,value,settings?.showPromotion!==false).promotion;
     const body = (
       <>
         <ProductImage sources={productPhotoSources(item)} alt="">
@@ -207,9 +210,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
         {purchase.showPrice && value != null && (
           <strong>
             {money(value)}
-            {settings?.showPromotion !== false &&
-              item.price_cents != null &&
-              item.price_cents > value && <del>{money(item.price_cents)}</del>}
+            {promotion && <del>{money(item.price_cents!)}</del>}
           </strong>
         )}
       </>
@@ -240,7 +241,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
       ? <ResilientImage sources={[theme.logo]} alt={theme.name} fallback={<span>{theme.name}</span>} />
       : theme.name;
     return (
-      <div className="v2-shell" style={{ ...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading": fonts.heading, "--v2-font-body": fonts.body } as CSSProperties}>
+      <div className="v2-shell" data-layout-boundary="vitrine2" style={{ ...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading": fonts.heading, "--v2-font-body": fonts.body } as CSSProperties}>
         <Vitrine2TopBars catalog={catalog} checkoutStatus={checkoutStatus}/>
         <div className="v2-product-view" data-storefront="vitrine2">
           <header className="v2-product-header">
@@ -266,7 +267,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
               : <h1>Produto indisponível</h1>}
           </div>
         </div>
-        <StoreFooter catalog={catalog} preview={preview} />
+        <StoreFooter catalog={catalog} preview={preview} /><FloatingContact catalog={catalog} preview={preview}/>
       </div>
     );
   }
@@ -328,7 +329,7 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
     ),
   };
   return (
-    <div className="v2-shell" style={{...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading":fonts.heading, "--v2-font-body":fonts.body} as CSSProperties}>
+    <div className="v2-shell" data-layout-boundary="vitrine2" style={{...storefrontPaletteStyle(theme.palette), ...v2HeaderPalette(catalog), "--v2-font-heading":fonts.heading, "--v2-font-body":fonts.body} as CSSProperties}>
       <div
         data-storefront="vitrine2"
         className="v2-home"
@@ -426,7 +427,9 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
             ) : !listing?.loading && (
               <p>Nenhum produto encontrado.</p>
             )}
-            {listing?.pagination}
+            {<>{listing?.loading && <p role="status">Carregando produtos…</p>}
+      {listing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={listing.retry}>Tentar novamente</button></p>}
+      {!listing?.loading && !listing?.failed && listing?.hasMore && <button className="button" data-layout-control="vitrine2" data-control-kind="button" data-variant="primary" type="button" onClick={listing.loadMore}>Carregar mais produtos</button>}</>}
           </section>
         ) : (
           <>
@@ -500,7 +503,9 @@ export function VitrineHome(props: Parameters<typeof ClassicStorefront>[0] & { c
           </>
         )}
       </div>
-      <StoreFooter catalog={catalog} preview={preview} />
+      <StoreFooter catalog={catalog} preview={preview} /><FloatingContact catalog={catalog} preview={preview}/>
     </div>
   );
 }
+
+export {ShoppingBag} from "./bag";

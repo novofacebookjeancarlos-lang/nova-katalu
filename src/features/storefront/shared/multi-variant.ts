@@ -1,3 +1,4 @@
+import {variantUnitPrice} from "./display-price.ts";
 import type { Product } from "../../../lib/catalog.ts";
 export type VariantSelection = Readonly<Record<string,number>>;
 export type AddVariants = (selection:VariantSelection)=>boolean;
@@ -10,7 +11,7 @@ export function boundedQuantity(value:unknown,stock:number){
 export function selectedVariants(product:Product,selection:VariantSelection){
  return product.variants.flatMap(variant=>{
    const quantity=boundedQuantity(selection[variant.id]??0,variant.stock);
-   return quantity>0?[{variant,quantity,unit:variant.price_cents??product.sale_price_cents??product.price_cents}]:[];
+   return quantity>0?[{variant,quantity,unit:variantUnitPrice(product,variant)}]:[];
  });
 }
 /** All or nothing. Server still verifies current stock, prices and store at checkout. */

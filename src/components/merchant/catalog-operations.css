@@ -1,3 +1,4 @@
+@scope (body) to ([data-layout-boundary], [data-layout-bag], [data-zoom-owner]) {
 .vt-catalog {
   --vt-catalog-ink:var(--vt-ink);
   --vt-catalog-muted:var(--vt-muted);
@@ -187,3 +188,5 @@
 .vt-publication-launch-copy { display:grid;gap:var(--vt-space-2);min-width:0; }
 .vt-publication-launch-copy strong { color:var(--vt-ink);font-size:var(--vt-text-base); }
 .vt-publication-launch-copy small { color:var(--vt-muted);font-size:var(--vt-text-sm);line-height:1.6; }
+
+}

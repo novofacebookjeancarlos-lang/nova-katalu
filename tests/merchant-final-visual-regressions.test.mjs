@@ -8,10 +8,17 @@ test("shared secure entity thumbnail shows image or stable fallback",()=>{
  const style=source("src/ui/vitrina/product-thumbnail.css");
  assert.match(component,/ResilientImage/);
  const image=source("src/features/storefront/shared/resilient-image.tsx");
- assert.match(image,/usePrivatePreviewState/);
- assert.match(image,/resolved.state==="failed"/);
+ const mediaState=source("src/features/storefront/shared/media-state.ts");
+ assert.match(mediaState,/usePrivatePreviewState/);
+ assert.match(mediaState,/resolved.state==="failed"/);
  assert.match(image,/onError=\{/);
- assert.match(image,/index>=sources.length/);
+ assert.match(mediaState,/index>=sources.length/);
+ for(const layout of ["classico","segments","vitrine2"]){
+  const view=source("src/features/storefront/layouts/"+layout+"/media.tsx");
+  assert.match(view,/useResilientImageAttempt/);
+  assert.match(view,/onError=\{/);
+  assert.doesNotMatch(view,/ui\/vitrina\/product-thumbnail/);
+ }
  assert.match(component,/data-kind=\{kind\}/);
  assert.match(style,/object-fit:contain/);
  assert.match(style,/\[data-kind="category"\]>img\{object-fit:cover/);

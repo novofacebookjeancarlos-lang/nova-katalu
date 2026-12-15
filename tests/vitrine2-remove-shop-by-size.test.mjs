@@ -27,7 +27,9 @@ test("Vitrine V2 editor and catalog schema no longer advertise removed size sele
 
 test("variant sizes remain available on the product detail page",()=>{
  const detail=read("src/features/storefront/layouts/vitrine2/detail.tsx");
- assert.match(detail,/fashionAxes\(product\.variants\)/);
- assert.match(detail,/Tamanho/);
+ assert.match(detail,/useProductDetailState\(product,requested\)/);
+ assert.match(read("src/features/storefront/shared/product-detail-state.ts"),/variantChoices\(product\.variants,id\)/);
+ assert.match(read("src/features/storefront/shared/variant-axes.ts"),/const axes=fashionAxes\(variants\)/);
+ assert.match(read("src/features/storefront/shared/variant-axes.ts"),/Tamanho/);
  assert.match(detail,/changeVariant/);
 });

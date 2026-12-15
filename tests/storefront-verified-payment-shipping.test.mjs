@@ -39,7 +39,8 @@ test("one fetch controls real checkout and V2 trust claims, but not verified cou
  assert.match(route,/checkoutStatus\.enabled && checkoutStatus\.deliveryReady/);
  assert.match(route,/checkoutStatus=\{onlineChecked\?checkoutStatus:undefined\}/);
  assert.match(route,/deliveryReady=\{checkoutStatus\.deliveryReady\}/);
- assert.match(storefront,/checkoutStatus\?: PublicCheckoutStatus/);
+ assert.match(storefront,/Storefront\(props: StorefrontProps\)/);
+ assert.match(read("src/features/storefront/shared/contracts.ts"),/checkoutStatus\?: PublicCheckoutStatus/);
  assert.equal((home.match(/Vitrine2TopBars catalog=\{catalog\} checkoutStatus=\{checkoutStatus\}/g)||[]).length,2);
  assert.match(header,/checkoutStatus\?\.enabled === true &&/);
  assert.match(header,/catalog\.sales_mode === "storefront" && Boolean\(config\?\.v2FeaturedCoupon\)/);

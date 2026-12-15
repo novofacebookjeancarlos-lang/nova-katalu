@@ -1,3 +1,4 @@
+@scope (body) to ([data-layout-boundary], [data-layout-bag], [data-zoom-owner]) {
 .pix-checkout{margin-top:var(--vt-space-4);border:1px solid var(--vt-line);border-radius:var(--vt-radius);background:var(--vt-surface);min-width:0}
 .pix-checkout-header{padding:var(--vt-space-4);display:flex;align-items:center;gap:var(--vt-space-3);border-bottom:1px solid var(--vt-line)}
 .pix-checkout-icon{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:var(--vt-radius-md);color:var(--vt-blue-hover);background:var(--vt-blue-tint)}
@@ -28,3 +29,5 @@
 .pix-wait svg{flex:none}
 .pix-problem{padding:var(--vt-space-2);background:var(--vt-warning-surface);color:var(--vt-warning);border-radius:var(--vt-radius-sm)}
 .pix-copy input{box-sizing:border-box}
+
+}

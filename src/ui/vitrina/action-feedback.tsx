@@ -2,37 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { CircleCheck, CircleAlert, Info, X } from "lucide-react";
 import "./action-feedback.css";
 
-type Kind = "success" | "error" | "info";
-type Notice = { id: number; kind: Kind; message: string };
-type Notify = (kind: Kind, message: string) => void;
-const FeedbackContext = createContext<Notify>(() => {});
-export const useActionNotification = () => useContext(FeedbackContext);
-
+import {FeedbackContext,useActionNotification,useNoticeQueue,type Kind} from "../../lib/action-feedback-state";
+export {useActionNotification,postalCodeError} from "../../lib/action-feedback-state";
 export function ActionFeedbackProvider({ children }: { children: ReactNode }) {
-  const [notices, setNotices] = useState<Notice[]>([]);
-  const next = useRef(0);
-  const timers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
-  const dismiss = useCallback((id: number) => {
-    const timer = timers.current.get(id);
-    if (timer !== undefined) clearTimeout(timer);
-    timers.current.delete(id);
-    setNotices(previous => previous.filter(item => item.id !== id));
-  }, []);
-  const notify = useCallback<Notify>((kind, message) => {
-    if (!message.trim()) return;
-    const id = ++next.current;
-    setNotices(previous => [...previous.filter(item => item.message !== message || item.kind !== kind).slice(-2), { id, kind, message }]);
-    if (kind !== "error") timers.current.set(id, setTimeout(() => dismiss(id), 6500));
-  }, [dismiss]);
-  useEffect(() => {
-    const activeTimers = timers.current;
-    return () => { activeTimers.forEach(clearTimeout); activeTimers.clear(); };
-  }, []);
+  const {notices,notify,dismiss}=useNoticeQueue();
   useEffect(() => {
     let queued = false;
     function invalid(event: Event) {
       const field = event.target;
       if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement) || queued) return;
+      if(field.closest("[data-layout-boundary], [data-layout-bag], [data-zoom-owner]"))return;
       queued = true;
       queueMicrotask(() => { queued = false; });
       notify("error", "Confira os campos destacados e corrija os dados antes de continuar.");
@@ -61,12 +40,3 @@ export function ActionFeedback({ message, kind, className }: { message: string; 
   return message ? <p className={className} data-error={kind === "error"} role={kind==="error"?"alert":"status"}>{message}</p> : null;
 }
 
-export function postalCodeError(value: string, required = true): string {
-  const digits = value.replace(/\D/g, "");
-  if (!digits && !required) return "";
-  if (!digits) return "Informe o CEP com 8 números.";
-  if (digits.length === 8) return "";
-  if (digits.length > 8) return "O CEP deve ter exatamente 8 números. Confira os dígitos.";
-  const missing = 8 - digits.length;
-  return missing === 1 ? "Falta 1 número para completar o CEP. Confira e informe os 8 números." : `Faltam ${missing} números para completar o CEP. Confira e informe os 8 números.`;
-}
