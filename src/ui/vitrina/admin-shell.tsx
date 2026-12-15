@@ -7,7 +7,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  const [collapsed,setCollapsed]=useState(false),[mobile,setMobile]=useState(false);
  const menu=useRef<HTMLButtonElement>(null);
  const page=useRef<HTMLDivElement>(null);
- useEffect(()=>{if(immersive||!page.current||matchMedia("(prefers-reduced-motion: reduce)").matches||!page.current.animate)return;const animation=page.current.animate([{transform:"translateY(10px)"},{transform:"translateY(0)"}],{duration:440,easing:"cubic-bezier(.16,1,.3,1)"});return()=>animation.cancel();},[title,immersive]);
+ useEffect(()=>{if(immersive||!page.current||matchMedia("(prefers-reduced-motion: reduce)").matches||!page.current.animate)return;const animation=page.current.animate([{transform:"translateY(4px)"},{transform:"translateY(0)"}],{duration:180,easing:"cubic-bezier(.16,1,.3,1)"});return()=>animation.cancel();},[title,immersive]);
  useEffect(()=>{try{setCollapsed(localStorage.getItem("katalu:rail:"+kind)==="compact");}catch{}},[kind]);
  useEffect(()=>{
    

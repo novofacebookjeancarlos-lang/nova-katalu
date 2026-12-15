@@ -14,7 +14,7 @@ export function AnimatedBackground({ children, activeId }: { children: Segment[]
           className="vitrina-segment-background" aria-hidden="true"
           layoutId={reduce ? undefined : `background-${uniqueId}`}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={reduce ? { duration: 0 } : { type: "spring", bounce: .12, duration: .38 }}
+          transition={reduce ? { duration: 0 } : { type: "spring", bounce: .08, duration: .24 }}
         />}
       </AnimatePresence>
       <span className="vitrina-segment-label">{child.props.children}</span>
