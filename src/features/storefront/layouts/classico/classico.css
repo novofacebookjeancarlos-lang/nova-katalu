@@ -142,4 +142,11 @@
  .classic-departments-menu summary{padding-inline:var(--vt-space-3);font-size:var(--vt-text-xs)}
  .classic-nav-links button{font-size:var(--vt-text-xs)}
 }
+/* Display only merchant-configured commercial information, never invented guarantees. */
+.classic-benefits{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));margin:0;padding:0;list-style:none;border:1px solid var(--virtual-line);background:var(--classic-surface)}
+.classic-benefits li{display:flex;align-items:center;justify-content:center;gap:var(--vt-space-3);min-width:0;padding:var(--vt-space-3);border:1px solid var(--virtual-line);border-width:0 1px 1px 0}
+.classic-benefits li svg{flex:none;color:var(--classic-primary-text)}
+.classic-benefits li :is(strong,small){display:block;overflow-wrap:anywhere}
+.classic-benefits li strong{font-weight:750}
+.classic-benefits li small{font-size:var(--vt-text-xs);color:var(--atelier-muted)}
 }

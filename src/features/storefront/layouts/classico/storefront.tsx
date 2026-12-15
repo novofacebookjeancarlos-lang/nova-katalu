@@ -6,13 +6,14 @@ import type { StorefrontProps } from "../../shared/contracts";
 import { useStorefrontCategory } from "../../shared/category-navigation";
 import { storefrontPaletteStyle } from "../../config/palette";
 import { Link } from "@tanstack/react-router";
-import { ChevronRight, Menu, Search, ShoppingBag } from "lucide-react";
+import { ChevronRight, CreditCard, Menu, RotateCcw, Search, ShoppingBag, Truck } from "lucide-react";
 import { Fragment, useRef, useState, type CSSProperties } from "react";
 import { readableAccent, type Product } from "../../../../lib/catalog";
 import { resolveStorefront } from "../../config/resolve";
 import { getBanners } from "../../config/banners";
 import { typePair } from "../../config/identity";
 import { layoutSettings } from "../../config/layout-settings";
+import { paymentLabels } from "../../config/footer";
 import { BannerCarousel } from "./banner-carousel";
 import { Back, ClassicDetail } from "./detail";
 import { ClassicProductCard } from "./card";
@@ -40,6 +41,10 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   const add = purchase.showAddButton ? onAdd : undefined;
   const pricing = purchase.showPrice ? { ...settings, pixPercent: catalog.sales_mode === "storefront" ? undefined : settings?.pixPercent } : undefined;
   const banners = getBanners(theme);
+  const footer = settings?.footer;
+  const payments = catalog.sales_mode === "storefront" ? [] : [...(footer?.payments ?? []).map(name => paymentLabels[name]), ...(footer?.cashPayment ? ["Dinheiro"] : [])];
+  const delivery = catalog.sales_mode !== "storefront" && (footer?.delivery === true || footer?.pickup === true);
+  const deliveryLabel = footer?.delivery === true && footer?.pickup === true ? "Entrega e retirada" : footer?.pickup === true ? "Retirada na loja" : "Entrega";
   const classico = theme.settingsByLayout?.classico;
   const departmentTitle = classico?.departmentTitle?.trim() || "Compre por departamento";
   const productsTitle = classico?.productsTitle?.trim() || "Compre na loja";
@@ -72,9 +77,15 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   )}</div>;
   const brand = <>{theme.logo && <ResilientImage sources={[theme.logo]} alt="" width={64} height={64} fallback={null}/>}<span title={theme.name}>{theme.name}</span></>;
 
+  const sectionBanner = (url: string, label: string) => <div className="classic-section-banner" aria-label={label}><ResilientImage sources={[url]} alt={label} loading="lazy" fallback={null}/></div>;
   const sections = {
     banner: home && banners.length > 0 && <div className="virtual-home">
       <div className="virtual-hero"><BannerCarousel urls={banners} title={theme.headline || theme.name} onCampaignClick={() => { if (!order.includes("products")) { setAllProducts(true); requestAnimationFrame(scrollToProducts); } }} /></div>
+      {(delivery || footer?.shipping?.trim() || payments.length > 0 || footer?.returns?.trim()) && <ul className="classic-benefits" aria-label="Informações da loja">
+        {(delivery || footer?.shipping?.trim()) && <li><Truck size={24} aria-hidden="true"/><span><strong>{delivery ? deliveryLabel : "Frete e entregas"}</strong><small>{footer?.shipping?.trim() ? "Confira as condições da loja" : "Consulte as opções ao pedir"}</small></span></li>}
+        {payments.length > 0 && <li><CreditCard size={24} aria-hidden="true"/><span><strong>Formas de pagamento</strong><small>{payments.join(" · ")}</small></span></li>}
+        {footer?.returns?.trim() && <li><RotateCcw size={24} aria-hidden="true"/><span><strong>Trocas e devoluções</strong><small>Política disponível na loja</small></span></li>}
+      </ul>}
     </div>,
     categories: home && settings?.showCategories !== false && categories.length > 0 && <div className="virtual-home">
       <nav className="virtual-departments" aria-label="Compre por departamento">
@@ -100,17 +111,15 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
           <div className="atelier-section-title"><h2>{name}</h2><button type="button" onClick={() => chooseCategory(name)}>Ver coleção <ChevronRight size={16} aria-hidden /></button></div>
           {grid(items)}
         </section>
-        {index === Math.min(2,shelves.length-1) && classico?.middleBanner && <div className="classic-section-banner" aria-label="Banner intermediário">
-          <ResilientImage sources={[classico.middleBanner]} alt="Banner intermediário da loja" loading="lazy" fallback={null}/>
-        </div>}
+        {index === Math.min(2,shelves.length-1) && classico?.middleBanner && sectionBanner(classico.middleBanner,"Banner intermediário da loja")}
         </Fragment>)}
-        {classico?.bottomBanner && <div className="classic-section-banner" aria-label="Banner final">
-          <ResilientImage sources={[classico.bottomBanner]} alt="Banner final da loja" loading="lazy" fallback={null}/>
-        </div>}
+        {classico?.bottomBanner && sectionBanner(classico.bottomBanner,"Banner final da loja")}
         <div className="atelier-see-all"><p>Veja todos os produtos disponíveis na loja.</p>
           <button type="button" onClick={browseAll}>Ver todos os produtos <ChevronRight size={16} aria-hidden /></button>
         </div>
       </div> : results.length ? grid(results) : listing?.loading ? null : <p role="status">Nenhum produto encontrado.</p>}
+      {home && !curatedHome && classico?.middleBanner && sectionBanner(classico.middleBanner,"Banner intermediário da loja")}
+      {home && !curatedHome && classico?.bottomBanner && sectionBanner(classico.bottomBanner,"Banner final da loja")}
       {!curatedHome && <>{listing?.loading && <p role="status">Carregando produtos…</p>}
       {listing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={listing.retry}>Tentar novamente</button></p>}
       {!listing?.loading && !listing?.failed && listing?.hasMore && <button className="button" data-layout-control="classico" data-control-kind="button" data-variant="primary" type="button" onClick={listing.loadMore}>Carregar mais produtos</button>}</>}

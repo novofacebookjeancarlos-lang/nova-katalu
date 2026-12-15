@@ -14,6 +14,29 @@ concurrency:
   group: f02-visual-isolation-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
+  f03-personalization:
+    if: github.head_ref == 'reconstrucao/f03-classico'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-f03-classic.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: f03-personalization-${{ github.run_id }}
+          path: artifacts/f03
+          if-no-files-found: error
+          retention-days: 14
   residual-overflow:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -150,10 +173,12 @@ jobs:
           F02_OUTPUT=artifacts/f02/after-navigation node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after-navigation.log
       - name: Before and after visual diff (no new exceptions)
         if: success() || failure()
+        env:
+          F03_APPROVED_REDESIGN: ${{ github.head_ref == 'reconstrucao/f03-classico' }}
         run: |
           test "$(find artifacts/f02/before/direct -name '*.png' | wc -l)" -eq 108
           test "$(find artifacts/f02/after/direct -name '*.png' | wc -l)" -eq 108
-          if [ "${{ github.head_ref }}" = "reconstrucao/f03-classico" ]; then
+          if [ "$F03_APPROVED_REDESIGN" = "true" ]; then
             mkdir -p artifacts/f02/unchanged/{before,after} artifacts/f02/classic-review/{before,after}
             for phase in before after; do
               for png in artifacts/f02/"$phase"/direct/*.png; do
