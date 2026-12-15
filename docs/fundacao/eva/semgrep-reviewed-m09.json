@@ -4508,5 +4508,15 @@
     "reviewer": "Revisão técnica ChatGPT — 2026-12-14",
     "reason": "RPC de lote ZIP restrita ao serviço; exige job ativo, lease vigente e proprietário/loja conferidos; escritor comercial atômico existente.",
     "evidence": "ACL conferida em sandbox e produção: cliente não executa, service_role executa. Modalidade móvel não foi ativada; a migração está registrada sem worker consumidor."
+  },
+  {
+    "path": "supabase/migrations/20261214231000_indexed_public_media_authority.sql",
+    "blob": "c065ec65b8f626bdd8b76fac5095b2745700017c",
+    "line": 52,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Executor Missão 01 — aprovação independente pendente",
+    "reason": "RPC nova apenas service_role, search_path vazio, valida chave e UUID de tenant, exige direitos allowed/publicAllowed da autoridade canônica, estado publicado e não suspenso. Índices em referências originais não concedem acesso ou modificam RLS.",
+    "evidence": "PG17 sandbox em transação revertida: paridade com RPC anterior da migração 20261212211959, chave cruzada/privada negada, cap, foto substituída, categoria, mudança de layout, suspensão, exclusão e despublicação. ACL anon/authenticated negadas, service_role permitido. Não é aprovação do auditor."
   }
 ]

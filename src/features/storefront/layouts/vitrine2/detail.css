@@ -166,7 +166,7 @@
   gap: 0;
 }
 .v2-product-previous {
-  color: #727986;
+  color: var(--v2-product-muted);
   font-size: 12px;
   line-height: 1.3;
 }

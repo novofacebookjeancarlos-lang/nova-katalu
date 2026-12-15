@@ -1,5 +1,15 @@
 name: Autoridade visual — CSS e geometria
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/features/security-foundation/private-preview*'
+      - 'src/features/storefront/shared/resilient-image.tsx'
+      - 'src/features/storefront/shared/banner-carousel.tsx'
+      - 'src/features/storefront/layouts/**'
+      - 'tests/ui-forms.cjs'
+      - 'tests/merchant-product-page-fixture.cjs'
+      - '.github/workflows/visual-authority-gate.yml'
   workflow_dispatch:
     inputs:
       base_sha:
@@ -50,6 +60,25 @@ jobs:
           MIGUEL_VISUAL_DIR: artifacts/visual-authority/marketplaces
           UI_SCREENSHOTS: artifacts/visual-authority/marketplaces
           MIGUEL_VISUAL_PORT: "4272"
+      - name: Comparar onboarding atualizado com main (diagnóstico independente)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          EVA_VIEWPORTS: "390,768,1440,1920"
+          MISSION01_ONBOARDING_ONLY: "1"
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/ui-forms-baseline" "$PR_BASE_SHA"
+          cp -a node_modules "$RUNNER_TEMP/ui-forms-baseline/node_modules"
+          cp tests/ui-forms.cjs tests/merchant-product-page-fixture.cjs "$RUNNER_TEMP/ui-forms-baseline/tests/"
+          mkdir -p artifacts/visual-authority/main-updated-onboarding
+          cd "$RUNNER_TEMP/ui-forms-baseline"
+          set +e
+          UI_SCREENSHOTS="$GITHUB_WORKSPACE/artifacts/visual-authority/main-updated-onboarding" npm run check:ui 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/visual-authority/main-updated-onboarding.log"
+          code=${PIPESTATUS[0]}
+          set -e
+          echo "MAIN_UPDATED_ONBOARDING_EXIT=$code"
+          grep -E 'ONBOARDING_AXE|ONBOARDING_JOURNEY_PASS|VISUAL_JOURNEY_FAILURE' "$GITHUB_WORKSPACE/artifacts/visual-authority/main-updated-onboarding.log"
+          # Baseline is diagnostic; candidate assertions are unchanged and mandatory.
       - name: Jornada completa e capturas dos canais de venda em quatro larguras
         run: |
           mkdir -p artifacts/visual-authority/forms
@@ -59,7 +88,7 @@ jobs:
           UI_SCREENSHOTS: artifacts/visual-authority/forms
       - name: Baseline main — geometria antes (375/768/1280)
         env:
-          PR_BASE_SHA: ${{ inputs.base_sha }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha }}
         run: |
           git worktree add --detach "$RUNNER_TEMP/ui-before" "${PR_BASE_SHA:-HEAD^}"
           cp tests/ui-visual-authority.cjs "$RUNNER_TEMP/ui-before/tests/ui-visual-authority.cjs"

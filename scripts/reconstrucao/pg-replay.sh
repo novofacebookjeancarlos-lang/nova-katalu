@@ -86,6 +86,39 @@ git rev-parse HEAD > "$proof/sha"
 git rev-parse 'HEAD^{tree}' > "$proof/tree"
 sha256sum "$proof/schema.sql" "$proof/schema-fingerprint.tsv" "$proof/privileged.tsv" "$proof/rpc.tsv" > "$proof/checksums.txt"
 echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extensions verified); synthetic only"
+if grep -Fxq '20261214231000_indexed_public_media_authority.sql' "$proof/migration-order.txt"; then
+ db --file=- < tests/mission01-media-authority.pg17.sql
+ db --file=- < docs/performance/mission01-media-index-benchmark.pg17.sql
+ if grep -Fxq '20261214231100_public_media_gallery_gin_fastupdate.sql' "$proof/migration-order.txt"; then
+  db -Atqc "SELECT i.indisvalid AND i.indisready AND coalesce(c.reloptions @> ARRAY['fastupdate=on'],false) FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid WHERE c.oid='public.media_lookup_product_gallery_idx'::regclass" | grep -qx t
+  echo 'MISSION01_GIN_FASTUPDATE_ON: gallery index valid and ready'
+ fi
+ # Historical benchmark modes expect the original fastupdate=off starting state.
+ if [[ "${MISSION01_FRESH_BENCH:-}" == 1 || "${MISSION01_FULL_BENCH:-}" == 1 ]]; then
+  db -c 'ALTER INDEX public.media_lookup_product_gallery_idx SET (fastupdate=off)'
+ fi
+ if [[ "${MISSION01_FRESH_BENCH:-}" == 1 ]]; then
+  bash docs/performance/mission01-fresh-benchmark.pg17.sh "$name" "$proof" 2>&1 | tee "$proof/mission01-fresh-benchmark.log"
+ fi
+ if [[ "${MISSION01_FULL_BENCH:-}" == 1 ]]; then
+  db --file=- < docs/performance/mission01-full-rpc-benchmark.pg17.sql | tee "$proof/mission01-rpc-benchmark.log"
+  bench_status=0
+  cpu_usage(){ docker exec "$name" sh -c "awk '/^usage_usec /{print \$2}' /sys/fs/cgroup/cpu.stat" 2>/dev/null || true; }
+  for mode in baseline gin_on gin_off; do
+   cpu_before="$(cpu_usage)"
+   db -v bench_mode="$mode" --file=- < docs/performance/mission01-import-benchmark.pg17.sql 2>&1 | tee "$proof/mission01-import-$mode.log" || bench_status=1
+   cpu_after="$(cpu_usage)"
+   if [[ "$cpu_before" =~ ^[0-9]+$ && "$cpu_after" =~ ^[0-9]+$ ]]; then
+    printf 'IMPORT_MODE_CONTAINER_CPU_USEC %s %s (includes fixture setup, mutations and rollback)\n' "$mode" "$((cpu_after-cpu_before))" | tee -a "$proof/mission01-import-$mode.log"
+   fi
+  done
+  bash docs/performance/mission01-concurrency.pg17.sh "$name" "$proof" 2>&1 | tee "$proof/mission01-concurrency.log" || bench_status=1
+  [[ "$bench_status" = 0 ]]
+ fi
+ if grep -Fxq '20261214231100_public_media_gallery_gin_fastupdate.sql' "$proof/migration-order.txt"; then
+  db -c 'ALTER INDEX public.media_lookup_product_gallery_idx SET (fastupdate=on)'
+ fi
+fi
 
 # The installed migration is now part of the canonical replay, not a proposal.
 # Assert the new policy on that exact schema before fixture scenarios

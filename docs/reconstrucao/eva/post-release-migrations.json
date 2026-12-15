@@ -97,6 +97,22 @@
       "requires": [
         "20261214200000_catalog_mobile_archive_jobs.sql"
       ]
+    },
+    {
+      "file": "20261214231000_indexed_public_media_authority.sql",
+      "owner": "eva",
+      "blob": "c065ec65b8f626bdd8b76fac5095b2745700017c",
+      "requires": [
+        "20261214224000_merchant_bulk_product_delete.sql"
+      ]
+    },
+    {
+      "file": "20261214231100_public_media_gallery_gin_fastupdate.sql",
+      "owner": "eva",
+      "blob": "0b6d29d6e28da8de2860cd19347dce97284406ed",
+      "requires": [
+        "20261214231000_indexed_public_media_authority.sql"
+      ]
     }
   ]
 }

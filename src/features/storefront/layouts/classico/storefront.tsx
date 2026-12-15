@@ -87,11 +87,11 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
           {grid(items)}
         </section>
         {index === 2 && classico?.middleBanner && <div className="classic-section-banner" aria-label="Banner intermediário">
-          <ResilientImage sources={[classico.middleBanner]} alt="Banner intermediário da loja" fallback={null}/>
+          <ResilientImage sources={[classico.middleBanner]} alt="Banner intermediário da loja" loading="lazy" fallback={null}/>
         </div>}
         </Fragment>)}
         {classico?.bottomBanner && <div className="classic-section-banner" aria-label="Banner final">
-          <ResilientImage sources={[classico.bottomBanner]} alt="Banner final da loja" fallback={null}/>
+          <ResilientImage sources={[classico.bottomBanner]} alt="Banner final da loja" loading="lazy" fallback={null}/>
         </div>}
         <div className="atelier-see-all"><p>Veja todos os produtos disponíveis na loja.</p>
           <button type="button" onClick={() => { setAllProducts(true); scrollToProducts(); }}>Ver todos os produtos <ChevronRight size={16} aria-hidden /></button>

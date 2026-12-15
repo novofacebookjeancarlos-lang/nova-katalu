@@ -5,7 +5,8 @@ import { imageExtension, matchesImageSignature, maxImageBytes } from "../../lib/
 
 import { mediaResponseHeaders } from "../security-foundation/media-cache-policy";
 import {discardUnpublishedUpload} from "./media-cleanup.server.ts";
-import { parseMediaReference } from "../security-foundation/media-read-policy";
+import {publicMediaRuntime} from "./public-media-runtime.server.ts";
+import { parseMediaReference, type MediaReference } from "../security-foundation/media-read-policy";
 import {verifyMerchantIdentity,verifyMerchantOwner} from "../security-foundation/merchant-owner-session.server";
 import {checkCommercialOperation} from "./operational-authority.server.ts";
 
@@ -23,34 +24,40 @@ function mediaReadFailure(category:"invalid_key"|"reference_denied"|"reference_e
  return fail(status,message);
 }
 
-/** Validate a public media key and stream only approved image types from R2. */
-export async function getMedia(request:Request):Promise<Response> {
-      const key = new URL(request.url).searchParams.get("key") ?? "";
-      const reference=parseMediaReference(key);
-      if(!reference)return mediaReadFailure("invalid_key",404,"Imagem não encontrada.");
-      const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
-      try {
-        // One SQL publication authority; private drafts still require a live owner session.
-        const owner=token?await verifyMediaOwner(token,reference.shop):false;
-        if(!owner){
-          const {data,error}=await adminDb().rpc("public_media_reference_allowed",{p_store:reference.shop,p_key:reference.key});
-          if(error)return mediaReadFailure("reference_error",503,"Não foi possível verificar a imagem.");
-          if(data!==true)return mediaReadFailure("reference_denied",404,"Imagem não encontrada.");
-        }
-      }catch{return mediaReadFailure("reference_error",404,"Imagem não encontrada.");}
-      const object = mediaStore();
-      if (!object) return mediaReadFailure("storage_configuration",503,"Armazenamento de imagens indisponível.");
-      try {
-        const result = await object(key);
-        if (result.status === 404) return mediaReadFailure("object_missing",404,"Imagem não encontrada.");
-        const type = result.headers.get("content-type") ?? "";
-        if (!result.ok || !imageExtension(type)) return mediaReadFailure("object_response",502,"Imagem indisponível.");
-        return new Response(result.body, { headers: {
-          ...mediaResponseHeaders(type),
-        } });
-      } catch {
-        return mediaReadFailure("storage_transport",502,"Imagem indisponível.");
-      }
+/** Private owner reads retain their live session check and never populate the cache. */
+async function readAuthorizedMedia(request:Request,reference:MediaReference,indexed:boolean):Promise<Response>{
+ const token=request.headers.get("authorization")?.match(/^Bearer (\S+)$/)?.[1];
+ try{
+  const owner=token?await verifyMediaOwner(token,reference.shop):false;
+  if(!owner){
+   const args={p_store:reference.shop,p_key:reference.key};
+   const {data,error}=indexed
+    ?await adminDb().rpc("public_media_reference_allowed_indexed",args)
+    :await adminDb().rpc("public_media_reference_allowed",args);
+   if(error)return mediaReadFailure("reference_error",503,"Não foi possível verificar a imagem.");
+   if(data!==true)return mediaReadFailure("reference_denied",404,"Imagem não encontrada.");
+  }
+ }catch{return mediaReadFailure("reference_error",404,"Imagem não encontrada.");}
+ const object=mediaStore();
+ if(!object)return mediaReadFailure("storage_configuration",503,"Armazenamento de imagens indisponível.");
+ try{
+  const result=await object(reference.key);
+  if(result.status===404)return mediaReadFailure("object_missing",404,"Imagem não encontrada.");
+  const type=result.headers.get("content-type")??"";
+  if(result.status!==200||!imageExtension(type))return mediaReadFailure("object_response",502,"Imagem indisponível.");
+  const headers=new Headers(mediaResponseHeaders(type));
+  const length=result.headers.get("content-length");
+  if(length!==null&&/^[0-9]+$/.test(length)&&!result.headers.has("content-encoding"))headers.set("Content-Length",length);
+  return new Response(result.body,{headers});
+ }catch{return mediaReadFailure("storage_transport",502,"Imagem indisponível.");}
+}
+/** Same URLs and key validation; every public request is authorized live. */
+export async function getMedia(request:Request):Promise<Response>{
+ const url=new URL(request.url);
+ const reference=parseMediaReference(url.searchParams.get("key")??"");
+ if(!reference)return mediaReadFailure("invalid_key",404,"Imagem não encontrada.");
+ const runtime=await publicMediaRuntime();
+ return readAuthorizedMedia(request,reference,runtime.indexed);
 }
 
 /** Authenticate the tenant and enforce upload size/signature before reserving quota. */

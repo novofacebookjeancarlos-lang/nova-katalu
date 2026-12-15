@@ -1,0 +1,86 @@
+name: Mission 01 - synthetic media validation
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/features/commerce/public-media*'
+      - 'src/features/commerce/media-service.server.ts'
+      - 'src/features/security-foundation/legacy-media-route.ts'
+      - 'src/features/security-foundation/media-*.ts'
+      - 'src/routes/api.media.ts'
+      - 'supabase/migrations/*media*.sql'
+      - 'docs/performance/**'
+      - 'scripts/reconstrucao/pg-replay.sh'
+      - 'src/features/security-foundation/private-preview*'
+      - 'src/features/storefront/**'
+      - 'tests/mission01*'
+      - 'tests/fixtures/mission01-*'
+      - 'tests/ui-mission01*'
+      - '.github/workflows/mission01-media.yml'
+permissions:
+  contents: read
+jobs:
+  media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - run: npm run check
+      - run: node --experimental-strip-types --test tests/mission01-media-cache.test.mjs tests/media-cache-policy.test.mjs tests/legacy-media-route.test.mjs
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-eva-private-preview.cjs
+        env:
+          MISSION01_SCREENSHOTS: artifacts/mission01
+      - run: node tests/ui-mission01-responsive-media.cjs
+        env:
+          MISSION01_SCREENSHOTS: artifacts/mission01
+      - run: node tests/ui-mission01-media-lifecycle.cjs
+        env:
+          MISSION01_SCREENSHOTS: artifacts/mission01
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mission01-media-screenshots
+          path: artifacts/mission01
+          if-no-files-found: warn
+          retention-days: 7
+  pg-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: bash scripts/fundacao/offline-node.sh . npm rebuild --offline
+      - name: Canonical PG17 replay and targeted fresh-clone benchmark
+        run: |
+          # Three completed historical runs already measured the full RPC
+          # and 5,000-product stress. Reuse only if exact inputs are unchanged.
+          full=1
+          if git diff --quiet e52a5d5b19777cb4157b0e13590e41174d3a02ea HEAD -- supabase/migrations src/features/commerce/media-service.server.ts src/features/commerce/public-media-runtime.server.ts docs/performance/mission01-full-rpc-benchmark.pg17.sql docs/performance/mission01-import-benchmark.pg17.sql docs/performance/mission01-concurrency.pg17.sh docs/performance/mission01-concurrent-fixture.pg17.sql ':(exclude)supabase/migrations/20261214231100_public_media_gallery_gin_fastupdate.sql'; then
+            full=0
+            echo "Unchanged benchmark inputs: prior evidence run 49423437493 / job 152129509274 and run 49422742445 / job 152127112574."
+          fi
+          MISSION01_FULL_BENCH="$full" MISSION01_FRESH_BENCH=1 bash scripts/reconstrucao/pg-replay.sh --final
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mission01-pg-benchmarks
+          path: ${{ runner.temp }}/reconstruction-proof/mission01-*.log
+          if-no-files-found: warn
+          retention-days: 7
