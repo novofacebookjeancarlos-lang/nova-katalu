@@ -89,6 +89,9 @@ echo "PG17 canonical replay PASS ($count files, protected Auth/Storage/extension
 if grep -Fxq '20261214231000_indexed_public_media_authority.sql' "$proof/migration-order.txt"; then
  db --file=- < tests/mission01-media-authority.pg17.sql
  db --file=- < docs/performance/mission01-media-index-benchmark.pg17.sql
+ if [[ "${MISSION01_FRESH_BENCH:-}" == 1 ]]; then
+  bash docs/performance/mission01-fresh-benchmark.pg17.sh "$name" "$proof" 2>&1 | tee "$proof/mission01-fresh-benchmark.log"
+ fi
  if [[ "${MISSION01_FULL_BENCH:-}" == 1 ]]; then
   db --file=- < docs/performance/mission01-full-rpc-benchmark.pg17.sql | tee "$proof/mission01-rpc-benchmark.log"
   bench_status=0

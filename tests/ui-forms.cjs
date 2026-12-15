@@ -10,6 +10,17 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", 
   env: { ...process.env, VITE_SUPABASE_URL: "https://vitrina-test.supabase.co", VITE_SUPABASE_PUBLISHABLE_KEY: "test-key" },
   stdio: "ignore",
 });
+const visualFailures=[];
+async function auditOnboarding(page,width,stage){
+ await page.evaluate(async()=>{
+  await document.fonts.ready;
+  await Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));
+ });
+ await page.addScriptTag({content:axe.source});
+ const violations=await page.evaluate(async()=> (await axe.run()).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})));
+ console.log("ONBOARDING_AXE",JSON.stringify({width,stage,violations}));
+ if(violations.length)visualFailures.push({width,stage,violations});
+}
 async function ready() {
   for (let attempt = 0; attempt < 50; attempt++) {
     if (server.exitCode !== null) break;
@@ -24,6 +35,7 @@ async function ready() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE });
   try {
     for (const width of (process.env.EVA_VIEWPORTS ? process.env.EVA_VIEWPORTS.split(',').map(Number).filter(w=>[390,768,1440,1920].includes(w)) : [1920, 1440, 1024, 768, 390])) {
+      try {
       const guest = await browser.newPage({ viewport: { width, height: width === 1920 ? 1320 : 900 } });
       await guest.route("https://vitrina-test.supabase.co/**", route => route.fulfill({json: {}}));
       for (const [mode, heading, output] of [
@@ -285,8 +297,7 @@ async function ready() {
       await page.getByText("atelie-aurora.kataluu.com.br",{exact:true}).waitFor();
       assert.equal(await page.getByRole("button",{name:"Novo produto",exact:true}).count(),0);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
-      await page.addScriptTag({content:axe.source});
-      assert.deepEqual(await page.evaluate(async()=> (await axe.run()).violations.map(item=>item.id)),[]);
+      await auditOnboarding(page,width,"identity");
       if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/onboarding-identidade-"+width+".png",fullPage:true});
       await page.getByRole("button",{name:"Salvar e continuar",exact:true}).click();
       await page.getByRole("heading",{name:"Escolha seu plano vitalício",exact:true}).waitFor();
@@ -297,8 +308,7 @@ async function ready() {
       assert.equal(await page.getByLabel("CPF ou CNPJ",{exact:true}).count(),0);
       assert.equal(await page.getByText(/sem mensalidade ou teste grátis/).count(),1);
       await page.getByRole("radio",{name:/Catálogo vitalício/}).check();
-      await page.addScriptTag({content:axe.source});
-      assert.deepEqual(await page.evaluate(async()=> (await axe.run()).violations.map(item=>item.id)),[]);
+      await auditOnboarding(page,width,"lifetime-selection");
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/onboarding-plano-"+width+".png",fullPage:true});
       await page.getByRole("button",{name:"Continuar",exact:true}).click();
@@ -331,6 +341,8 @@ async function ready() {
       fixtures.stores=existingStores;fixtures.subscriptions=existingSubscriptions;fixtures.stores[0].onboarding_step=oldStep;
       await page.goto(base+"/painel");
       await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
+      console.log("ONBOARDING_JOURNEY_PASS",width);
+      if(process.env.MISSION01_ONBOARDING_ONLY==="1"){await page.close();continue;}
       // Scripts injetados via addScriptTag não sobrevivem à navegação.
       await page.addScriptTag({ content: axe.source });
       await page.getByRole("link",{name:"Novo produto"}).click();
@@ -757,6 +769,11 @@ async function ready() {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       await page.close();
       console.log(width+"px: overview, axe, new product, active navigation, orders, product list, configuration, categories, import, access, account and checkout passed");
+      } catch(error){
+        visualFailures.push({width,stage:"journey",error:String(error)});
+        console.error("VISUAL_JOURNEY_FAILURE",width,error);
+      } finally {for(const context of browser.contexts())await context.close();}
     }
+    assert.deepEqual(visualFailures,[],"All visual and accessibility assertions remain mandatory");
   } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(() => server.kill());
