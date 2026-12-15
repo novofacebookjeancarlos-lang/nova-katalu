@@ -6,7 +6,7 @@
 .products-menu .vt-menu-danger[data-highlighted] { background:var(--vt-danger-surface);color:var(--vt-danger); }
 .products-menu [role=separator] { height:1px;background:var(--vt-line);margin:var(--vt-space-1); }
 .products-empty { min-height:170px;display:grid;place-content:center;justify-items:center;gap:var(--vt-space-3);text-align:center;padding:var(--vt-space-4);color:var(--vt-muted); }
-.products-empty h3 { font-size:var(--vt-text-sm); }
+.products-empty>strong { display:block;margin:0;font-size:var(--vt-text-sm);font-weight:650;line-height:1.28; }
 .products-skeleton { display:grid;gap:var(--vt-space-3);padding:var(--vt-space-4); }
 .products-skeleton>span { height:38px;border-radius:var(--vt-radius-sm);background:linear-gradient(90deg,var(--vt-canvas),var(--vt-blue-tint),var(--vt-canvas));background-size:200% 100%;animation:products-skeleton 1.2s linear infinite; }
 @keyframes products-skeleton { to { background-position:-200% 0; } }

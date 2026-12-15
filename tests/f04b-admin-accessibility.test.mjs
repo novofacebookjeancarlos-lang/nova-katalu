@@ -51,3 +51,27 @@ test("New administrative action token is scoped and reset at every storefront bo
  for(const token of ["muted","subtle","line-strong"]){assert.match(boundary,new RegExp(`--vt-${token}:var\\(--vt-platform-${token}\\);`));}
  assert.doesNotMatch(tokens.slice(0,tokens.indexOf("/* F04 —")),/--vt-action-ink:/);
 });
+
+test("Shared empty results are text, never a heading level chosen by typography",()=>{
+ const primitives=read("src/ui/vitrina/primitives.tsx");
+ const empty=primitives.slice(primitives.indexOf("export function EmptyMessage"),primitives.indexOf("type LayoutProps"));
+ assert.match(empty,/<strong>\{title\}<\/strong>/);
+ assert.doesNotMatch(empty,/<h[1-6]\b/);
+ for(const [path,style] of [["src/features/orders/merchant-orders.tsx","orders-empty"],["src/components/merchant/products.tsx","products-empty"]]){
+  assert.ok(read(path).includes('<EmptyMessage className="'+style+'"'));
+ }
+});
+test("Variant summary belongs to the named fieldset and is not a skipped heading",()=>{
+ assert.match(read("src/components/merchant/product-form.tsx"),/<legend>Combinações<\/legend>/);
+ const editor=read("src/components/variant-editor.tsx");
+ assert.match(editor,/<p className="variant-summary">Combinações/);
+ assert.doesNotMatch(editor,/<h[1-6]>Combinações/);
+});
+test("Named product thumbnails use the canonical decorative-label component",()=>{
+ const thumbnail=read("src/ui/vitrina/product-thumbnail.tsx");
+ const label=thumbnail.slice(thumbnail.indexOf("export function ProductThumbnailLabel"));
+ assert.match(label,/<ProductThumbnail src=\{src\} sources=\{sources\} alt=""/);
+ const products=read("src/components/merchant/products.tsx");
+ assert.match(products,/<ProductThumbnailLabel sources=\{productPhotoSources\(product\)\}/);
+ assert.doesNotMatch(products,/<ProductThumbnail[^>]*alt=\{product\.name\}/);
+});

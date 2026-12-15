@@ -413,7 +413,12 @@ async function ready() {
       await colors.getByRole("button", { name: "Confirmar" }).click();
       await page.getByRole("button", { name: "Gerar combinações" }).click();
       await page.getByRole("heading", { name: /Combinações \(4\)/ }).waitFor();
-      if(expandedAccessibility)await auditOnboarding(page,width,"produto-variacoes");
+      if(expandedAccessibility){
+       await page.locator(".variant-summary").filter({hasText:"Combinações"}).waitFor();
+       assert.equal(await page.locator(".variant-summary").evaluate(el=>el.tagName),"P");
+       assert.equal(await page.locator(".variant-editor h3").count(),0,"Resumo não deve criar heading artificial");
+       await auditOnboarding(page,width,"produto-variacoes");
+      }
       const variantStocks = page.getByRole("spinbutton", { name: /^Estoque de / });
       assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["", "", "", ""]);
       await page.getByRole("spinbutton", { name: "Estoque por variação" }).fill("12");
@@ -439,7 +444,11 @@ async function ready() {
       if(await orderGroup.getAttribute("aria-expanded")==="false")await orderGroup.click();
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Pedidos",exact:true}).click();
       await page.getByText("Nenhum pedido recebido.").waitFor();
-       if(expandedAccessibility)await auditOnboarding(page,width,"pedidos-vazio");
+       if(expandedAccessibility){
+        await page.locator(".orders-empty>strong").waitFor();
+        assert.equal(await page.locator(".orders-empty :is(h1,h2,h3,h4,h5,h6)").count(),0);
+        await auditOnboarding(page,width,"pedidos-vazio");
+       }
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/pedidos-${width}.png`, fullPage: true});
       await openMerchantNavigation(page);
       const productGroup=page.getByRole("navigation",{name:"Operação da loja"}).getByRole("button",{name:"Produtos",exact:true});
@@ -464,6 +473,9 @@ async function ready() {
 
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
       if(expandedAccessibility){
+        const rowPhoto=page.locator(".vt-product-list .vt-item-name img").first();
+        await rowPhoto.waitFor();
+        assert.equal(await rowPhoto.getAttribute("alt"),"","Nome do produto já é texto da célula");
         await auditOnboarding(page,width,"produtos-lista");
         await page.goto(base+"/painel?secao=estoque");
         await page.getByRole("heading",{name:"Saldos por variação",exact:true}).waitFor();
