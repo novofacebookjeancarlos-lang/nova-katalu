@@ -1,0 +1,297 @@
+# Inventário automático CSS (não substitui revisão de classes dinâmicas)
+Gerado do artefato audit-source 16866740480 (SHA 46e0d20064c0cee31e7f4c74f89052ea6c9d0bcb) em 2026-12-15T11:59:09.502Z
+Arquivos CSS sob src/: 90; linhas: 5966
+## Arquivos, imports aproximados, prefixos
+- src/components/legal-shell.css — 9 linhas; imports com mesmo basename: src/components/legal-shell.tsx; prefixos: legal
+- src/components/media-field.css — 2 linhas; imports com mesmo basename: src/components/media-field.tsx; prefixos: media
+- src/components/merchant/appearance.css — 197 linhas; imports com mesmo basename: src/components/merchant/appearance.tsx; prefixos: appearance, merchant, media, form, vitrina, ms, storefront, classic
+- src/components/merchant/banner-manager.css — 9 linhas; imports com mesmo basename: src/components/merchant/banner-manager.tsx, src/components/merchant/vitrine2-banner-manager.tsx; prefixos: banner, v2
+- src/components/merchant/catalog-operations.css — 193 linhas; imports com mesmo basename: src/components/merchant/catalog-import.tsx, src/components/merchant/inventory.tsx, src/components/merchant/product-form.tsx; prefixos: vt, merchant, variant, product
+- src/components/merchant/inventory-movement.css — 14 linhas; imports com mesmo basename: src/components/merchant/inventory-movement.tsx; prefixos: catalog, vt, product
+- src/components/merchant/navigation-shell.css — 16 linhas; imports com mesmo basename: src/components/merchant/navigation.tsx; prefixos: merchant, ka, katalu
+- src/components/merchant/overview.css — 5 linhas; imports com mesmo basename: src/components/merchant/overview.tsx; prefixos: merchant, kd, md
+- src/components/merchant/palette-editor.css — 19 linhas; imports com mesmo basename: src/components/merchant/palette-editor.tsx; prefixos: palette
+- src/components/merchant/products.css — 17 linhas; imports com mesmo basename: src/components/merchant/inventory.tsx, src/components/merchant/products.tsx; prefixos: products, merchant, vt
+- src/components/merchant/sales-spotlight.css — 45 linhas; imports com mesmo basename: src/components/merchant/sales-spotlight.tsx; prefixos: sales, ss, merchant
+- src/components/merchant/settings.css — 25 linhas; imports com mesmo basename: src/components/merchant/settings.tsx; prefixos: merchant, store, ms, appearance
+- src/components/merchant/store-preview.css — 35 linhas; imports com mesmo basename: src/components/merchant/store-preview.tsx; prefixos: store, merchant, vs
+- src/components/merchant/theme-picker.css — 99 linhas; imports com mesmo basename: src/components/merchant/theme-picker.tsx; prefixos: layout, appearance, vitrina
+- src/components/merchant/vitrine2-sections-editor.css — 44 linhas; imports com mesmo basename: src/components/merchant/vitrine2-sections-editor.tsx; prefixos: v2, appearance
+- src/components/merchant/workspace.css — 40 linhas; imports com mesmo basename: src/features/bulk-ai/bulk-workspace.tsx, src/features/custom-domain/domain-settings.tsx, src/features/erp-export/bling-workspace.tsx, src/features/erp-export/export-workspace.tsx, src/features/google-feed/feed-workspace.tsx, src/features/merchant-ai/workspace.tsx, src/routes/painel.tsx; prefixos: css, merchant, shop, variant
+- src/components/variant-picker.css — 2 linhas; imports com mesmo basename: src/components/variant-editor.tsx; prefixos: variant, catalog
+- src/features/auth/access.css — 38 linhas; imports com mesmo basename: src/features/auth/access.tsx, src/features/auth/email-link.tsx, src/features/control/access-shell.tsx, src/features/onboarding/first-catalog.tsx, src/features/resale/page.tsx, src/routes/onboarding.tsx; prefixos: ka, access, onboarding, katalu
+- src/features/billing-reports/sales-report.css — 27 linhas; imports com mesmo basename: src/features/billing-reports/catalog-finance.tsx, src/features/billing-reports/sales-report.tsx; prefixos: finance, vt, merchant, catalog
+- src/features/bulk-ai/bulk-workspace.css — 1 linhas; imports com mesmo basename: src/features/bulk-ai/bulk-workspace.tsx; prefixos: bulk, row
+- src/features/commerce/merchant-integrations.css — 273 linhas; imports com mesmo basename: src/features/commerce/merchant-integrations.tsx; prefixos: merchant, connection
+- src/features/commercial-ui/commercial-ui.css — 56 linhas; imports com mesmo basename: src/features/commercial-ui/plan-cards.tsx, src/features/control/commercial-control.tsx, src/features/platform-subscription/upgrade-marketplace.tsx; prefixos: commercial, vt
+- src/features/commercial-ui/initial-checkout.css — 64 linhas; imports com mesmo basename: src/features/commercial-ui/initial-checkout.tsx; prefixos: first, vt
+- src/features/commercial-ui/pix-checkout.css — 34 linhas; imports com mesmo basename: src/features/commercial-ui/pix-checkout.tsx; prefixos: pix, vt
+- src/features/control/accounts.css — 99 linhas; imports com mesmo basename: src/features/control/accounts.tsx; prefixos: account, ctrl, control, catalog
+- src/features/control/control-access.css — 7 linhas; imports com mesmo basename: src/features/control/access-shell.tsx; prefixos: ca, katalu
+- src/features/control/control.css — 32 linhas; imports com mesmo basename: src/features/control/index.tsx, src/features/merchant-ai/control.tsx; prefixos: control, katalu, kd, ctrl, vitrina, catalog
+- src/features/control/design-system.css — 60 linhas; imports com mesmo basename: src/features/control/design-system.tsx; prefixos: design, km, kd
+- src/features/control/reports.css — 74 linhas; imports com mesmo basename: src/features/control/index.tsx; prefixos: control, kd, ctrl
+- src/features/customers/customers.css — 16 linhas; imports com mesmo basename: src/features/customers/customers.tsx; prefixos: vt, products
+- src/features/erp-export/erp-workspace.css — 10 linhas; imports com mesmo basename: src/features/erp-export/export-workspace.tsx; prefixos: erp, button
+- src/features/google-feed/feed-workspace.css — 1 linhas; imports com mesmo basename: src/features/google-feed/feed-workspace.tsx; prefixos: google, row
+- src/features/landing/landing.css — 72 linhas; imports com mesmo basename: src/features/landing/landing.tsx; prefixos: kl
+- src/features/merchant-ai/control.css — 236 linhas; imports com mesmo basename: src/features/control/index.tsx, src/features/merchant-ai/control.tsx; prefixos: ai, aic
+- src/features/merchant-ai/wallet.css — 3 linhas; imports com mesmo basename: src/features/merchant-ai/topup-dialog.tsx; prefixos: ai
+- src/features/merchant-ai/workspace.css — 153 linhas; imports com mesmo basename: src/features/bulk-ai/bulk-workspace.tsx, src/features/custom-domain/domain-settings.tsx, src/features/erp-export/bling-workspace.tsx, src/features/erp-export/export-workspace.tsx, src/features/google-feed/feed-workspace.tsx, src/features/merchant-ai/workspace.tsx, src/routes/painel.tsx; prefixos: ai, merchant, katalu
+- src/features/onboarding/lifetime-plan.css — 8 linhas; imports com mesmo basename: src/features/onboarding/first-catalog.tsx; prefixos: onboarding, lifetime
+- src/features/orders/merchant-orders.css — 118 linhas; imports com mesmo basename: src/features/orders/merchant-orders.tsx; prefixos: orders, order
+- src/features/platform-subscription/integration-workspace.css — 48 linhas; imports com mesmo basename: src/features/custom-domain/domain-settings.tsx, src/features/erp-export/bling-workspace.tsx, src/features/erp-export/export-workspace.tsx; prefixos: integration, upgrade
+- src/features/platform-subscription/public-plans.css — 6 linhas; imports com mesmo basename: src/features/platform-subscription/public-plans.tsx; prefixos: public
+- src/features/resale/resale.css — 131 linhas; imports com mesmo basename: src/features/resale/page.tsx; prefixos: ka, resale, access, vt
+- src/features/store-setup/setup.css — 37 linhas; imports com mesmo basename: src/features/store-setup/index.tsx; prefixos: basic, bs, merchant, store
+- src/features/storefront/layouts/classico/bag.css — 127 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/bag.tsx, src/features/storefront/layouts/segments/bag.tsx, src/features/storefront/layouts/vitrine2/bag.tsx; prefixos: 
+- src/features/storefront/layouts/classico/banner-carousel.css — 21 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/banner-carousel.tsx, src/features/storefront/layouts/segments/banner-carousel.tsx, src/features/storefront/layouts/vitrine2/banner-carousel.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/classico/classico.css — 318 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/storefront.tsx; prefixos: classico, virtual, atelier, catalog, shop, classic
+- src/features/storefront/layouts/classico/controls.css — 19 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/ripple-button.tsx, src/features/storefront/layouts/segments/ripple-button.tsx, src/features/storefront/layouts/vitrine2/ripple-button.tsx; prefixos: 
+- src/features/storefront/layouts/classico/detail.css — 75 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/detail.tsx, src/features/storefront/layouts/vitrine2/home.tsx, src/routes/loja.$slug.tsx; prefixos: classic
+- src/features/storefront/layouts/classico/floating-contact.css — 6 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/floating-contact.tsx, src/features/storefront/layouts/segments/floating-contact.tsx, src/features/storefront/layouts/vitrine2/floating-contact.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/classico/foundation.css — 227 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/bag.tsx, src/features/storefront/layouts/classico/storefront.tsx, src/features/storefront/layouts/segments/bag.tsx, src/features/storefront/layouts/segments/storefront.tsx, src/features/storefront/layouts/vitrine2/bag.tsx, src/features/storefront/layouts/vitrine2/home.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/classico/media.css — 10 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/media.tsx, src/features/storefront/layouts/segments/media.tsx, src/features/storefront/layouts/vitrine2/media.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/classico/multi-variant.css — 17 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/multi-variant-picker.tsx, src/features/storefront/layouts/segments/multi-variant-picker.tsx; prefixos: 
+- src/features/storefront/layouts/classico/photo-zoom.css — 4 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/photo-zoom.tsx, src/features/storefront/layouts/segments/photo-zoom.tsx, src/features/storefront/layouts/vitrine2/photo-zoom.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/segments/bag.css — 127 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/bag.tsx, src/features/storefront/layouts/segments/bag.tsx, src/features/storefront/layouts/vitrine2/bag.tsx; prefixos: 
+- src/features/storefront/layouts/segments/banner-carousel.css — 21 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/banner-carousel.tsx, src/features/storefront/layouts/segments/banner-carousel.tsx, src/features/storefront/layouts/vitrine2/banner-carousel.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/segments/controls.css — 19 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/ripple-button.tsx, src/features/storefront/layouts/segments/ripple-button.tsx, src/features/storefront/layouts/vitrine2/ripple-button.tsx; prefixos: 
+- src/features/storefront/layouts/segments/floating-contact.css — 6 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/floating-contact.tsx, src/features/storefront/layouts/segments/floating-contact.tsx, src/features/storefront/layouts/vitrine2/floating-contact.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/segments/foundation.css — 227 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/bag.tsx, src/features/storefront/layouts/classico/storefront.tsx, src/features/storefront/layouts/segments/bag.tsx, src/features/storefront/layouts/segments/storefront.tsx, src/features/storefront/layouts/vitrine2/bag.tsx, src/features/storefront/layouts/vitrine2/home.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/segments/media.css — 10 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/media.tsx, src/features/storefront/layouts/segments/media.tsx, src/features/storefront/layouts/vitrine2/media.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/segments/multi-variant.css — 17 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/multi-variant-picker.tsx, src/features/storefront/layouts/segments/multi-variant-picker.tsx; prefixos: 
+- src/features/storefront/layouts/segments/photo-zoom.css — 4 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/photo-zoom.tsx, src/features/storefront/layouts/segments/photo-zoom.tsx, src/features/storefront/layouts/vitrine2/photo-zoom.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/segments/segments.css — 214 linhas; imports com mesmo basename: src/features/storefront/layouts/segments/storefront.tsx; prefixos: vs, seg, fashion, previous, next
+- src/features/storefront/layouts/vitrine2/bag.css — 127 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/bag.tsx, src/features/storefront/layouts/segments/bag.tsx, src/features/storefront/layouts/vitrine2/bag.tsx; prefixos: 
+- src/features/storefront/layouts/vitrine2/banner-carousel.css — 21 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/banner-carousel.tsx, src/features/storefront/layouts/segments/banner-carousel.tsx, src/features/storefront/layouts/vitrine2/banner-carousel.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/vitrine2/controls.css — 19 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/ripple-button.tsx, src/features/storefront/layouts/segments/ripple-button.tsx, src/features/storefront/layouts/vitrine2/ripple-button.tsx; prefixos: 
+- src/features/storefront/layouts/vitrine2/detail.css — 351 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/detail.tsx, src/features/storefront/layouts/vitrine2/home.tsx, src/routes/loja.$slug.tsx; prefixos: v2, product
+- src/features/storefront/layouts/vitrine2/floating-contact.css — 6 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/floating-contact.tsx, src/features/storefront/layouts/segments/floating-contact.tsx, src/features/storefront/layouts/vitrine2/floating-contact.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/vitrine2/foundation.css — 149 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/bag.tsx, src/features/storefront/layouts/classico/storefront.tsx, src/features/storefront/layouts/segments/bag.tsx, src/features/storefront/layouts/segments/storefront.tsx, src/features/storefront/layouts/vitrine2/bag.tsx, src/features/storefront/layouts/vitrine2/home.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/vitrine2/home.css — 674 linhas; imports com mesmo basename: src/features/storefront/layouts/vitrine2/home.tsx, src/routes/loja.$slug.tsx; prefixos: v2, shop, product, store, footer
+- src/features/storefront/layouts/vitrine2/media.css — 10 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/media.tsx, src/features/storefront/layouts/segments/media.tsx, src/features/storefront/layouts/vitrine2/media.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/layouts/vitrine2/photo-zoom.css — 4 linhas; imports com mesmo basename: src/features/storefront/layouts/classico/photo-zoom.tsx, src/features/storefront/layouts/segments/photo-zoom.tsx, src/features/storefront/layouts/vitrine2/photo-zoom.tsx, src/routes/loja.$slug.tsx; prefixos: 
+- src/features/storefront/shared/store-footer.css — 52 linhas; imports com mesmo basename: src/features/storefront/shared/store-footer.tsx; prefixos: store, footer
+- src/features/storefront/shared/type.css — 23 linhas; imports com mesmo basename: src/components/merchant/storefront-type-picker.tsx, src/features/storefront/storefront.tsx, src/styles.css; prefixos: googleapis
+- src/features/storefront-checkout/merchant-shipping.css — 5 linhas; imports com mesmo basename: src/features/storefront-checkout/merchant-shipping.tsx; prefixos: merchant, shipping
+- src/styles/brand.css — 35 linhas; imports com mesmo basename: src/styles.css; prefixos: katalu, control
+- src/styles/merchant-tables.css — 74 linhas; imports com mesmo basename: src/styles.css; prefixos: merchant, shop, form
+- src/styles/settings-forms.css — 35 linhas; imports com mesmo basename: src/routes/conta.tsx; prefixos: settings, remote
+- src/styles.css — 113 linhas; imports com mesmo basename: src/routes/__root.tsx; prefixos: form, row, card, vt, shell, site, wordmark, kat, landing, hero, eyebrow, showcase, plan, logo, empty, workspace, section, document, checkout, control, shop, products, product, platform
+- src/ui/vitrina/action-feedback.css — 12 linhas; imports com mesmo basename: src/ui/vitrina/action-feedback.tsx; prefixos: kt
+- src/ui/vitrina/admin-shell.css — 27 linhas; imports com mesmo basename: src/components/merchant/workspace.css, src/ui/vitrina/admin-shell.tsx; prefixos: katalu, ka
+- src/ui/vitrina/dashboard.css — 21 linhas; imports com mesmo basename: src/ui/vitrina/dashboard.tsx; prefixos: kd
+- src/ui/vitrina/management.css — 31 linhas; imports com mesmo basename: src/features/billing-reports/catalog-finance.tsx, src/features/billing-reports/sales-report.tsx, src/ui/vitrina/dialog.tsx; prefixos: vt, merchant
+- src/ui/vitrina/merchant-operations.css — 1 linhas; imports com mesmo basename: src/features/marketing/index.tsx, src/features/purchases/index.tsx; prefixos: merchant, vt, ops, form
+- src/ui/vitrina/motion/interactions.css — 51 linhas; imports com mesmo basename: src/ui/vitrina/motion/progress.tsx, src/ui/vitrina/motion/ripple-button.tsx, src/ui/vitrina/motion/selection.tsx, src/ui/vitrina/motion/switch.tsx; prefixos: km, m, merchant
+- src/ui/vitrina/primitives.css — 80 linhas; imports com mesmo basename: src/features/custom-domain/domain-settings.tsx, src/styles.css; prefixos: vt, button, kat, access, kd
+- src/ui/vitrina/product-thumbnail.css — 12 linhas; imports com mesmo basename: src/ui/vitrina/product-thumbnail.tsx; prefixos: product, vt
+- src/ui/vitrina/select.css — 59 linhas; imports com mesmo basename: src/styles.css; prefixos: 
+- src/ui/vitrina/settings-shell.css — 4 linhas; imports com mesmo basename: src/components/remote-settings-shell.tsx; prefixos: ka, kd, my
+- src/ui/vitrina/tokens.css — 69 linhas; imports com mesmo basename: src/styles.css; prefixos: vitrina
+- src/ui/vitrina/workspace-drawer.css — 34 linhas; imports com mesmo basename: src/ui/vitrina/workspace-drawer.tsx; prefixos: catalog, control, vt, customer
+- src/ui/vitrina/workspace-list.css — 23 linhas; imports com mesmo basename: src/components/merchant/categories.tsx, src/components/merchant/products.tsx, src/features/billing-reports/catalog-finance.tsx, src/features/commerce/merchant-integrations.tsx, src/features/customers/customers.tsx, src/features/storefront-checkout/merchant-shipping.tsx; prefixos: products, vt
+## Valores absolutos fora da escala: valor, quantidade, arquivos
+- 13px: 12x — src/features/storefront/layouts/segments/segments.css (6), src/features/storefront/layouts/vitrine2/home.css (2), src/features/storefront/shared/store-footer.css (1), src/features/storefront-checkout/merchant-shipping.css (3)
+- 14px: 10x — src/features/commercial-ui/commercial-ui.css (1), src/features/storefront/layouts/segments/segments.css (2), src/features/storefront/layouts/vitrine2/home.css (6), src/features/storefront/shared/store-footer.css (1)
+- 11px: 8x — src/features/storefront/layouts/classico/classico.css (1), src/features/storefront/layouts/segments/segments.css (5), src/features/storefront/layouts/vitrine2/home.css (1), src/features/storefront/shared/store-footer.css (1)
+- 10px: 8x — src/features/storefront/layouts/classico/classico.css (1), src/features/storefront/layouts/segments/segments.css (4), src/features/storefront/layouts/vitrine2/home.css (2), src/features/storefront-checkout/merchant-shipping.css (1)
+- 20px: 7x — src/features/commercial-ui/commercial-ui.css (1), src/features/storefront/layouts/segments/segments.css (3), src/features/storefront/layouts/vitrine2/home.css (1), src/features/storefront/shared/store-footer.css (1), src/features/storefront-checkout/merchant-shipping.css (1)
+- 5px: 5x — src/features/storefront/layouts/classico/classico.css (1), src/features/storefront/layouts/segments/segments.css (4)
+- 40px: 5x — src/features/storefront/layouts/segments/segments.css (1), src/features/storefront/layouts/vitrine2/home.css (4)
+- 3px: 4x — src/features/storefront/layouts/segments/segments.css (2), src/features/storefront/layouts/vitrine2/home.css (1), src/features/storefront/shared/store-footer.css (1)
+- 30px: 3x — src/features/storefront/layouts/segments/segments.css (2), src/features/storefront/layouts/vitrine2/home.css (1)
+- 15px: 3x — src/features/storefront/layouts/segments/segments.css (1), src/features/storefront/layouts/vitrine2/home.css (1), src/features/storefront-checkout/merchant-shipping.css (1)
+- 999px: 3x — src/features/storefront/layouts/vitrine2/home.css (3)
+- 6px: 3x — src/features/storefront/layouts/vitrine2/home.css (3)
+- 25px: 2x — src/components/merchant/appearance.css (1), src/features/storefront/layouts/segments/segments.css (1)
+- 1rem: 2x — src/features/storefront/layouts/classico/classico.css (2)
+- 1.4rem: 2x — src/features/storefront/layouts/classico/classico.css (2)
+- .875rem: 2x — src/features/storefront/layouts/classico/classico.css (2)
+- 2px: 2x — src/features/storefront/layouts/segments/segments.css (1), src/features/storefront/layouts/vitrine2/home.css (1)
+- 19px: 2x — src/features/storefront/layouts/segments/segments.css (2)
+- 18px: 2x — src/features/storefront/layouts/vitrine2/home.css (2)
+- 9px: 2x — src/features/storefront/shared/store-footer.css (1), src/features/storefront-checkout/merchant-shipping.css (1)
+- 21px: 1x — src/components/merchant/appearance.css (1)
+- 1.15rem: 1x — src/features/storefront/layouts/classico/classico.css (1)
+- 1.125rem: 1x — src/features/storefront/layouts/classico/classico.css (1)
+- .75rem: 1x — src/features/storefront/layouts/classico/classico.css (1)
+- 2rem: 1x — src/features/storefront/layouts/classico/classico.css (1)
+- 1.35rem: 1x — src/features/storefront/layouts/classico/classico.css (1)
+- 1.8rem: 1x — src/features/storefront/layouts/classico/classico.css (1)
+- .85rem: 1x — src/features/storefront/layouts/classico/classico.css (1)
+- .8rem: 1x — src/features/storefront/layouts/classico/classico.css (1)
+- 52px: 1x — src/features/storefront/layouts/segments/segments.css (1)
+- 43px: 1x — src/features/storefront/layouts/segments/segments.css (1)
+- 28px: 1x — src/features/storefront/layouts/segments/segments.css (1)
+- 26px: 1x — src/features/storefront/layouts/vitrine2/home.css (1)
+- 1px: 1x — src/features/storefront/layouts/vitrine2/home.css (1)
+- 23px: 1x — src/features/storefront/shared/store-footer.css (1)
+## !important (15 linhas)
+- src/components/merchant/appearance.css:16: .appearance-preview{position:sticky;top:16px}.appearance-preview-note{display:flex;align-items:center;gap:var(--vt-space-2);font-size:var(--
+- src/components/merchant/settings.css:10: .merchant-settings-page [hidden]{display:none!important}
+- src/features/erp-export/erp-workspace.css:8: .erp-form-footer{display:flex;align-items:center;justify-content:space-between;gap:var(--vt-space-4);border-top:1px solid var(--vt-line);pad
+- src/features/merchant-ai/control.css:151: color: var(--vt-warning)!important;
+- src/features/merchant-ai/control.css:162: color: var(--vt-danger)!important;
+- src/features/platform-subscription/integration-workspace.css:44: .integration-danger button{color:var(--vt-danger)!important}
+- src/features/storefront/layouts/segments/segments.css:42: .seg-photo-link{display:block;position:relative;width:100%;padding:0!important;min-height:0!important;border:0;border-radius:0;background:tr
+- src/features/storefront/layouts/segments/segments.css:50: .seg-title-button{display:inline!important;padding:0!important;background:transparent!important;color:inherit!important;font:inherit!importa
+- src/features/storefront/layouts/segments/segments.css:144: .seg-header-inner{flex-wrap:wrap;min-height:60px;padding:var(--vt-space-3);gap:var(--vt-space-3);}.seg-logo{flex:1;}.seg-search,.seg-colecoe
+- src/features/storefront/shared/store-footer.css:48: .store-security-verify{font-size:11px;color:var(--footer-muted);text-decoration:underline!important;}
+- src/styles/settings-forms.css:11: .settings-id{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:var(--vt-text-xs)!important;color:var(--vt-muted)}
+- src/styles.css:89: @media(prefers-reduced-motion:reduce){:where(button,a,input,textarea,select){transition:none!important}}
+- src/ui/vitrina/action-feedback.css:7: .kt-field-error{display:block;color:#b91c1c!important;font-size:var(--vt-text-sm);line-height:1.5;margin:var(--vt-space-1) 0 0;font-weight:5
+- src/ui/vitrina/action-feedback.css:8: input[aria-invalid=true],textarea[aria-invalid=true],select[aria-invalid=true],input:user-invalid,textarea:user-invalid,select:user-invalid{
+- src/ui/vitrina/product-thumbnail.css:11: @media(max-width:520px){.vt-product-list .product-thumbnail{width:36px!important;height:36px!important}}
+## Classes em múltiplos arquivos (58)
+- media-picker: src/components/media-field.css, src/components/merchant/appearance.css
+- merchant-content: src/components/merchant/appearance.css, src/components/merchant/catalog-operations.css, src/components/merchant/products.css, src/components/merchant/sales-spotlight.css, src/components/merchant/settings.css, src/components/merchant/store-preview.css, src/components/merchant/workspace.css, src/features/billing-reports/sales-report.css, src/features/commerce/merchant-integrations.css, src/features/merchant-ai/workspace.css, src/features/store-setup/setup.css, src/features/storefront-checkout/merchant-shipping.css, src/ui/vitrina/management.css, src/ui/vitrina/motion/interactions.css
+- appearance-card: src/components/merchant/appearance.css, src/components/merchant/settings.css
+- appearance-options: src/components/merchant/appearance.css, src/components/merchant/theme-picker.css
+- form-grid: src/components/merchant/appearance.css, src/styles/merchant-tables.css, src/styles.css, src/ui/vitrina/merchant-operations.css
+- appearance-quiet: src/components/merchant/appearance.css, src/components/merchant/vitrine2-sections-editor.css
+- vitrina-segment-label: src/components/merchant/appearance.css, src/features/control/control.css, src/ui/vitrina/tokens.css
+- appearance-preview-window: src/components/merchant/appearance.css, src/components/merchant/theme-picker.css
+- ms-save: src/components/merchant/appearance.css, src/components/merchant/settings.css
+- vt-table: src/components/merchant/catalog-operations.css, src/components/merchant/products.css
+- vt-item-name: src/components/merchant/catalog-operations.css, src/components/merchant/products.css
+- vt-button: src/components/merchant/catalog-operations.css, src/features/commercial-ui/commercial-ui.css, src/features/commercial-ui/initial-checkout.css, src/features/commercial-ui/pix-checkout.css, src/features/resale/resale.css, src/ui/vitrina/primitives.css
+- vt-table-scroll: src/components/merchant/catalog-operations.css, src/ui/vitrina/primitives.css
+- vt-toolbar: src/components/merchant/catalog-operations.css, src/features/billing-reports/sales-report.css, src/ui/vitrina/management.css
+- vt-option: src/components/merchant/catalog-operations.css, src/components/merchant/inventory-movement.css
+- product-thumbnail-label: src/components/merchant/catalog-operations.css, src/components/merchant/inventory-movement.css, src/ui/vitrina/product-thumbnail.css
+- product-thumbnail-text: src/components/merchant/catalog-operations.css, src/components/merchant/inventory-movement.css, src/ui/vitrina/product-thumbnail.css
+- catalog-drawer: src/components/merchant/inventory-movement.css, src/components/variant-picker.css, src/features/billing-reports/sales-report.css, src/features/control/accounts.css, src/features/control/control.css, src/ui/vitrina/workspace-drawer.css
+- ka-group: src/components/merchant/navigation-shell.css, src/ui/vitrina/admin-shell.css
+- katalu-admin: src/components/merchant/navigation-shell.css, src/features/control/control.css, src/features/merchant-ai/workspace.css, src/ui/vitrina/admin-shell.css
+- ka-merchant-menu: src/components/merchant/navigation-shell.css, src/ui/vitrina/admin-shell.css
+- kd-heading: src/components/merchant/overview.css, src/ui/vitrina/dashboard.css, src/ui/vitrina/settings-shell.css
+- kd-status: src/components/merchant/overview.css, src/ui/vitrina/dashboard.css
+- vt-product-list: src/components/merchant/products.css, src/ui/vitrina/product-thumbnail.css
+- store-settings-sections: src/components/merchant/settings.css, src/features/store-setup/setup.css
+- vitrina-segments: src/components/merchant/theme-picker.css, src/ui/vitrina/tokens.css
+- shop-settings: src/components/merchant/workspace.css, src/styles/merchant-tables.css
+- variant-color-dot: src/components/merchant/workspace.css, src/components/variant-picker.css
+- ka-auth: src/features/auth/access.css, src/features/resale/resale.css
+- access-fields: src/features/auth/access.css, src/features/resale/resale.css
+- access-submit: src/features/auth/access.css, src/ui/vitrina/primitives.css
+- katalu-brand: src/features/auth/access.css, src/features/control/control-access.css, src/styles/brand.css, src/ui/vitrina/admin-shell.css
+- row: src/features/bulk-ai/bulk-workspace.css, src/features/google-feed/feed-workspace.css, src/styles.css
+- vt-badge: src/features/commercial-ui/commercial-ui.css, src/ui/vitrina/primitives.css
+- ctrl-search: src/features/control/accounts.css, src/features/control/control.css
+- control-secondary: src/features/control/accounts.css, src/features/control/control.css, src/ui/vitrina/workspace-drawer.css
+- ctrl-action-review: src/features/control/accounts.css, src/features/control/control.css
+- kd-loading: src/features/control/control.css, src/features/control/design-system.css, src/ui/vitrina/dashboard.css
+- control-filters: src/features/control/control.css, src/features/control/reports.css
+- control-detail-list: src/features/control/control.css, src/features/control/reports.css
+- control-filter-actions: src/features/control/control.css, src/features/control/reports.css
+- km-switch-row: src/features/control/design-system.css, src/ui/vitrina/motion/interactions.css
+- kd-metrics: src/features/control/reports.css, src/ui/vitrina/dashboard.css
+- kd-metric: src/features/control/reports.css, src/ui/vitrina/dashboard.css
+- kd-metric-icon: src/features/control/reports.css, src/ui/vitrina/dashboard.css
+- vt-management-heading: src/features/customers/customers.css, src/ui/vitrina/management.css
+- products-empty: src/features/customers/customers.css, src/ui/vitrina/workspace-list.css
+- button: src/features/erp-export/erp-workspace.css, src/ui/vitrina/primitives.css
+- ai-balance: src/features/merchant-ai/wallet.css, src/features/merchant-ai/workspace.css
+- merchant-feedback: src/features/merchant-ai/workspace.css, src/styles/merchant-tables.css
+- shop-banner-carousel: src/features/storefront/layouts/classico/classico.css, src/features/storefront/layouts/vitrine2/home.css
+- shop-banner-stage: src/features/storefront/layouts/classico/classico.css, src/features/storefront/layouts/vitrine2/home.css
+- product-media: src/features/storefront/layouts/vitrine2/detail.css, src/features/storefront/layouts/vitrine2/home.css
+- store-footer-v2: src/features/storefront/layouts/vitrine2/home.css, src/features/storefront/shared/store-footer.css
+- footer-dark: src/features/storefront/layouts/vitrine2/home.css, src/features/storefront/shared/store-footer.css
+- vt-surface: src/styles.css, src/ui/vitrina/merchant-operations.css
+- vt-danger: src/ui/vitrina/management.css, src/ui/vitrina/workspace-drawer.css
+- vt-actions: src/ui/vitrina/management.css, src/ui/vitrina/merchant-operations.css, src/ui/vitrina/primitives.css
+## Classes sem ocorrência textual em arquivos TS/TSX/HTML (90 suspeitas)
+**Não deletar automaticamente**: pode haver classes dinâmicas, biblioteca, estilos aplicados por JS ou HTML gerado.
+- appearance-fonts: src/components/merchant/appearance.css
+- appearance-diagram: src/components/merchant/appearance.css
+- appearance-swatches: src/components/merchant/appearance.css
+- appearance-theme-preview: src/components/merchant/appearance.css
+- vt-stock-scroll-hint: src/components/merchant/catalog-operations.css
+- merchant-mode-dot: src/components/merchant/navigation-shell.css
+- merchant-upgrade-link: src/components/merchant/navigation-shell.css
+- vs-store: src/components/merchant/store-preview.css
+- vs-top: src/components/merchant/store-preview.css
+- vs-wrap: src/components/merchant/store-preview.css
+- shop-settings: src/components/merchant/workspace.css, src/styles/merchant-tables.css
+- variant-chips: src/components/merchant/workspace.css
+- commercial-choice: src/features/commercial-ui/commercial-ui.css
+- commercial-plan-options: src/features/commercial-ui/commercial-ui.css
+- control-danger: src/features/control/control.css
+- control-activity: src/features/control/control.css
+- control-filter-actions: src/features/control/control.css, src/features/control/reports.css
+- ctrl-report-intro: src/features/control/reports.css
+- ctrl-result-head: src/features/control/reports.css
+- ctrl-finance-filter-panel: src/features/control/reports.css
+- ctrl-finance-filter-toggle: src/features/control/reports.css
+- ctrl-finance-filter-chevron: src/features/control/reports.css
+- control-finance: src/features/control/reports.css
+- ctrl-finance-metrics: src/features/control/reports.css
+- order-item-icon: src/features/orders/merchant-orders.css
+- integration-steps: src/features/platform-subscription/integration-workspace.css
+- integration-step-icon: src/features/platform-subscription/integration-workspace.css
+- upgrade-icon-button: src/features/platform-subscription/integration-workspace.css
+- integration-danger: src/features/platform-subscription/integration-workspace.css
+- integration-field-error: src/features/platform-subscription/integration-workspace.css
+- virtual-search-link: src/features/storefront/layouts/classico/classico.css
+- seg-category-grid: src/features/storefront/layouts/segments/segments.css
+- seg-description: src/features/storefront/layouts/segments/segments.css
+- seg-footer: src/features/storefront/layouts/segments/segments.css
+- v2-strip: src/features/storefront/layouts/vitrine2/home.css
+- footer-payment-options: src/features/storefront/shared/store-footer.css
+- store-security-seals: src/features/storefront/shared/store-footer.css
+- store-google-seal: src/features/storefront/shared/store-footer.css
+- googleapis: src/features/storefront/shared/type.css
+- control-brand-line: src/styles/brand.css
+- control-brand-link: src/styles/brand.css
+- katalu-store-credit: src/styles/brand.css
+- merchant-heading: src/styles/merchant-tables.css
+- merchant-back: src/styles/merchant-tables.css
+- merchant-search: src/styles/merchant-tables.css
+- merchant-filters: src/styles/merchant-tables.css
+- merchant-table-wrap: src/styles/merchant-tables.css
+- merchant-table: src/styles/merchant-tables.css
+- merchant-product-name: src/styles/merchant-tables.css
+- merchant-photo: src/styles/merchant-tables.css
+- merchant-categories: src/styles/merchant-tables.css
+- merchant-sku: src/styles/merchant-tables.css
+- merchant-import: src/styles/merchant-tables.css
+- form-actions: src/styles/merchant-tables.css
+- remote-settings-content: src/styles/settings-forms.css
+- settings-test-warning: src/styles/settings-forms.css
+- settings-billing-step: src/styles/settings-forms.css
+- settings-billing-actions: src/styles/settings-forms.css
+- site-nav: src/styles.css
+- wordmark: src/styles.css
+- kat-brand: src/styles.css
+- landing-block: src/styles.css
+- plan-table: src/styles.css
+- section-nav: src/styles.css
+- document-shell: src/styles.css
+- checkout-shell: src/styles.css
+- control-shell: src/styles.css
+- shop-title: src/styles.css
+- product-placeholder: src/styles.css
+- product-body: src/styles.css
+- shop-action: src/styles.css
+- kat-header: src/styles.css
+- kat-access-icon: src/styles.css
+- kat-hero: src/styles.css
+- kat-access: src/styles.css
+- kat-feature: src/styles.css
+- kat-preview: src/styles.css
+- km-loading-ring: src/ui/vitrina/motion/interactions.css
+- kat-action: src/ui/vitrina/primitives.css
+- kd-primary: src/ui/vitrina/primitives.css
+- vt-form-stack: src/ui/vitrina/primitives.css
+- vt-form-row: src/ui/vitrina/primitives.css
+- vt-actions-end: src/ui/vitrina/primitives.css
+- vt-filter-bar: src/ui/vitrina/primitives.css
+- vt-tab-list: src/ui/vitrina/primitives.css
+- vt-dialog-surface: src/ui/vitrina/primitives.css
+- vt-dialog-actions: src/ui/vitrina/primitives.css
+- vt-page-heading: src/ui/vitrina/primitives.css
+- vt-kpi-grid: src/ui/vitrina/primitives.css
+- my-plan-page: src/ui/vitrina/settings-shell.css

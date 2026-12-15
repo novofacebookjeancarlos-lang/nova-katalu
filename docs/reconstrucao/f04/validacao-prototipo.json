@@ -1,0 +1,137 @@
+{
+  "status": "PASS",
+  "browser": "Chromium local",
+  "scope": "prototype only, no live database or API",
+  "geometry": [
+    {
+      "width": 375,
+      "route": "dashboard",
+      "scrollWidth": 375
+    },
+    {
+      "width": 375,
+      "route": "products",
+      "scrollWidth": 375
+    },
+    {
+      "width": 375,
+      "route": "new",
+      "scrollWidth": 375
+    },
+    {
+      "width": 375,
+      "route": "orders",
+      "scrollWidth": 375
+    },
+    {
+      "width": 390,
+      "route": "dashboard",
+      "scrollWidth": 390
+    },
+    {
+      "width": 390,
+      "route": "products",
+      "scrollWidth": 390
+    },
+    {
+      "width": 390,
+      "route": "new",
+      "scrollWidth": 390
+    },
+    {
+      "width": 390,
+      "route": "orders",
+      "scrollWidth": 390
+    },
+    {
+      "width": 768,
+      "route": "dashboard",
+      "scrollWidth": 768
+    },
+    {
+      "width": 768,
+      "route": "products",
+      "scrollWidth": 768
+    },
+    {
+      "width": 768,
+      "route": "new",
+      "scrollWidth": 768
+    },
+    {
+      "width": 768,
+      "route": "orders",
+      "scrollWidth": 768
+    },
+    {
+      "width": 1280,
+      "route": "dashboard",
+      "scrollWidth": 1280
+    },
+    {
+      "width": 1280,
+      "route": "products",
+      "scrollWidth": 1280
+    },
+    {
+      "width": 1280,
+      "route": "new",
+      "scrollWidth": 1280
+    },
+    {
+      "width": 1280,
+      "route": "orders",
+      "scrollWidth": 1280
+    },
+    {
+      "width": 1440,
+      "route": "dashboard",
+      "scrollWidth": 1440
+    },
+    {
+      "width": 1440,
+      "route": "products",
+      "scrollWidth": 1440
+    },
+    {
+      "width": 1440,
+      "route": "new",
+      "scrollWidth": 1440
+    },
+    {
+      "width": 1440,
+      "route": "orders",
+      "scrollWidth": 1440
+    },
+    {
+      "width": 1920,
+      "route": "dashboard",
+      "scrollWidth": 1920
+    },
+    {
+      "width": 1920,
+      "route": "products",
+      "scrollWidth": 1920
+    },
+    {
+      "width": 1920,
+      "route": "new",
+      "scrollWidth": 1920
+    },
+    {
+      "width": 1920,
+      "route": "orders",
+      "scrollWidth": 1920
+    }
+  ],
+  "interactionWidths": [
+    375,
+    390,
+    768,
+    1280,
+    1440,
+    1920
+  ],
+  "networkRequests": 0,
+  "pageErrors": 0
+}
