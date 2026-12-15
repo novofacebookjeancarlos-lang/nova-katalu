@@ -29,16 +29,22 @@ jobs:
       - name: Baseline from exact audited tree with identical fixtures
         env:
           BASE_SHA: 4e72b64a165ea6484db119f7ea2c3ae7b01309f4
-          EVA_VIEWPORTS: "375,390,768,1280,1440,1920"
         run: |
           mkdir -p artifacts/f02
+          printf '%s\n' "$BASE_SHA" > artifacts/f02/base-sha.txt
+          git rev-parse HEAD > artifacts/f02/head-sha.txt
           git worktree add --detach "$RUNNER_TEMP/f02-base" "$BASE_SHA"
-          cp tests/ui-reconstruction.cjs tests/ui-f02-navigation.cjs "$RUNNER_TEMP/f02-base/tests/"
+          cp tests/ui-f02-navigation.cjs "$RUNNER_TEMP/f02-base/tests/"
           cd "$RUNNER_TEMP/f02-base"
           npm ci --ignore-scripts
-          MIGUEL_SCREENSHOTS="$GITHUB_WORKSPACE/artifacts/f02/before" node tests/ui-reconstruction.cjs
-          F02_BASELINE=1 F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before-navigation" node tests/ui-f02-navigation.cjs
+          F02_BASELINE=1 F02_DIRECT_ONLY=1 F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before" node tests/ui-f02-navigation.cjs 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/f02/before.log"
+      - name: Baseline SPA (diagnostic, no relaxed candidate assertions)
+        if: success() || failure()
+        run: |
+          cd "$RUNNER_TEMP/f02-base"
+          F02_BASELINE=1 F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before-navigation" node tests/ui-f02-navigation.cjs 2>&1 | tee "$GITHUB_WORKSPACE/artifacts/f02/before-navigation.log"
       - name: Existing type and build gates
+        if: success() || failure()
         run: |
           npm run check
           npm run build
@@ -46,16 +52,17 @@ jobs:
           node scripts/check-css-ratchet.mjs
           npm test
       - name: Candidate capture - same six resolutions and fixtures
-        env:
-          EVA_VIEWPORTS: "375,390,768,1280,1440,1920"
-          MIGUEL_SCREENSHOTS: artifacts/f02/after
-        run: node tests/ui-reconstruction.cjs
+        if: success() || failure()
+        run: F02_DIRECT_ONLY=1 F02_OUTPUT=artifacts/f02/after node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after.log
       - name: SPA navigation with computed styles
-        env:
-          F02_OUTPUT: artifacts/f02/after-navigation
-        run: node tests/ui-f02-navigation.cjs
+        if: success() || failure()
+        run: F02_OUTPUT=artifacts/f02/after-navigation node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after-navigation.log
       - name: Before and after visual diff (no new exceptions)
-        run: python3 scripts/ui-css-pixel-diff.py artifacts/f02/before artifacts/f02/after artifacts/f02/pixel-diff.json
+        if: success() || failure()
+        run: |
+          test "$(find artifacts/f02/before/direct -name '*.png' | wc -l)" -eq 18
+          test "$(find artifacts/f02/after/direct -name '*.png' | wc -l)" -eq 18
+          python3 scripts/ui-css-pixel-diff.py artifacts/f02/before/direct artifacts/f02/after/direct artifacts/f02/pixel-diff.json
       - name: Evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

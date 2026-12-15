@@ -6,6 +6,7 @@ const path=require("node:path");
 const origin="http://127.0.0.1:4297";
 const output=process.env.F02_OUTPUT||"artifacts/f02/navigation";
 const baseline=process.env.F02_BASELINE==="1";
+const directOnly=process.env.F02_DIRECT_ONLY==="1";
 const widths=[375,390,768,1280,1440,1920];
 const layouts=["classico","colecoes","vitrine2"];
 const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port","4297","--strictPort"],{env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"inherit"});
@@ -22,6 +23,8 @@ async function prepare(browser,width){
 }
 async function settle(page,id){
  await page.locator('[data-storefront="'+id+'"]').waitFor({timeout:20000});
+ await page.waitForLoadState("load");
+ await page.waitForTimeout(350);
  await page.evaluate(async()=>{await document.fonts.ready;await Promise.all(Array.from(document.images).filter(i=>i.getBoundingClientRect().top<innerHeight).map(i=>i.decode().catch(()=>{})))});
  assert.equal(await page.locator("[data-storefront]").count(),1);
 }
@@ -41,19 +44,22 @@ async function fingerprint(page,id){
    const fresh={};
    for(const id of layouts){
     const page=await prepare(browser,width);
-    await page.goto(origin+"/loja/~"+id);
+    await page.goto(origin+"/loja/~"+id,{waitUntil:"load"});
     await settle(page,id);
     fresh[id]=await fingerprint(page,id);
-    await page.screenshot({path:path.join(output,"direct-"+id+"-"+width+".png"),animations:"disabled"});
+    fs.mkdirSync(path.join(output,"direct"),{recursive:true});
+    await page.screenshot({path:path.join(output,"direct",id+"-"+width+".png"),animations:"disabled"});
     await page.close();
    }
+   if(directOnly)continue;
    const page=await prepare(browser,width);
-   await page.goto(origin+"/loja/~classico");
+   await page.goto(origin+"/loja/~classico",{waitUntil:"load"});
    await settle(page,"classico");
    await page.evaluate(()=>{window.__f02Document="unchanged"});
    for(const id of ["colecoes","vitrine2","classico","vitrine2","colecoes"]){
     // Browser history is observed by the actual TanStack router; never fall back to goto.
-    await page.evaluate(id=>{history.pushState({}, "", "/loja/~"+id);window.dispatchEvent(new PopStateEvent("popstate",{state:history.state}));},id);
+    await page.evaluate(id=>{history.pushState({}, "", "/loja/~"+id);},id);
+    try{await page.locator('[data-storefront="'+id+'"]').waitFor({timeout:4000})}catch{await page.evaluate(()=>window.dispatchEvent(new PopStateEvent("popstate",{state:history.state})));}
     await settle(page,id);
     assert.equal(await page.evaluate(()=>window.__f02Document),"unchanged","SPA must not reload document");
     const current=await fingerprint(page,id);
@@ -61,9 +67,10 @@ async function fingerprint(page,id){
     records.push({width,id,identical,direct:fresh[id],spa:current});
     fs.writeFileSync(path.join(output,"navigation.json"),JSON.stringify(records,null,2));
     await page.screenshot({path:path.join(output,"spa-"+id+"-"+width+".png"),animations:"disabled"});
-    if(!baseline)assert.deepEqual(current,fresh[id],"Styles changed after SPA navigation: "+id+" "+width);
+    if(!baseline&&!identical)console.error("Style mismatch:",id,width);
    }
    await page.close();
   }
+  if(!baseline)assert.ok(records.every(x=>x.identical),"Styles changed after SPA navigation; see navigation.json");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>{fs.writeFileSync(path.join(output,"navigation.json"),JSON.stringify(records,null,2));server.kill()});
