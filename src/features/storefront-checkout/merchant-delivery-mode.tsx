@@ -41,7 +41,10 @@ export function MerchantDeliveryMode({ db, shop }: { db: SupabaseClient; shop: s
     try {
       const result = await saveDeliveryMode(db, { shop, mode, expected_mode: expected });
       if (result.error?.code === "42501") {
-        notify("error", "A sessão não autorizou a alteração. Entre novamente com a conta titular da loja.");
+        const { data: current } = await db.auth.getSession();
+        notify("error", current.session
+          ? "Não foi possível autorizar esta alteração. Sua sessão continua conectada."
+          : "Sua sessão foi encerrada. Entre para continuar.");
         return;
       }
       if (result.error?.message?.includes("STORE_CONCURRENT_EDIT")) {
