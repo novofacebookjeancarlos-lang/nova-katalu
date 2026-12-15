@@ -16,16 +16,16 @@
 .ss-head { display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--vt-space-2); }
 .ss-head strong,.ss-head small { display:block; }
 .ss-head strong { font-size:var(--vt-text-sm); }
-.ss-period { background:var(--vt-canvas);border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);padding:var(--vt-space-1);--vt-segment-fill:#fff; }
+.ss-period { background:var(--vt-canvas);border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);padding:var(--vt-space-1);--vt-segment-fill:var(--vt-surface); }
 .merchant-content .ss-period button { border:0;background:transparent;color:var(--vt-muted);font-size:var(--vt-text-xs);padding:var(--vt-space-1) var(--vt-space-2);min-height:30px;border-radius:var(--vt-radius-sm); }
 .merchant-content .ss-period button[aria-pressed=true] { color:var(--vt-ink); }
 .ss-chart { height:115px;margin:var(--vt-space-3) 0 var(--vt-space-2);display:flex;align-items:stretch;gap:clamp(var(--vt-space-1),.6vw,var(--vt-space-2));background:repeating-linear-gradient(to top,var(--vt-line) 0 1px,transparent 1px 25%);border-bottom:1px solid var(--vt-line); }
 .merchant-content .ss-chart .ss-column { display:flex;align-items:flex-end;justify-content:center;flex:1 1 0;min-width:0;min-height:0;padding:0;background:transparent;border:0;border-radius:var(--vt-radius-sm);cursor:pointer; }
-.ss-column span { width:100%;max-width:44px;border-radius:var(--vt-radius-sm) var(--vt-radius-sm) 0 0;background:#8197cb;transform-origin:bottom;animation:ss-grow .48s cubic-bezier(.16,1,.3,1) both;transition:background .2s; }
+.ss-column span { width:100%;max-width:44px;border-radius:var(--vt-radius-sm) var(--vt-radius-sm) 0 0;background:var(--vt-blue);transform-origin:bottom; }
 .ss-column:hover span,.ss-column[aria-pressed=true] span { background:var(--vt-blue-hover); }
 .ss-axis { display:flex;justify-content:space-between; }
 .ss-note { display:block;margin-top:var(--vt-space-2); }
-@keyframes ss-grow { from { transform:scaleY(.03); } }
+
 @media(max-width:850px) {
   .sales-spotlight { grid-template-columns:1fr; }
   .ss-summary { border-right:0;border-bottom:1px solid var(--vt-line); }

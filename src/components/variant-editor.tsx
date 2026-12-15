@@ -162,7 +162,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
     {options.length > 0 && <div className="variant-table-wrap" role="region" aria-label="Combinações" tabIndex={0}>
       <table className="variant-table">
         <thead><tr>{["Variação", "Foto", "Estoque", "Preço (R$)", "SKU", "Ações"].map(label =>
-          <th key={label} scope="col">{label}</th>)}</tr></thead>
+          <th key={label} scope="col" data-table-actions={label==="Ações"?"":undefined}>{label}</th>)}</tr></thead>
         <tbody>{options.map(option => <tr key={option.id}>
           <th scope="row"><input aria-label={`Nome de ${option.label}`} required maxLength={120} value={option.label}
             onChange={event => update(option.id, { label: event.target.value })} /></th>
@@ -185,7 +185,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
             onChange={event => update(option.id, { price_cents: event.target.value === "" ? null : Math.round(event.target.valueAsNumber * 100) })} /></td>
           <td><input aria-label={`SKU de ${option.label}`} maxLength={120} value={option.sku ?? ""}
             onChange={event => update(option.id, { sku: event.target.value })} /></td>
-          <td><button className="merchant-icon" type="button" aria-label={`Remover ${option.label}`}
+          <td data-table-actions><button className="merchant-icon" type="button" aria-label={`Remover ${option.label}`}
             onClick={() => onChange(current => current.filter(item => item.id !== option.id))}>×</button></td>
         </tr>)}</tbody>
       </table>
