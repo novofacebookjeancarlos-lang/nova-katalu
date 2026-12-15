@@ -172,6 +172,10 @@ async function ready() {
         assert.equal(await page.getByRole("row",{name:/Paga/}).count(),0,"Não apresentar cobrança legada como conciliada");
        }
        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,`Control ${area} ${width}px`);
+       if(process.env.MOBILE_SHELL_CONTROL==="1"){
+        const bottom=page.locator("[data-shell-bottom]");assert.equal(await bottom.isVisible(),width<1280);
+        if(width<1280){assert.equal(await bottom.locator("[data-active=true]").count(),1);assert.equal(await bottom.locator("[data-shell-tab]").count(),5);}
+       }
        if(expanded)await assertTailadmin(page,'.katalu-admin[data-kind="control"]',"Control "+area,width);
        if(expanded&&area==="uso"){
         for(const label of ["Clientes com maior uso","Lojas com mais imagens"]){

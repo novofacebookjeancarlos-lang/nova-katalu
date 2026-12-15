@@ -81,7 +81,6 @@
  [data-shell-tab] svg{flex:none}
  [data-shell-tab][data-active=true]{color:var(--vt-blue-hover);background:var(--vt-blue-tint);font-weight:var(--vt-weight-semibold)}
  [data-shell-tab]:focus-visible{outline:2px solid var(--vt-focus);outline-offset:-2px}
- [data-shell-keyboard=true]{--vt-mobile-nav-space:0px}
  [data-shell-keyboard=true]>[data-shell-bottom]{display:none}
  [data-kind][data-admin-appearance][data-shell-keyboard=true]:has(>[data-shell-bottom]){--vt-mobile-nav-space:0px}
  [data-shell-menu]{

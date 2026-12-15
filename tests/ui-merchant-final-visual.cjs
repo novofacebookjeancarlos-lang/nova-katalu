@@ -1,4 +1,4 @@
-const {chromium}=require("playwright");
+const {chromium,webkit}=require("playwright");
 const axe=require("axe-core");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
@@ -10,6 +10,7 @@ const origin="http://127.0.0.1:"+port;
 const output=process.env.MIGUEL_VISUAL_DIR||"artifacts/miguel/after";
 const baseline=process.env.MIGUEL_VISUAL_BASELINE==="1";
 const widths=process.env.EVA_VIEWPORTS?process.env.EVA_VIEWPORTS.split(",").map(Number):baseline?[390,1440]:[390,768,1440,1920];
+const mobileShellOnly=process.env.MOBILE_SHELL_ONLY==="1";
 const marketplaceCapture=process.env.EVA_MARKETPLACE_CAPTURE==="1";
 const modes=marketplaceCapture?["storefront"]:["catalog","storefront"];
 const sections=["produtos","categorias","estoque","pedidos","clientes","faturamento","configuracao"];
@@ -210,12 +211,13 @@ async function assertScreenshot(page,section,mode,width){
 }
 (async()=>{
  await waitForServer();fs.mkdirSync(output,{recursive:true});
- const browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:["--disable-gpu"]});
+ const engine=mobileShellOnly&&process.env.MOBILE_BROWSER==="webkit"?webkit:chromium;
+ const browser=await engine.launch(engine===chromium?{executablePath:process.env.CHROMIUM_EXECUTABLE||undefined,args:["--disable-gpu"]}:{});
  try{
   for(const width of widths){
    for(const mode of modes){
     const fixture=makeFixtures(mode);
-    const page=await browser.newPage({viewport:{width,height:1000},reducedMotion:"reduce"});
+    const page=await browser.newPage({viewport:{width,height:mobileShellOnly&&width===844?390:mobileShellOnly?Math.max(640,width):1000},reducedMotion:"reduce",...(mobileShellOnly&&width<1280?{hasTouch:true,isMobile:true}:{})});
     try{
      await page.addInitScript(user=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({
       access_token:"test-token",token_type:"bearer",refresh_token:"test",
@@ -228,6 +230,48 @@ async function assertScreenshot(page,section,mode,width){
      });
      await page.route("**/api/billing/account**",route=>route.fulfill({json:new URL(route.request().url()).searchParams.get("domain")==="1"?{available:true,allowed:true,domain:null}:{finance:fixture.finance}}));
      await page.route("**/api/**",route=> /\/api\/(commercial|billing\/account)/.test(route.request().url())?route.fallback():route.fulfill({status:503,json:{message:"API não usada neste teste visual."}}));
+     if(mobileShellOnly){
+      await page.goto(origin+"/painel");
+      const bottom=page.locator("[data-shell-bottom]");
+      await bottom.waitFor({state:"attached"});
+      const mobile=width<1280;
+      if(!mobile){assert.equal(await bottom.isVisible(),false);await screenshot(page,mode+"-desktop-"+width);continue;}
+      const products=bottom.getByRole("link",{name:"Produtos",exact:true});
+      await products.waitFor({timeout:15000});
+      assert.equal(await bottom.locator("[data-shell-tab]").count(),5);
+      const tabGeometry=await bottom.locator("[data-shell-tab]").evaluateAll(nodes=>nodes.map(el=>{const r=el.getBoundingClientRect(),span=el.querySelector("span");const range=document.createRange();range.selectNodeContents(span);return {width:r.width,height:r.height,lines:range.getClientRects().length,overflow:span.scrollWidth>r.width};}));
+      assert.ok(tabGeometry.every(t=>t.height>=44&&t.width>=44&&t.lines===1&&!t.overflow),JSON.stringify(tabGeometry));
+      assert.equal(await bottom.locator("[data-active=true]").count(),1);
+      await products.click();
+      await page.getByRole("heading",{name:"Produtos",exact:true}).first().waitFor();
+      assert.equal(await products.getAttribute("data-active"),"true");
+      await screenshot(page,mode+"-produtos-"+width);
+      const input=page.locator('[data-shell-main] input[type="search"]').first();
+      await input.focus();
+      await bottom.waitFor({state:"hidden"});
+      await input.blur();
+      await bottom.waitFor({state:"visible"});
+      await bottom.getByRole("button",{name:"Mais opções"}).click();
+      const dialog=page.getByRole("dialog",{name:"Navegação da loja"});
+      await dialog.waitFor();
+      assert.equal(await dialog.getByRole("link",{name:"Suporte da Katáluu pelo WhatsApp"}).count(),1);
+      await screenshot(page,mode+"-mais-"+width);
+      await dialog.getByRole("button",{name:"Fechar menu"}).click();
+      await dialog.waitFor({state:"hidden"});
+      assert.equal(await bottom.getByRole("button",{name:"Mais opções"}).evaluate(el=>document.activeElement===el),true);
+      await bottom.getByRole("link",{name:"Pedidos",exact:true}).click();
+      await page.waitForURL(/secao=pedidos/);
+      await page.goBack();
+      await products.waitFor();await page.waitForFunction(()=>document.querySelector('[data-shell-bottom] a[data-active="true"]')?.textContent?.includes("Produtos"));
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+      const geometry=await page.evaluate(()=>{const main=document.querySelector("[data-shell-main]"),nav=document.querySelector("[data-shell-bottom]");return {padding:parseFloat(getComputedStyle(main).paddingBottom),height:nav.getBoundingClientRect().height,bottom:nav.getBoundingClientRect().bottom,viewport:innerHeight};});
+      assert.ok(geometry.padding>=geometry.height-1&&Math.abs(geometry.bottom-geometry.viewport)<=1,JSON.stringify(geometry));
+      await page.goto(origin+"/conta");await page.getByRole("heading",{name:"Minha conta",exact:true}).first().waitFor();
+      assert.equal(await bottom.getByRole("link",{name:"Conta",exact:true}).getAttribute("data-active"),"true");
+      await screenshot(page,mode+"-conta-"+width);
+      console.log("MOBILE_SHELL_PASS",process.env.MOBILE_BROWSER||"chromium",width,mode);
+      continue;
+     }
      if(marketplaceCapture){
       // Explicit additional journey; normal baseline and merchant coverage stay unchanged.
       const {checkMarketplaceStandby}=require("./marketplace-ui-fixture.cjs");

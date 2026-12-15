@@ -70,7 +70,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
        <Dialog.Description className="sr-only">{kind==="control"?"Acesse as áreas administrativas e sua conta.":"Acesse sua operação, configurações e conta."}</Dialog.Description>
        <div className="ka-nav" onClick={event=>{if((event.target as HTMLElement).closest("a"))setMobile(false);}}>{navigation}</div>
        <div className="ka-account">{account}</div>
-       <div data-shell-mobile-support><PlatformSupportLink mobile /></div>
+       {mobileTabs&&<div data-shell-mobile-support><PlatformSupportLink mobile /></div>}
      </Dialog.Content>
    </Dialog.Portal>
  </Dialog.Root>}

@@ -1,0 +1,69 @@
+name: Mobile 01 - shared application shell
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/ui/vitrina/admin-shell.*'
+      - 'src/ui/vitrina/workspace-drawer.css'
+      - 'src/components/merchant/navigation.tsx'
+      - 'src/components/remote-settings-shell.tsx'
+      - 'src/features/control/index.tsx'
+      - 'tests/ui-merchant-final-visual.cjs'
+      - '.github/workflows/mobile-01-shell.yml'
+permissions:
+  contents: read
+jobs:
+  shell:
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check:css && npm run check:css:ratchet && npm run check
+      - run: npm run build
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node tests/ui-merchant-final-visual.cjs
+        env:
+          MOBILE_SHELL_ONLY: '1'
+          MOBILE_BROWSER: ${{ matrix.browser }}
+          EVA_VIEWPORTS: '320,390,768,844,1024,1440'
+          MIGUEL_VISUAL_DIR: artifacts/mobile-shell
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mobile-shell-${{ matrix.browser }}
+          path: artifacts/mobile-shell/
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-control.cjs
+        env:
+          MOBILE_SHELL_CONTROL: '1'
+          EVA_VIEWPORTS: '390,768,1440'
+          MIGUEL_SCREENSHOTS: artifacts/mobile-control
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mobile-control
+          path: artifacts/mobile-control/
