@@ -69,6 +69,7 @@ jobs:
       - name: Chromium
         run: npx playwright install --with-deps chromium
       - name: Capturar a jornada de canais de venda com fixtures canônicas
+        if: ${{ !cancelled() }}
         run: node tests/ui-merchant-final-visual.cjs
         env:
           EVA_MARKETPLACE_CAPTURE: "1"
@@ -77,7 +78,7 @@ jobs:
           UI_SCREENSHOTS: artifacts/visual-authority/marketplaces
           MIGUEL_VISUAL_PORT: "4272"
       - name: Comparar onboarding atualizado com main (diagnóstico independente)
-        if: github.event_name == 'pull_request'
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           EVA_VIEWPORTS: "390,768,1440,1920"
@@ -96,6 +97,7 @@ jobs:
           grep -E 'ONBOARDING_AXE|ONBOARDING_JOURNEY_PASS|VISUAL_JOURNEY_FAILURE' "$GITHUB_WORKSPACE/artifacts/visual-authority/main-updated-onboarding.log"
           # Baseline is diagnostic; candidate assertions are unchanged and mandatory.
       - name: Jornada completa e capturas dos canais de venda em quatro larguras
+        if: ${{ !cancelled() }}
         run: |
           mkdir -p artifacts/visual-authority/forms
           npm run check:ui
@@ -104,6 +106,7 @@ jobs:
           UI_SCREENSHOTS: artifacts/visual-authority/forms
           F04B_EXPECT_TAILADMIN: "1"
       - name: Baseline main — geometria antes (375/768/1280)
+        if: ${{ !cancelled() }}
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || inputs.base_sha }}
         run: |
@@ -117,12 +120,15 @@ jobs:
           node scripts/ui-css-inventory.mjs --summary
           UI_CSS_WIDTHS="375,768,1280" VISUAL_AUTHORITY_DIR="$GITHUB_WORKSPACE/artifacts/visual-authority/before" node tests/ui-visual-authority.cjs
       - name: Comparar geometria depois (375/768/1280)
+        if: ${{ !cancelled() }}
         run: UI_CSS_WIDTHS="375,768,1280" VISUAL_AUTHORITY_DIR="artifacts/visual-authority/after" node tests/ui-visual-authority.cjs
       - name: Verificar distâncias, checkout e responsividade
+        if: ${{ !cancelled() }}
         run: node tests/ui-visual-authority.cjs
         env:
           VISUAL_AUTHORITY_DIR: artifacts/visual-authority
       - name: Capturar referência administrativa F04 aprovada (375/768/1280)
+        if: ${{ !cancelled() }}
         env:
           MERCHANT_BASE_SHA: ee077ba7560df471c2734cf214df4dfc05b74b33
         run: |
@@ -138,6 +144,7 @@ jobs:
           EVA_VIEWPORTS="375,768,1280" MIGUEL_CORE_BEFORE="$core_before" MIGUEL_VISUAL_BASELINE="0" MIGUEL_VISUAL_PORT="4270" MIGUEL_VISUAL_DIR="$GITHUB_WORKSPACE/artifacts/visual-authority/before-merchant" node tests/ui-merchant-final-visual.cjs
           printf '%s\n' "$MERCHANT_BASE_SHA" > "$GITHUB_WORKSPACE/artifacts/visual-authority/merchant-baseline-sha.txt"
       - name: Capturar Control base para comparação
+        if: ${{ !cancelled() }}
         run: |
           cp tests/ui-control.cjs "$RUNNER_TEMP/ui-before/tests/ui-control.cjs"
           cd "$RUNNER_TEMP/ui-before"
@@ -145,19 +152,23 @@ jobs:
           if [ -f src/lib/product-scope.ts ]; then core_before=0; fi
           EVA_VIEWPORTS="375,768,1280" MIGUEL_CORE_BEFORE="$core_before" MIGUEL_SCREENSHOTS="$GITHUB_WORKSPACE/artifacts/visual-authority/before-control" node tests/ui-control.cjs
       - name: Capturar landing, autenticação, vitrine e contratação da main
+        if: ${{ !cancelled() }}
         run: |
           cp tests/ui-reconstruction.cjs "$RUNNER_TEMP/ui-before/tests/ui-reconstruction.cjs"
           cd "$RUNNER_TEMP/ui-before"
           EVA_VIEWPORTS="375,768,1280" MIGUEL_SCREENSHOTS="$GITHUB_WORKSPACE/artifacts/visual-authority/before-public" node tests/ui-reconstruction.cjs
       - name: Capturar landing, autenticação, vitrine e contratação do PR
+        if: ${{ !cancelled() }}
         run: EVA_VIEWPORTS="375,768,1280" MIGUEL_SCREENSHOTS="artifacts/visual-authority/public" node tests/ui-reconstruction.cjs
       - name: Renderizar checkout pós-pagamento e painel em quatro resoluções
+        if: ${{ !cancelled() }}
         run: node tests/ui-merchant-final-visual.cjs
         env:
           MIGUEL_VISUAL_DIR: artifacts/visual-authority/merchant
           MIGUEL_VISUAL_PORT: "4266"
           EVA_VIEWPORTS: "375,768,1280"
       - name: Validar o Control em quatro resoluções
+        if: ${{ !cancelled() }}
         run: node tests/ui-control.cjs
         env:
           MIGUEL_SCREENSHOTS: artifacts/visual-authority/control
@@ -165,16 +176,19 @@ jobs:
           F04B_EXTRA_SCREENSHOTS: artifacts/visual-authority/control-expanded
           EVA_VIEWPORTS: "375,768,1280"
       - name: Control expandido nas três larguras restantes
+        if: ${{ !cancelled() }}
         run: node tests/ui-control.cjs
         env:
           F04B_EXPECT_TAILADMIN: "1"
           F04B_EXTRA_SCREENSHOTS: artifacts/visual-authority/control-expanded
           EVA_VIEWPORTS: "390,1440,1920"
       - name: Validar o checkout público
+        if: ${{ !cancelled() }}
         run: node tests/ui-storefront-transparent.cjs
         env:
           UI_SCREENSHOTS: artifacts/visual-authority/storefront
       - name: Comparação visual automática com tolerância e justificativas
+        if: ${{ !cancelled() }}
         run: |
           # Execute every comparison even when one fails; preserve the final failing gate.
           status=0

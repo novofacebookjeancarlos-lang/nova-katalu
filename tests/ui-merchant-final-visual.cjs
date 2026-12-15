@@ -92,6 +92,19 @@ function routeFixtures(page,fixture){
   return route.fulfill({json:fixture[key]??[]});
  });
 }
+// All independent cases run; the final assertion is mandatory, including every failure.
+const failures=[];
+function recordFailure(width,stage,detail){
+ const failure={width,stage,...detail};failures.push(failure);
+ console.error("VISUAL_FAILURE",JSON.stringify(failure));
+}
+function recordViolations(width,stage,violations){
+ console.log("VISUAL_AXE",JSON.stringify({width,stage,violations}));
+ if(violations.length)recordFailure(width,stage,{violations});
+}
+async function collectCase(width,stage,run){
+ try{await run();}catch(error){recordFailure(width,stage,{error:String(error.stack||error)});}
+}
 async function assertScreenshot(page,section,mode,width){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"overflow "+section+" "+mode+" "+width);
  if(section==="produtos"){await page.locator(".vt-product-list").waitFor();assert.ok(await page.locator(".vt-product-list .product-thumbnail img").count()>=2,"products display genuine images");}
@@ -190,9 +203,9 @@ async function assertScreenshot(page,section,mode,width){
   await page.addScriptTag({content:axe.source});
   const violations=await page.evaluate(async()=>{
    const audit=await axe.run(document.body,{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}});
-   return audit.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}));
+   return audit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}));
   });
-  assert.deepEqual(violations,[],"contraste e acessibilidade "+section+" "+width);
+  recordViolations(width,mode+"-"+section,violations);
  }
 }
 (async()=>{
@@ -227,6 +240,7 @@ async function assertScreenshot(page,section,mode,width){
       await checkCategoriesDuringProductLoad(page,fixture,origin);
      }
      for(const section of sections){
+      await collectCase(width,mode+"-"+section,async()=>{
       await page.goto(origin+"/painel?secao="+section,{waitUntil:"domcontentloaded"});
       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
       await page.waitForFunction(()=>!document.body.textContent.includes("Carregando lojas"));
@@ -260,7 +274,8 @@ async function assertScreenshot(page,section,mode,width){
        await (baseline?page.getByText("Configurações deste layout",{exact:true}):page.locator(".appearance-layout-config")).scrollIntoViewIfNeeded();
        await screenshot(page,mode+"-colunas-"+width);
       }
-      console.log((baseline?"BEFORE":"AFTER"),width,mode,section,"OK");
+      console.log((baseline?"BEFORE":"AFTER"),width,mode,section,"coletado");
+      });
      }
      if(!baseline){
       const domainLink=page.locator('a[aria-label="Domínio próprio"]').first();
@@ -301,8 +316,9 @@ async function assertScreenshot(page,section,mode,width){
        assert.doesNotMatch(await page.locator("body").innerText(),/Meu plano|Turbine seu plano|Financeiro da assinatura/);
       }
      }
-    }finally{await page.close();}
+    }catch(error){recordFailure(width,mode+"-journey",{error:String(error.stack||error)});}finally{await page.close();}
    }
   }
+  assert.deepEqual(failures,[],"Todas as verificações do lojista são obrigatórias");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());

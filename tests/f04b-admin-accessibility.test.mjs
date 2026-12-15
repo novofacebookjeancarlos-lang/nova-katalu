@@ -75,3 +75,23 @@ test("Named product thumbnails use the canonical decorative-label component",()=
  assert.match(products,/<ProductThumbnailLabel sources=\{productPhotoSources\(product\)\}/);
  assert.doesNotMatch(products,/<ProductThumbnail[^>]*alt=\{product\.name\}/);
 });
+
+test("Control Registry requires contextual names for both table and pagination",()=>{
+ const registry=read("src/features/control/views.tsx");
+ assert.match(registry,/Registry\(\{label,rows,columns,empty/);
+ assert.match(registry,/role="table" aria-label=\{label\}/);
+ assert.ok(registry.includes('aria-label={`Paginação: ${label}`}'));
+ assert.doesNotMatch(registry,/aria-label="Paginação dos registros"/);
+ const usage=read("src/features/control/insights.tsx");
+ for(const name of ["Clientes com maior uso","Lojas com mais imagens"])assert.ok(usage.includes('<Registry label="'+name+'"'));
+});
+test("Visual journeys collect accessibility failures before their mandatory final assertions",()=>{
+ const control=read("tests/ui-control.cjs");
+ assert.match(control,/recordViolations\(width,label,issues\)/);
+ assert.match(control,/await collectCase\(width,"control-"\+area/);
+ assert.match(control,/assert.deepEqual\(failures,\[\],"Todas as verificações do Control/);
+ const workflow=read(".github/workflows/visual-authority-gate.yml");
+ for(const name of ["Control expandido nas três larguras restantes","Validar o checkout público","Comparação visual automática com tolerância e justificativas"]){
+  assert.ok(workflow.includes("- name: "+name+"\n        if: ${{ !cancelled() }}"));
+ }
+});

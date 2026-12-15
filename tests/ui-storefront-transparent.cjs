@@ -1,3 +1,4 @@
+const checkoutFailures=[];
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const axe=require("axe-core");
@@ -63,7 +64,7 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
   const violations=await page.evaluate(async()=> (await axe.run(document,{
     runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}
   })).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));
-  assert.deepEqual(violations,[],"Acessibilidade no checkout real renderizado.");
+  const audit={width,layout,method,violations};console.log("CHECKOUT_AXE",JSON.stringify(audit));if(violations.length)checkoutFailures.push(audit);
   if(process.env.UI_SCREENSHOTS){
     fs.mkdirSync(process.env.UI_SCREENSHOTS,{recursive:true});
     await page.screenshot({path:path.join(process.env.UI_SCREENSHOTS,layout+"-"+method+"-checkout-"+width+".png"),fullPage:true});
@@ -98,5 +99,6 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
   console.log(width+"px "+method+": checkout, confirmação e retorno sem redirecionamento (mock).");
   await page.close();
  }
+  assert.deepEqual(checkoutFailures,[],"Acessibilidade no checkout real renderizado.");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.kill());

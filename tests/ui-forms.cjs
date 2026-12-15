@@ -12,6 +12,10 @@ const server = spawn(process.execPath, ["node_modules/vite/bin/vite.js", "dev", 
   stdio: "ignore",
 });
 const visualFailures=[];
+function recordViolations(width,stage,violations){
+ console.log("ONBOARDING_AXE",JSON.stringify({width,stage,violations}));
+ if(violations.length)visualFailures.push({width,stage,violations});
+}
 const expandedAccessibility=process.env.F04B_EXPECT_TAILADMIN==="1";
 async function openMerchantNavigation(page){
  const toggle=page.getByRole("button",{name:"Menu",exact:true});
@@ -28,8 +32,7 @@ async function auditOnboarding(page,width,stage){
  });
  await page.addScriptTag({content:axe.source});
  const violations=await page.evaluate(async()=> (await axe.run()).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})));
- console.log("ONBOARDING_AXE",JSON.stringify({width,stage,violations}));
- if(violations.length)visualFailures.push({width,stage,violations});
+ recordViolations(width,stage,violations);
 }
 async function ready() {
   for (let attempt = 0; attempt < 50; attempt++) {
@@ -97,7 +100,7 @@ async function ready() {
         const accessViolations = await guest.evaluate(async () => (await axe.run()).violations.map(item=>({
           id:item.id, nodes:item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))
         })));
-        assert.deepEqual(accessViolations, []);
+        recordViolations(width,"acesso-"+output,accessViolations);
         if (process.env.UI_SCREENSHOTS) await guest.screenshot({path: `${process.env.UI_SCREENSHOTS}/${output}-${width}.png`,fullPage:true});
       }
       if(process.env.F04B_EXPECT_TAILADMIN==="1"){
@@ -320,9 +323,9 @@ async function ready() {
         const support=page.getByRole("link",{name:"Suporte da Katáluu pelo WhatsApp"});
         assert.equal(await support.getAttribute("href"),"https://wa.me/5562992513595");
         await page.addScriptTag({ content: axe.source });
-        assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({
-          id: item.id, targets: item.nodes.map(node => node.target)
-        }))), []);
+        recordViolations(width,"landing",await page.evaluate(async () => (await axe.run()).violations.map(item => ({
+          id: item.id, nodes: item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))
+        }))));
       }
 
       await page.goto(base + "/painel");
@@ -332,7 +335,7 @@ async function ready() {
       const violations = await page.evaluate(async () => (await axe.run()).violations.map(item => ({
         id: item.id, targets: item.nodes.map(node => ({ target: node.target, summary: node.failureSummary }))
       })));
-      assert.deepEqual(violations, []);
+      recordViolations(width,"painel-inicial",violations);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       // Um lojista com catálogo existente não vê ação para criar outra loja.
       assert.equal(await page.getByRole("link", { name: "Configurar meu catálogo" }).count(), 0);
@@ -406,7 +409,7 @@ async function ready() {
       const name = page.getByRole("textbox", { name: "Nome", exact: true });
       assert.ok((await name.boundingBox()).width >= Math.min(420, Math.max(240, width - 370)), "O campo Nome deve ocupar a coluna");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
-      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
+      recordViolations(width,"produto-editor-base",await page.evaluate(async () => (await axe.run()).violations.map(item=>({id:item.id,nodes:item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))}))));
       await name.fill("Produto de teste");
       await page.getByRole("complementary", { name: "Prévia da capa" }).getByText("Produto de teste", { exact: true }).waitFor();
       const editor = page.getByRole("navigation", { name: "Seções do editor" });
@@ -780,7 +783,7 @@ async function ready() {
       await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
       await fashionPreview.locator(".seg-logo").getByText("Nova vitrine",{exact:true}).waitFor();
       await page.addScriptTag({ content: axe.source });
-      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({ id: item.id, nodes: item.nodes.map(node => node.target) }))), []);
+      recordViolations(width,"aparencia-previa",await page.evaluate(async () => (await axe.run()).violations.map(item=>({id:item.id,nodes:item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))}))));
       for (const [path, label] of [
         ["/painel?secao=clientes", "Buscar por nome"],
         ["/painel?secao=configuracao", "Nome"],
@@ -900,7 +903,7 @@ async function ready() {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, slug + " com rolagem lateral");
         assert.equal(await page.getByRole("main").count(),1,"a vitrine deve ter um único landmark principal");
         await page.addScriptTag({ content: axe.source });
-        assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => item.id)), []);
+        recordViolations(width,"vitrine-"+slug,await page.evaluate(async () => (await axe.run()).violations.map(item=>({id:item.id,nodes:item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))}))));
         if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${slug}-${width}.png`});
         const categoryButton = slug === "~classico"
           ? store.getByRole("navigation", {name:"Compre por departamento"}).getByRole("button", {name:category,exact:true})
@@ -980,9 +983,9 @@ async function ready() {
       if(v2Geometry.scrollWidth!==width)console.error("F02_ORIGINAL_OVERFLOW",JSON.stringify(v2Geometry));
       assert.equal(v2Geometry.scrollWidth,width);
       await page.addScriptTag({content:axe.source});
-      assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({
+      recordViolations(width,"vitrine2-produto",await page.evaluate(async () => (await axe.run()).violations.map(item => ({
         id: item.id, nodes: item.nodes.map(node => ({ target: node.target, summary: node.failureSummary }))
-      }))), []);
+      }))));
       if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/vitrine2-produto-"+width+".png",fullPage:true});
       await page.goto(base + "/loja/~classico");
       await page.waitForURL("**/loja/~classico");

@@ -28,12 +28,25 @@ async function navigate(page,url){
   }
  }
 }
+// All independent cases run; the final assertion is mandatory, including every failure.
+const failures=[];
+function recordFailure(width,stage,detail){
+ const failure={width,stage,...detail};failures.push(failure);
+ console.error("VISUAL_FAILURE",JSON.stringify(failure));
+}
+function recordViolations(width,stage,violations){
+ console.log("VISUAL_AXE",JSON.stringify({width,stage,violations}));
+ if(violations.length)recordFailure(width,stage,{violations});
+}
+async function collectCase(width,stage,run){
+ try{await run();}catch(error){recordFailure(width,stage,{error:String(error.stack||error)});}
+}
 async function capture(page,file,axeScope='body'){
  await page.evaluate(()=>document.fonts.ready);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),page.viewportSize().width,'Overflow em '+file);
  await page.addScriptTag({content:axe.source});
  const errors=await page.evaluate(async scope=>(await axe.run(scope,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}})).violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)})),axeScope);
- assert.deepEqual(errors,[],'Acessibilidade '+file);
+ recordViolations(page.viewportSize().width,file,errors);
  await page.screenshot({path:path.join(screenshots,file),animations:"disabled",timeout:20000});
 }
 async function fixture(page,identified=false){
@@ -58,19 +71,22 @@ async function fixture(page,identified=false){
  try{for(const width of requestedWidths){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await fixture(page);
   for(const [url,name,heading] of [['/','entrada','Ofereça catálogos e lojas virtuais aos seus clientes.'],['/acesso?modo=entrar','login','Acesse seu painel'],['/acesso?modo=cadastro','cadastro-restrito','Acesse seu painel'],['/acesso?modo=recuperar','recuperar','Recupere sua senha']]){
-   await navigate(page,url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);
+   await collectCase(width,name,async()=>{await navigate(page,url);await page.getByRole('heading',{name:heading,exact:true}).waitFor();await capture(page,`${name}-${width}.png`);});
   }
   for(const id of ['colecoes','classico','vitrine2']){
+   await collectCase(width,'vitrine-'+id,async()=>{
    await navigate(page,'/loja/~'+id);
    await page.locator('[data-storefront="'+id+'"]').waitFor();
    assert.equal(await page.locator('[data-storefront]').count(),1);
    await capture(page,'vitrine-'+id+'-'+width+'.png');
+   });
   }
   for(const id of ['geral','fitness','sneakers','rituais']){
-   await navigate(page,'/loja/~'+id);
-   assert.equal(await page.locator('[data-storefront]').count(),0);
+   await collectCase(width,'demo-retirada-'+id,async()=>{await navigate(page,'/loja/~'+id);
+   assert.equal(await page.locator('[data-storefront]').count(),0);});
   }
   await page.close();
+  await collectCase(width,'identidade',async()=>{
   const signed=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
   await signed.addInitScript(u=>localStorage.setItem('sb-vitrina-test-auth-token',JSON.stringify({access_token:'test-token',token_type:'bearer',refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600,user:u})),user);
   await fixture(signed);
@@ -79,6 +95,8 @@ async function fixture(page,identified=false){
   assert.doesNotMatch(await signed.locator('body').innerText(),/Mensalidade|Contratar|R\$/);
   await capture(signed,'identidade-'+width+'.png');
   await signed.close();
+  });
+  await collectCase(width,'plano-vitalicio',async()=>{
   const chooser=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
   await chooser.addInitScript(u=>localStorage.setItem('sb-vitrina-test-auth-token',JSON.stringify({access_token:'test-token',token_type:'bearer',refresh_token:'test',expires_at:Math.floor(Date.now()/1000)+3600,user:u})),user);
   await fixture(chooser,true);
@@ -87,6 +105,8 @@ async function fixture(page,identified=false){
   await chooser.getByRole('radio',{name:/Loja virtual vitalícia/}).check();
   await capture(chooser,'plano-vitalicio-'+width+'.png');
   await chooser.close();
+  });
+  for(const context of browser.contexts())await context.close();
   console.log(width,'login, vitrine, identidade e redirecionamento sem venda OK');
- }}finally{await browser.close()}}
+ }assert.deepEqual(failures,[],"Todas as verificações públicas e de acesso são obrigatórias");}finally{await browser.close()}}
 )().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());

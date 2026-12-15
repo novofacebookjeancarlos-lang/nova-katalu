@@ -1,3 +1,4 @@
+const auditFailures=[];
 const {chromium}=require("playwright");
 const axe=require("axe-core");
 const assert=require("node:assert/strict");
@@ -138,7 +139,7 @@ async function capture(page,width,screen,mode){
     }else{
      await page.getByRole("button",{name:"Menu",exact:true}).click();
      const menu=page.getByRole("dialog",{name:"Navegação da loja"});await menu.waitFor();
-     await page.evaluate(axe.source);const issues=await page.evaluate(async()=> (await axe.run(document.querySelector(".ka-merchant-menu"),{runOnly:{type:"rule",values:["color-contrast"]}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));assert.deepEqual(issues,[],"mobile navigation contrast");
+     await page.evaluate(axe.source);const issues=await page.evaluate(async()=> (await axe.run(document.querySelector(".ka-merchant-menu"),{runOnly:{type:"rule",values:["color-contrast"]}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));console.log("F04_AXE",JSON.stringify({width,stage:"mobile-navigation",issues}));if(issues.length)auditFailures.push({width,stage:"mobile-navigation",issues});
      await menu.getByRole("button",{name:"Produtos",exact:true}).click();
      await page.screenshot({path:path.join(output,mode+"-menu-"+width+".png"),animations:"disabled"});
      await menu.getByRole("link",{name:"Produtos",exact:true}).click();
@@ -167,8 +168,9 @@ async function capture(page,width,screen,mode){
     await page.screenshot({path:path.join(output,mode+"-order-detail-"+width+".png"),animations:"disabled"});
     assert.deepEqual(errors,[],"page errors at "+width);
     console.log("F04_APP_CAPTURE",width,"PASS");
-   }catch(e){await page.screenshot({path:path.join(output,"failure-"+width+".png"),fullPage:true}).catch(()=>{});throw e}
+   }catch(e){await page.screenshot({path:path.join(output,"failure-"+width+".png"),fullPage:true}).catch(()=>{});auditFailures.push({width,error:String(e.stack||e)});console.error(e)}
    finally{await page.close()}
   }
+  assert.deepEqual(auditFailures,[],"Todas as resoluções TailAdmin são obrigatórias");
  }finally{await browser.close();write()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.kill());
