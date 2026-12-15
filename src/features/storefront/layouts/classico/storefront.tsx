@@ -70,7 +70,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
       onAdd={add} phone={phone} pricing={pricing}
       onDemoBuy={catalog.id === "demo" && purchase.showWhatsappButton ? () => setDemoNotice(`Compra demonstrativa: ${product.name}.`) : undefined} />
   )}</div>;
-  const brand = <>{theme.logo && <ResilientImage sources={[theme.logo]} alt="" fallback={null}/>}<span title={theme.name}>{theme.name}</span></>;
+  const brand = <>{theme.logo && <ResilientImage sources={[theme.logo]} alt="" width={64} height={64} fallback={null}/>}<span title={theme.name}>{theme.name}</span></>;
 
   const sections = {
     banner: home && banners.length > 0 && <div className="virtual-home">
@@ -100,7 +100,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
           <div className="atelier-section-title"><h2>{name}</h2><button type="button" onClick={() => chooseCategory(name)}>Ver coleção <ChevronRight size={16} aria-hidden /></button></div>
           {grid(items)}
         </section>
-        {index === 2 && classico?.middleBanner && <div className="classic-section-banner" aria-label="Banner intermediário">
+        {index === Math.min(2,shelves.length-1) && classico?.middleBanner && <div className="classic-section-banner" aria-label="Banner intermediário">
           <ResilientImage sources={[classico.middleBanner]} alt="Banner intermediário da loja" loading="lazy" fallback={null}/>
         </div>}
         </Fragment>)}
@@ -123,7 +123,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
       {settings?.announcement && <p className="virtual-notice">{settings.announcement}</p>}
       <div className="virtual-masthead">
         {preview ? <button className="virtual-brand" type="button" onClick={() => chooseCategory("")}>{brand}</button>
-          : <Link className="virtual-brand" to="/loja/$slug" params={{ slug }}>{brand}</Link>}
+          : <Link className="virtual-brand" to="/loja/$slug" params={{ slug }} search={{categoria:undefined}} onClick={() => {setQuery("");setAllProducts(false);}}>{brand}</Link>}
         {settings?.showSearch !== false && <form className="virtual-search" role="search" onSubmit={event => { event.preventDefault(); submitSearch(); }}>
           <input type="search" aria-label="Buscar produtos" placeholder="O que você está procurando?" value={query} onChange={event => setQuery(event.target.value)} />
           <button type="submit" aria-label="Buscar"><Search size={20} aria-hidden /><span>Buscar</span></button>

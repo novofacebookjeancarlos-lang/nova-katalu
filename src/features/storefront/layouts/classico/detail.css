@@ -7,8 +7,8 @@
  }
  .classic-gallery{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:var(--vt-space-3);align-items:start;
   &:has(.classic-thumbs){grid-template-columns:68px minmax(0,1fr);}
-  & > .classic-photo{grid-column:-2/-1;grid-row:1;--vt-media-bg:var(--classic-neutral);height:auto;aspect-ratio:1.12;--vt-media-ratio:1.12;--vt-media-padding:var(--vt-space-3);border:1px solid var(--seg-line);border-radius:4px;}
-  @container classic (max-width:850px){&:has(.classic-thumbs){grid-template-columns:minmax(0,1fr);}&>.classic-photo{grid-column:1;}}
+  & > .classic-photo{grid-column:-2/-1;grid-row:1;--vt-media-bg:var(--classic-neutral);height:auto;aspect-ratio:1.12;--vt-media-ratio:1.12;--vt-media-padding:var(--vt-space-3);border:1px solid var(--seg-line);border-radius:var(--vt-radius-sm);}
+  @container classic (max-width:850px){grid-template-columns:minmax(0,1fr);&:has(> [aria-label="Fotos do produto"]){grid-template-columns:minmax(0,1fr);}}
  }
  .classic-thumbs{display:flex;flex-direction:column;grid-column:1;grid-row:1;gap:var(--vt-space-2);margin:0;min-width:0;
   @container classic (max-width:850px){flex-direction:row;flex-wrap:wrap;grid-row:2;}
@@ -21,7 +21,7 @@
  .classic-purchase{
   --vt-font:var(--seg-body,var(--classic-font,"DM Sans",sans-serif));
   --vt-ink:var(--shop-text,var(--seg-ink));
-  --vt-muted:var(--shop-muted,color-mix(in srgb,var(--vt-ink) 70%,var(--vt-surface)));
+  --vt-muted:var(--atelier-muted,color-mix(in srgb,var(--vt-ink) 75%,var(--vt-surface)));
   --vt-surface:var(--classic-surface,white);
   --vt-surface-alt:color-mix(in srgb,var(--vt-surface) 94%,var(--vt-ink));
   --vt-line:var(--shop-border,var(--seg-line));
@@ -42,7 +42,7 @@
    &:not(:has(del)) strong{color:var(--vt-ink);}
    & :is(del,span){font-size:var(--vt-text-sm);color:var(--vt-muted);}
   }
-  & .classic-detail-buy{flex:1;min-width:0;width:100%;min-height:52px;border-radius:4px;font-weight:800;font-size:var(--vt-text-base);}
+  & .classic-detail-buy{flex:1;min-width:0;width:100%;min-height:52px;border-radius:var(--vt-radius-sm);font-weight:800;font-size:var(--vt-text-base);}
   & .classic-detail-contact{width:100%;}
  }
  .classic-options{display:flex;flex-wrap:wrap;gap:var(--vt-space-2);border:0;padding:0;margin:0;min-width:0;

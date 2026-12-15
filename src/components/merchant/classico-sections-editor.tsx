@@ -53,7 +53,7 @@ export function ClassicoSectionsEditor({
 
   return <section className="appearance-card classic-section-editor" id="edit-classic-sections">
     <h2><Image aria-hidden="true" /> Seções do Catálogo clássico</h2>
-    <p>Edite os títulos e as imagens desta vitrine sem alterar os outros layouts. Os banners do topo usam o gerenciador de Logo e banners.</p>
+    <p>Personalize a nova vitrine Clássica sem alterar outros layouts. A prévia usa sua paleta, fontes, logo, banners e capas reais. Os banners do topo usam o gerenciador de Logo e banners.</p>
     <div className="classic-section-inputs">
       <label>Título dos departamentos
         <input maxLength={80} value={current?.departmentTitle ?? ""} placeholder="Compre por departamento"
@@ -97,7 +97,7 @@ export function ClassicoSectionsEditor({
     <h3>Banners entre as seções</h3>
     <p>O banner principal continua no topo. Os dois banners abaixo são opcionais e aparecem somente neste layout.</p>
     {([
-      { key: "middleBanner" as const, title: "Banner entre coleções", description: "Depois da terceira coleção de produtos." },
+      { key: "middleBanner" as const, title: "Banner entre coleções", description: "Depois da terceira coleção de produtos, ou da última quando houver menos de três." },
       { key: "bottomBanner" as const, title: "Banner final", description: "Depois da última coleção de produtos." },
     ]).map(({key,title,description}) => <div className="classic-inline-banner" key={key}>
       <strong>{title}</strong>

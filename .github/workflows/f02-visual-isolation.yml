@@ -112,7 +112,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Baseline from exact audited tree with identical fixtures
         env:
-          BASE_SHA: 4e72b64a165ea6484db119f7ea2c3ae7b01309f4
+          BASE_SHA: ${{ github.head_ref == 'reconstrucao/f03-classico' && '46e0d20064c0cee31e7f4c74f89052ea6c9d0bcb' || '4e72b64a165ea6484db119f7ea2c3ae7b01309f4' }}
         run: |
           set -o pipefail
           mkdir -p artifacts/f02
@@ -153,7 +153,32 @@ jobs:
         run: |
           test "$(find artifacts/f02/before/direct -name '*.png' | wc -l)" -eq 108
           test "$(find artifacts/f02/after/direct -name '*.png' | wc -l)" -eq 108
-          python3 scripts/ui-css-pixel-diff.py artifacts/f02/before/direct artifacts/f02/after/direct artifacts/f02/pixel-diff.json
+          if [ "${{ github.head_ref }}" = "reconstrucao/f03-classico" ]; then
+            mkdir -p artifacts/f02/unchanged/{before,after} artifacts/f02/classic-review/{before,after}
+            for phase in before after; do
+              for png in artifacts/f02/"$phase"/direct/*.png; do
+                case "$png" in
+                  *-classico-*) cp "$png" artifacts/f02/classic-review/"$phase"/ ;;
+                  *) cp "$png" artifacts/f02/unchanged/"$phase"/ ;;
+                esac
+              done
+              test "$(find artifacts/f02/unchanged/"$phase" -name '*.png' | wc -l)" -eq 72
+              test "$(find artifacts/f02/classic-review/"$phase" -name '*.png' | wc -l)" -eq 36
+            done
+            # Classic is intentionally redesigned; retain full diff evidence.
+            python3 scripts/ui-css-pixel-diff.py artifacts/f02/classic-review/before artifacts/f02/classic-review/after artifacts/f02/classic-review/diff.json || test "$?" -eq 1
+            python3 - <<'PY'
+            import json
+            from pathlib import Path
+            d=json.loads(Path('artifacts/f02/classic-review/diff.json').read_text())
+            assert len(d['files'])==36
+            assert d['beforeFiles']==d['afterFiles']==36
+            assert all(f['before'][0]==f['after'][0] for f in d['files'])
+            PY
+            python3 scripts/ui-css-pixel-diff.py artifacts/f02/unchanged/before artifacts/f02/unchanged/after artifacts/f02/pixel-diff.json
+          else
+            python3 scripts/ui-css-pixel-diff.py artifacts/f02/before/direct artifacts/f02/after/direct artifacts/f02/pixel-diff.json
+          fi
       - name: Evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
