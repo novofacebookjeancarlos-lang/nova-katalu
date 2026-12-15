@@ -2,7 +2,7 @@ import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { commercialTermsEnabled } from "../legal/operator";
 import {motion,useReducedMotion} from "motion/react";
 import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound, LoaderCircle, Mail, UserRound, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useSession } from "../../lib/session";
 import { brand } from "../../lib/brand";
@@ -15,8 +15,8 @@ import type { Mode } from "./modes";
 import "./access.css";
 
 const copy = {
-  entrar: { heading: "Acesse seu painel", description: `Entre para gerenciar sua loja na ${brand.name}.`, action: "Entrar no painel" },
-  cadastro: { heading: "Crie sua conta", description: `Crie sua conta para escolher a modalidade vitalícia da sua loja.`, action: "Criar minha conta" },
+  entrar: { heading: "Acesse seu painel", description: "Informe seus dados para entrar.", action: "Entrar no painel" },
+  cadastro: { heading: "Crie sua conta", description: "Preencha seus dados para continuar.", action: "Criar minha conta" },
   recuperar: { heading: "Recupere sua senha", description: `Informe o e-mail que você usa para acessar a ${brand.name}.`, action: "Enviar link de recuperação" },
   redefinir: { heading: "Defina sua nova senha", description: "Escolha a senha que você vai usar no próximo acesso.", action: "Atualizar senha" },
 } satisfies Record<Mode, { heading: string; description: string; action: string }>;
@@ -74,25 +74,11 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
     }
   }
 
-  return <main className="ka-auth" data-admin-appearance="tailadmin">
-    <aside className="access-rail" aria-label={brand.name}>
-      <BrandLink href="/" className="access-brand" tone="dark" />
-      <div className="access-rail-content">
-        <p>Da primeira vitrine ao próximo pedido.</p>
-        <div className="access-graphic" aria-hidden="true"><div className="access-window"><img src="/landing/colecoes.webp" alt="" width={960} height={600}/></div><div className="access-device"><img src="/landing/product-mobile.webp" alt="" width={320} height={738}/></div></div>
-      </div>
-    </aside>
-
-    <section className="access-main" aria-labelledby="access-heading">
-      <nav className="access-nav" aria-label="Acesso">
-        <BrandLink href="/" className="access-brand access-mobile-brand" />
-        {modo !== "entrar" &&
-          <a href="/acesso">Voltar ao login <ArrowRight size={15} aria-hidden="true" /></a>}
-      </nav>
-
-      <motion.div key={modo} className="access-content" initial={reduce?false:{y:12}} animate={{y:0}} transition={{duration:reduce?0:.35}}> 
-        <header className="access-heading">
-          <span className="access-symbol" aria-hidden="true">{modo==="cadastro"?<UserRound size={22}/>:modo==="recuperar"?<Mail size={22}/>:<KeyRound size={22}/>}</span>
+  return <main className="ka-auth" data-admin-appearance="tailadmin" data-auth-page>
+    <section className="access-main" data-auth-stack aria-labelledby="access-heading">
+      <motion.div key={modo} className="access-content" data-auth-card initial={reduce?false:{y:12}} animate={{y:0}} transition={{duration:reduce?0:.35}}>
+        <div data-auth-brand><BrandLink href="/" /></div>
+        <header className="access-heading" data-auth-heading>
           <h1 id="access-heading">{heading}</h1><p>{description}</p>
         </header>
         {confirmacao === "ok" && <p className="access-feedback" role="status">Se você já confirmou seu e-mail, entre com sua senha para continuar.</p>}
@@ -123,10 +109,10 @@ export function Access({ modo, plano, confirmacao }: { modo: Mode; plano?: PlanI
           {needsCaptcha && <TurnstileChallenge key={captchaAttempt} onToken={setCaptchaToken}/> }
           <ActionButton className="access-submit" type="submit" busy={busy} disabled={!maySubmit || (needsCaptcha && !captchaToken)} feedback={{busyLabel:"Aguarde…"}}>{action} <ArrowRight size={16} aria-hidden="true" /></ActionButton>
         </form>}
-        <p className="access-security-note"><ShieldCheck size={16} aria-hidden="true"/> Acesso à sua conta individual.</p>
+        {modo !== "entrar" && <a className="access-recover" data-auth-back href="/acesso"><ArrowLeft size={16} aria-hidden="true" /> Voltar ao login</a>}
       </motion.div>
 
-      <footer className="access-footer">
+      <footer className="access-footer" data-auth-footer>
         {modo === "cadastro" && !commercialTermsEnabled && <p>Consulte os documentos antes de criar a conta.</p>}
         <a href="/termos">Termos de uso</a><a href="/privacidade">Privacidade</a><a href="/cookies">Cookies</a>
       </footer>
