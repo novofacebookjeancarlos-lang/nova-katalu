@@ -1,64 +1,21 @@
-name: UX-01 Cloudflare - diagnostico somente leitura
+name: UX-01 - health publico somente leitura
 on:
   push:
     branches: [ops/ux01-cloudflare-readonly]
-permissions:
-  contents: read
+permissions: {}
 jobs:
-  inspect:
+  public-health:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    environment: production
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      WORKER_NAME: ${{ vars.NOVA_KATALU_WORKER_NAME }}
-      HEALTHCHECK_URL: ${{ vars.NOVA_KATALU_PUBLIC_URL }}
-      EXPECTED_SHA: e80c30e06bbfd307602328d55431b6f52ae1b7a1
+    timeout-minutes: 3
     steps:
-      - name: Read production deployment, version metadata and health (no writes)
-        shell: bash
+      - name: Read public health only, no secrets or environment
         run: |
-          set -euo pipefail
-          test "$WORKER_NAME" = nova-katalu
-          test "${HEALTHCHECK_URL%/}" = https://kataluu.com.br
-          test -n "$CLOUDFLARE_API_TOKEN"
-          test -n "$CLOUDFLARE_ACCOUNT_ID"
           node --input-type=module <<'NODE'
-          const env=process.env;
-          const root='https://api.cloudflare.com/client/v4/accounts/'+env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/'+env.WORKER_NAME;
-          const headers={Authorization:'Bearer '+env.CLOUDFLARE_API_TOKEN};
-          async function cf(path){
-            const r=await fetch(root+path,{headers});
-            const j=await r.json();
-            console.log(JSON.stringify({endpoint:path,http:r.status,ray:r.headers.get('cf-ray'),success:j.success,errors:j.errors?.map(e=>({code:e.code,message:e.message}))}));
-            if(!r.ok||!j.success)throw Error('Cloudflare read failed: '+path);
-            return j.result;
-          }
-          async function health(url){
+          for(const host of ['kataluu.com.br','app.kataluu.com.br','control.kataluu.com.br','5341d64b-nova-katalu.novofacebookjeancarlos.workers.dev']){
             try{
-              const r=await fetch(url+'/api/health',{headers:{'Cache-Control':'no-cache'},signal:AbortSignal.timeout(15000),redirect:'manual'});
+              const r=await fetch('https://'+host+'/api/health',{headers:{'Cache-Control':'no-cache'},redirect:'manual',signal:AbortSignal.timeout(15000)});
               const j=await r.json();
-              console.log(JSON.stringify({health:url,http:r.status,status:j.status,release:j.release,ray:r.headers.get('cf-ray')}));
-            }catch(e){console.log(JSON.stringify({health:url,error:e.message}));}
-          }
-          await health(env.HEALTHCHECK_URL.replace(/\/$/,''));
-          await health('https://app.kataluu.com.br');
-          await health('https://control.kataluu.com.br');
-          const rawD=await cf('/deployments');
-          const deployments=Array.isArray(rawD)?rawD:rawD.deployments;
-          console.log('DEPLOYMENTS '+JSON.stringify(deployments?.slice(0,4).map(d=>({id:d.id,created_on:d.created_on,source:d.source,strategy:d.strategy,versions:d.versions}))));
-          const rawV=await cf('/versions?page=1&per_page=15');
-          const versions=Array.isArray(rawV)?rawV:rawV.items??rawV.versions;
-          if(!Array.isArray(versions)||!Array.isArray(deployments))throw Error('Unknown response shape');
-          console.log('VERSIONS '+JSON.stringify(versions.map(v=>({id:v.id,number:v.number,created_on:v.metadata?.created_on??v.created_on,source:v.metadata?.source,tag:v.annotations?.['workers/tag'],message:v.annotations?.['workers/message']}))));
-          const ids=[...new Set([...deployments[0].versions.map(v=>v.version_id),...versions.slice(0,4).map(v=>v.id)])];
-          for(const id of ids){
-            const v=await cf('/versions/'+id);
-            // Never emit variable values, secret values, or full resource payloads.
-            const r=v.resources??{};
-            const bindings=(r.bindings??[]).map(b=>({name:b.name,type:b.type})).sort((a,b)=>a.name.localeCompare(b.name));
-            console.log('VERSION_DETAIL '+JSON.stringify({id:v.id,created_on:v.metadata?.created_on,tag:v.annotations?.['workers/tag'],message:v.annotations?.['workers/message'],bindings,script:{compatibility_date:r.script?.compatibility_date,compatibility_flags:r.script?.compatibility_flags},hasAssets:!!r.assets}));
-            await health('https://'+id.slice(0,8)+'-nova-katalu.novofacebookjeancarlos.workers.dev');
+              console.log(JSON.stringify({host,http:r.status,status:j.status,release:j.release,ray:r.headers.get('cf-ray')}));
+            }catch(e){console.log(JSON.stringify({host,error:e.message}));}
           }
           NODE
