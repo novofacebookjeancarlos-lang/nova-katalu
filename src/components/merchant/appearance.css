@@ -29,14 +29,14 @@
 .appearance-font-section>p{margin:0 0 var(--vt-space-3);color:var(--vt-muted);font-size:var(--vt-text-xs);line-height:1.5}
 .appearance-font-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--vt-space-3)}
 .appearance-font-option{display:flex;gap:var(--vt-space-3);align-items:flex-start;min-width:0;padding:var(--vt-space-4);background:var(--vt-surface);border:1px solid var(--vt-line-strong);border-radius:var(--vt-radius-md);cursor:pointer;transition:background var(--vt-motion),border-color var(--vt-motion)}
-.appearance-font-option[data-selected=true]{border-color:var(--vt-blue);background:var(--vt-blue-tint);box-shadow:inset 0 0 0 1px var(--vt-blue)}
+.appearance-font-option[data-selected=true]{--appearance-font-secondary:var(--vt-blue-hover);border-color:var(--vt-blue);background:var(--vt-blue-tint);box-shadow:inset 0 0 0 1px var(--vt-blue)}
 .appearance-font-option:hover{border-color:var(--vt-blue)}
 .appearance-font-option:focus-within{outline:2px solid var(--vt-focus);outline-offset:2px}
 .appearance-font-option input{flex:none;min-height:0;width:17px;height:17px;margin:var(--vt-space-1) 0 0;accent-color:var(--vt-blue)}
 .appearance-font-sample{display:grid;gap:var(--vt-space-1);min-width:0}
 .appearance-font-sample strong{color:var(--vt-ink);font-size:clamp(21px,2vw,25px);line-height:1.25;font-weight:700;overflow-wrap:anywhere}
 .appearance-font-sample>span{color:var(--vt-ink);font-size:var(--vt-text-xs);font-weight:400;line-height:1.5}
-.appearance-font-sample small{display:block;color:var(--vt-muted);font-size:var(--vt-text-xs);font-weight:580;line-height:1.4;overflow-wrap:anywhere}
+.appearance-font-sample small{display:block;color:var(--appearance-font-secondary,var(--vt-muted));font-size:var(--vt-text-xs);font-weight:580;line-height:1.4;overflow-wrap:anywhere}
 .appearance-display-controls{padding:var(--vt-space-4);border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);background:var(--vt-canvas)}
 .appearance-display-controls label{display:grid;gap:var(--vt-space-2)}
 .appearance-display-controls select{min-height:44px;border-color:var(--vt-line-strong);background:var(--vt-surface)}
@@ -61,7 +61,7 @@
 /* Readable, faithful font specimens: headings, body and distinctive glyphs. */
 .appearance-font-sample .appearance-font-glyphs{
  display:block;
- color:var(--vt-muted);
+ color:var(--appearance-font-secondary,var(--vt-muted));
  font-size:var(--vt-text-base);
  font-weight:600;
  letter-spacing:.035em;
