@@ -102,10 +102,10 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
       </form>
       {!rows ? <div className="products-skeleton" role="status" aria-label="Carregando clientes">{Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}</div>
         : !rows.length ? <div className="products-empty"><UsersRound size={22} aria-hidden="true" /><p>Nenhum cliente encontrado.</p></div> :
-        <div className="vt-scroll" role="region" aria-label="Tabela de clientes" tabIndex={0}><table className="vt-customers-table"><thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col">Ações</th></tr></thead>
+        <div className="vt-scroll" role="region" aria-label="Tabela de clientes" tabIndex={0}><table className="vt-customers-table"><thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col" data-table-actions>Ações</th></tr></thead>
           <tbody>{rows.map(customer => <tr key={customer.id}>
             <th scope="row"><span className="vt-contact-identity"><span className="vt-contact-avatar" aria-hidden="true">{customer.name.trim().charAt(0).toLocaleUpperCase("pt-BR")||"?"}</span><strong>{customer.name}</strong></span></th><td><span className="vt-contact-detail">{customer.phone ?? "Não informado"}</span></td><td><span className="vt-contact-detail">{customer.email ?? "Não informado"}</span></td>
-            <td><Menu.Root>
+            <td data-table-actions><Menu.Root>
               <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${customer.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
               <Menu.Portal><Menu.Content className="products-menu" data-admin-appearance="tailadmin" align="end" sideOffset={6}>
                 <Menu.Item onSelect={() => setHistory(customer)}><History size={15} aria-hidden="true" /> Histórico de pedidos</Menu.Item>

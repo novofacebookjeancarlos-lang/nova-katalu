@@ -134,7 +134,7 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
             <thead>{table.getHeaderGroups().map(group => <tr key={group.id}>{group.headers.map(header => {
               const sort = header.column.getIsSorted();
               const SortIcon = sort === "asc" ? ArrowUp : sort === "desc" ? ArrowDown : ArrowUpDown;
-              return <th key={header.id} data-column={header.id} scope="col" aria-sort={sort === "asc" ? "ascending" : sort === "desc" ? "descending" : undefined}>
+              return <th key={header.id} data-column={header.id} data-table-actions={header.id==="details"?"":undefined} scope="col" aria-sort={sort === "asc" ? "ascending" : sort === "desc" ? "descending" : undefined}>
                 {header.column.getCanSort() ? <button type="button" onClick={header.column.getToggleSortingHandler()}>
                   {flexRender(header.column.columnDef.header, header.getContext())} <SortIcon size={14} aria-hidden="true" />
                 </button> : flexRender(header.column.columnDef.header, header.getContext())}
@@ -142,7 +142,7 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
             })}</tr>)}</thead>
             <tbody>{table.getRowModel().rows.map(row => <tr key={row.id}>{row.getVisibleCells().map(cell => {
               const content = flexRender(cell.column.columnDef.cell, cell.getContext());
-              return cell.column.id === "buyer" ? <th key={cell.id} scope="row">{content}</th> : <td key={cell.id} data-column={cell.column.id}>{content}</td>;
+              return cell.column.id === "buyer" ? <th key={cell.id} scope="row">{content}</th> : <td key={cell.id} data-column={cell.column.id} data-table-actions={cell.column.id==="details"?"":undefined}>{content}</td>;
             })}</tr>)}</tbody>
           </table>
         </div>

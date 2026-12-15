@@ -170,7 +170,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
         <table className="vt-table">
           <thead><tr><th className="vt-select-row" scope="col"><input type="checkbox" disabled={saving} aria-label="Selecionar produtos desta página" checked={allSelected}
             onChange={() => setSelection(current => allSelected ? current.filter(id => !pageProducts.some(item => item.id === id)) :
-              [...new Set([...current, ...pageProducts.map(item => item.id)])])} /></th>{["Produto / SKU", "Categoria", "Preço", "Estoque", "Status", "Ações"].map((heading, index) => <th scope="col" key={heading} data-product-column={index}>{heading}</th>)}</tr></thead>
+              [...new Set([...current, ...pageProducts.map(item => item.id)])])} /></th>{["Produto / SKU", "Categoria", "Preço", "Estoque", "Status", "Ações"].map((heading, index) => <th scope="col" key={heading} data-product-column={index} data-table-actions={heading==="Ações"?"":undefined}>{heading}</th>)}</tr></thead>
           <tbody>{pageProducts.map(product => <tr key={product.id}>
             <td className="vt-select-row"><input type="checkbox" disabled={saving} aria-label={`Selecionar ${product.name}`} checked={selection.includes(product.id)}
               onChange={event => { const checked = event.target.checked; setSelection(current => checked ? [...current, product.id] : current.filter(id => id !== product.id)); }} /></td>
@@ -183,7 +183,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
               : <strong>{money(product.price_cents)}</strong>}</td>
             <td data-product-column="3">{product.variants.reduce((total, variant) => total + variant.stock, 0)} un.</td>
             <td><span className="vt-stage" data-visible={product.visible}>{product.archived_at?"Arquivado":product.visible ? "Ativo" : "Oculto"}</span></td>
-            <td><Menu.Root>
+            <td data-table-actions><Menu.Root>
               <Menu.Trigger className="products-menu-trigger" aria-label={`Ações de ${product.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
               <Menu.Portal><Menu.Content className="products-menu" data-admin-appearance="tailadmin" sideOffset={6} align="end" collisionPadding={10}>
                 {product.archived_at?<Menu.Item disabled={saving} onSelect={()=>void changeArchive(product)}><ArchiveRestore size={15} aria-hidden="true"/> Restaurar</Menu.Item>:<>

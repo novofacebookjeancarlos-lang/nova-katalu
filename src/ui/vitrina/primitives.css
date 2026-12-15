@@ -7,7 +7,7 @@
 .vt-panel>.vt-card-header{margin-block-end:0}
 .vt-card-header{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--vt-space-3);margin-bottom:var(--vt-space-4)}
 .vt-card-header h2{margin:0;font-size:var(--vt-text-base);font-weight:700}.vt-card-header p{margin:var(--vt-space-1) 0 0;color:var(--vt-muted);font-size:var(--vt-text-sm)}
-.vt-button,:where(.button,.kat-action,.access-submit,.kd-primary,.vt-primary,.kat-outline,.vt-secondary){display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-height:var(--vt-control-min-height);min-width:var(--vt-control-min-height);padding:var(--vt-space-2) var(--vt-space-4);border:1px solid transparent;border-radius:var(--vt-button-radius,var(--vt-radius-sm));font:var(--vt-button-weight,var(--vt-weight-semibold)) var(--vt-text-sm)/1.4 var(--vt-font);text-decoration:none;text-align:center;cursor:pointer;transition:background var(--vt-motion),border-color var(--vt-motion),color var(--vt-motion),scale var(--vt-motion-press);white-space:normal}
+.vt-button,:where(.button,.kat-action,.access-submit,.kd-primary,.vt-primary,.kat-outline,.vt-secondary){display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-height:var(--vt-control-min-height);min-width:var(--vt-control-min-height);padding:var(--vt-space-2) var(--vt-space-4);border:1px solid transparent;border-radius:var(--vt-button-radius,var(--vt-radius-sm));font:var(--vt-button-weight,var(--vt-weight-semibold)) var(--vt-text-sm)/1.4 var(--vt-font);text-decoration:none;text-align:center;cursor:pointer;transition:background var(--vt-motion),border-color var(--vt-motion),color var(--vt-motion),scale var(--vt-motion-press);white-space:normal;overflow-wrap:normal;word-break:normal;hyphens:none}
 .vt-button svg{flex:none}
 .vt-button[data-variant="primary"],:where(.button,.kat-action,.access-submit,.kd-primary,.vt-primary){background:var(--vt-primary-bg,var(--vt-blue));border-color:var(--vt-blue);color:var(--vt-primary-fg,var(--vt-on-primary,#fff));box-shadow:var(--vt-shadow-soft)}
 .vt-button[data-variant="primary"]:hover:not(:disabled):where(:not([data-state="success"],[data-state="error"],[data-state="busy"])),:where(.button,.kat-action,.access-submit,.kd-primary,.vt-primary):hover:not(:disabled){background:var(--vt-primary-hover,var(--vt-blue-hover));border-color:var(--vt-blue)}
@@ -34,7 +34,7 @@
 .vt-table-scroll{max-width:100%;overflow-x:auto;scrollbar-color:var(--vt-line-strong) transparent}
 .vt-data-table{width:100%;border-collapse:collapse;min-width:520px;background:white}
 .vt-data-table th{background:var(--vt-surface-alt);color:var(--vt-muted);font-size:var(--vt-text-xs);font-weight:680}
-.vt-data-table :is(th,td){padding:var(--vt-space-3) var(--vt-space-3);border-bottom:1px solid var(--vt-line)}
+.vt-data-table :is(th,td){padding:var(--vt-space-2) var(--vt-space-3);border-bottom:1px solid var(--vt-line);vertical-align:middle;line-height:1.45}
 .vt-data-table tbody tr:last-child :is(th,td){border-bottom:0}
 .vt-empty{display:grid;justify-items:center;text-align:center;gap:var(--vt-space-2);padding:var(--vt-space-8) var(--vt-space-4);color:var(--vt-muted)}
 .vt-empty strong{color:var(--vt-ink);font-size:var(--vt-text-sm)}.vt-empty p{max-width:44ch;font-size:var(--vt-text-sm)}
@@ -52,6 +52,16 @@
 .vt-kpi span{font-size:var(--vt-text-xs);color:var(--vt-muted)}.vt-kpi strong{display:block;margin-top:var(--vt-space-2);font-size:clamp(var(--vt-text-lg),2vw,var(--vt-text-title));font-weight:740;letter-spacing:-.03em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media(max-width:980px){.vt-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.vt-form-row{grid-template-columns:1fr}.vt-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vt-card{padding:var(--vt-space-3)}.vt-dialog-surface{border-radius:var(--vt-radius);padding:var(--vt-space-4)}}
+/* Administrative table geometry: data may wrap; action labels must not.
+   Explicit action columns retain intrinsic width even inside narrow workspaces.
+   Existing responsive table/card layouts and public storefronts remain separate. */
+:is(body[data-platform-controls],[data-admin-appearance]) :is(th,td) :is(button,[role=button],a[data-variant],a[data-table-action]){
+ white-space:nowrap;overflow-wrap:normal;word-break:normal;hyphens:none;min-inline-size:max-content;flex-shrink:0;
+}
+:is(body[data-platform-controls],[data-admin-appearance]) :is(th,td) [data-vt-action-content]{min-inline-size:max-content;max-inline-size:none}
+:is(body[data-platform-controls],[data-admin-appearance]) :is(th,td)[data-table-actions]{inline-size:1%;white-space:nowrap;overflow-wrap:normal;word-break:normal;text-align:end}
+:is(body[data-platform-controls],[data-admin-appearance]) [data-table-actions]>[data-table-action-group]{display:flex;align-items:center;justify-content:flex-end;gap:var(--vt-space-2);flex-wrap:nowrap;min-inline-size:max-content}
+@media(max-width:580px){:is(body[data-platform-controls],[data-admin-appearance]) td[data-table-actions]{inline-size:auto;white-space:normal}}
 /* State palettes switch together. Never interpolate foreground independently
    of its background (including when the pointer is still over the button). */
 /* All platform buttons, including native controls, Radix portals and older
@@ -63,7 +73,7 @@ body[data-platform-controls] form button:not([class]):is([type=submit],:not([typ
 body[data-platform-controls] form button:not([class]):is([type=submit],:not([type])):disabled{background:var(--vt-surface-alt);border-color:var(--vt-line);color:var(--vt-muted)}
 body[data-platform-controls] [data-vt-ripple-layer]{display:none}
 [data-vt-action-content]{display:inline-grid;min-width:0;max-width:100%;align-items:center}
-[data-vt-action-slot]{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-width:0;visibility:hidden}
+[data-vt-action-slot]{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);min-width:0;overflow-wrap:normal;word-break:normal;hyphens:none;visibility:hidden}
 [data-vt-action-slot][data-visible=true]{visibility:visible}
 [data-vt-action-slot] svg{flex:none}
 [data-vt-default-spinner]{visibility:hidden;flex:none}

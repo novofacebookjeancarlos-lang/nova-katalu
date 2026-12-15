@@ -5,10 +5,10 @@
 .vt-toolbar input,.vt-dialog input:not([type=checkbox],[type=radio],[type=color]){width:100%}
 .vt-list{border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);background:var(--vt-surface);min-width:0;overflow:hidden}
 .vt-scroll{overflow:auto}.vt-list table{width:100%;border-collapse:collapse;font-size:var(--vt-text-sm)}
-.vt-list :is(td,th){text-align:left;padding:var(--vt-space-4) var(--vt-space-4);border-bottom:1px solid var(--vt-line);overflow-wrap:anywhere}
+.vt-list :is(td,th){text-align:left;padding:var(--vt-space-2) var(--vt-space-3);border-bottom:1px solid var(--vt-line);overflow-wrap:break-word}
 .vt-list thead{color:var(--vt-muted);background:var(--vt-canvas)}.vt-list thead th{font-size:var(--vt-text-xs);font-weight:650}
 .vt-list tbody tr:last-child :is(td,th){border-bottom:0}.vt-list tbody tr{transition:background var(--vt-motion)}.vt-list tbody tr:hover{background:var(--vt-canvas)}
-.vt-list p{margin:0;padding:var(--vt-space-4)}.vt-list td:last-child{width:1%;white-space:nowrap}
+.vt-list p{margin:0;padding:var(--vt-space-4)}.vt-list td:last-child{white-space:normal}
 .vt-dialog{position:fixed;inset:0;margin:auto;width:min(calc(100% - 24px),34rem);max-height:calc(100dvh - 24px);overflow:auto;background:var(--vt-surface);border:1px solid var(--vt-line);padding:var(--vt-space-6);border-radius:var(--vt-radius);box-shadow:var(--vt-shadow-floating)}
 .vt-dialog header{padding-bottom:var(--vt-space-4);border-bottom:1px solid var(--vt-line);margin-bottom:var(--vt-space-4)}
 .vt-dialog header button{min-width:36px;min-height:36px;padding:var(--vt-space-2)}
