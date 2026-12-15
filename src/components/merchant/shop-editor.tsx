@@ -105,7 +105,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "compras" && dataReady && !loadFailed && <Purchases db={db} shop={store.id} products={products} refresh={refresh} />}
     {panelOpen && section === "marketing" && (salesMode==="storefront"?<Marketing db={db} shop={store.id} storefrontHref={"/loja/"+encodeURIComponent(store.slug)} />:<ModeNotice/>)}
     {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" update={updateTheme} publish={publish} saving={savingStep}/>}
-    {panelOpen && section === "loja-config" && (salesMode==="storefront"?<SalesSettings catalog={catalog} mode="storefront" update={updateTheme} publish={publish} saving={savingStep}/>:<ModeNotice/>)}
+    {panelOpen && section === "loja-config" && (salesMode==="storefront"?<SalesSettings db={db} catalog={catalog} mode="storefront" update={updateTheme} publish={publish} saving={savingStep}/>:<ModeNotice/>)}
     {panelOpen && section === "loja-integracoes" && (salesMode==="storefront"?<MerchantIntegrations db={db} storeId={store.id}/>:<ModeNotice/>)}
     {panelOpen && section === "marketplaces" && (salesMode==="storefront"?<MarketplaceWorkspace key={store.id} db={db} storeId={store.id} products={dataReady&&!loadFailed?products:null}/>:<ModeNotice/>)}
     {panelOpen && section === "loja-frete" && (salesMode==="storefront"?<MerchantShipping db={db} catalog={catalog} update={values=>{const persisted={...theme,...values};setTheme(persisted);onSaved(persisted,7);}}/>:<ModeNotice/>)}

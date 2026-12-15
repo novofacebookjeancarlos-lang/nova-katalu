@@ -57,11 +57,19 @@ async function audit(page,width,stage){
       </script></body></html>`,
    }));
    await page.goto(base+"/__merchant_commerce_test");
-   await page.getByRole("heading",{name:"Como cobrar pelo checkout",exact:true}).waitFor();
+   await page.getByRole("heading",{name:"Como finalizar os pedidos",exact:true}).waitFor();
    const mode=page.getByRole("group",{name:"Modo do checkout",exact:true});
    const paymentOnly=mode.getByRole("radio",{name:/^Só pagamento/});
    const paymentShipping=mode.getByRole("radio",{name:/^Pagamento e frete/});
+   const whatsappMode=mode.getByRole("radio",{name:/^Finalizar pelo WhatsApp/});
    const saveMode=page.getByRole("button",{name:"Salvar modo do checkout",exact:true});
+   await whatsappMode.check();
+   await saveMode.click();
+   await page.getByText("Modo do checkout salvo.",{exact:true}).waitFor();
+   await page.getByRole("heading",{name:"Pedidos pelo WhatsApp",exact:true}).waitFor();
+   assert.equal(await page.evaluate(()=>window.__commerceHarness.deliveryMode),"whatsapp");
+   assert.equal(await page.getByRole("heading",{name:"Origem dos pedidos",exact:true}).count(),0);
+   await audit(page,width,"frete-whatsapp");
    await paymentOnly.check();
    await saveMode.click();
    await page.getByText("Modo do checkout salvo.",{exact:true}).waitFor();

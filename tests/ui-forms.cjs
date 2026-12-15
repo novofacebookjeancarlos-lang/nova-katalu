@@ -182,8 +182,9 @@ async function ready() {
           assert.deepEqual(Object.keys(payload).sort(),["expected_mode","mode","shop"]);
           const store=fixtures.stores.find(item=>item.id===shop&&item.owner_id===user.id);
           assert.ok(store&&store.sales_mode==="storefront","checkout mode RPC must target its fixture storefront");
-          assert.ok(["payment_only","payment_and_shipping"].includes(mode));
+          assert.ok(["payment_only","payment_and_shipping","whatsapp"].includes(mode));
           if(!accountAllowed||!licenseActive||store.suspended_at)return route.fulfill({status:403,json:{code:"42501",message:"Loja indisponível"}});
+          if(mode==="whatsapp"&&(!store.published||!/^\d{10,15}$/.test(String(store.published.whatsapp??"").replace(/\D/g,""))))return route.fulfill({status:400,json:{code:"P0001",message:"WHATSAPP_CONTACT_REQUIRED"}});
           if((store.checkout_delivery_mode??null)!==expected_mode)return route.fulfill({status:400,json:{code:"P0001",message:"STORE_CONCURRENT_EDIT"}});
           checkoutModeCalls.push(payload);
           store.checkout_delivery_mode=mode;
@@ -678,7 +679,7 @@ async function ready() {
       await checkMarketplaceStandby(page,base,width);
       if(expandedAccessibility){
         await auditOnboarding(page,width,"marketplaces-standby");
-        for(const [section,heading] of [["contas-pagar","Financeiro do catálogo"],["loja-config","Meios de pagamento da loja virtual"],["loja-frete","Como cobrar pelo checkout"]]){
+        for(const [section,heading] of [["contas-pagar","Financeiro do catálogo"],["loja-config","Meios de pagamento da loja virtual"],["loja-frete","Como finalizar os pedidos"]]){
           await page.goto(base+"/painel?secao="+section);
           await page.getByRole("heading",{name:heading,exact:true,level:2}).waitFor();
           if(section==="loja-frete"){
@@ -686,12 +687,14 @@ async function ready() {
             const modeGroup=page.getByRole("group",{name:"Modo do checkout",exact:true});
             const paymentOnly=modeGroup.getByRole("radio",{name:/^Só pagamento/});
             const paymentShipping=modeGroup.getByRole("radio",{name:/^Pagamento e frete/});
+            const whatsappMode=modeGroup.getByRole("radio",{name:/^Finalizar pelo WhatsApp/});
             await paymentOnly.waitFor();
-            await page.waitForFunction(()=>[...document.querySelectorAll('input[name="delivery-mode"]')].length===2&&[...document.querySelectorAll('input[name="delivery-mode"]')].every(el=>!el.disabled&&!el.closest("fieldset").disabled));
+            await page.waitForFunction(()=>[...document.querySelectorAll('input[name="delivery-mode"]')].length===3&&[...document.querySelectorAll('input[name="delivery-mode"]')].every(el=>!el.disabled&&!el.closest("fieldset").disabled));
             const saveMode=page.getByRole("button",{name:"Salvar modo do checkout",exact:true});
             assert.equal(await saveMode.isDisabled(),true,"sem seleção não existe alteração a salvar");
             assert.equal(await paymentOnly.isChecked(),false);
             assert.equal(await paymentShipping.isChecked(),false);
+            assert.equal(await whatsappMode.isChecked(),false);
             await page.getByRole("heading",{name:"Disponibilidade do checkout",exact:true}).waitFor();
             await page.getByRole("heading",{name:"Origem dos pedidos",exact:true}).waitFor();
             await page.getByRole("heading",{name:"Dimensões dos produtos publicados",exact:true}).waitFor();
@@ -734,6 +737,42 @@ async function ready() {
             await page.waitForFunction(()=>document.querySelector('input[name="delivery-mode"][value="payment_and_shipping"]')?.checked===true);
             assert.equal(await saveMode.isDisabled(),true);
             if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/loja-frete-"+width+".png",fullPage:true});
+            // Published contact is a precondition of this mode, not a mutation by the mode RPC.
+            const originalPublished=structuredClone(store.published);
+            store.published={...structuredClone(store.published??store.draft),whatsapp:""};
+            await whatsappMode.check();
+            await saveMode.click();
+            await page.getByText(/Salve o número do WhatsApp em Configurações gerais/).waitFor();
+            assert.equal(store.checkout_delivery_mode,"payment_and_shipping");
+            store.published={...store.published,whatsapp:"5562999999999"};
+            const validPublished=structuredClone(store.published);
+            await saveMode.click();
+            await page.getByText("Modo do checkout salvo.",{exact:true}).waitFor();
+            await page.getByRole("heading",{name:"Pedidos pelo WhatsApp",exact:true}).waitFor();
+            assert.equal(await page.getByRole("heading",{name:"Disponibilidade do checkout",exact:true}).count(),0);
+            assert.equal(await page.getByRole("heading",{name:"Origem dos pedidos",exact:true}).count(),0);
+            assert.equal(await page.getByRole("heading",{name:"Dimensões dos produtos publicados",exact:true}).count(),0);
+            assert.deepEqual(checkoutModeCalls.at(-1),{shop:store.id,mode:"whatsapp",expected_mode:"payment_and_shipping"});
+            assert.deepEqual(store.published,validPublished);
+            assert.deepEqual(store.draft,draftBefore);
+            await page.reload();
+            await page.waitForFunction(()=>document.querySelector('input[name="delivery-mode"][value="whatsapp"]')?.checked===true);
+            await page.getByRole("heading",{name:"Pedidos pelo WhatsApp",exact:true}).waitFor();
+            assert.equal(await saveMode.isDisabled(),true);
+            await auditOnboarding(page,width,"loja-frete-whatsapp");
+            if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/loja-frete-whatsapp-"+width+".png",fullPage:true});
+            await page.goto(base+"/painel?secao=loja-config");
+            await page.getByRole("heading",{name:"Pagamento e recebimento pelo WhatsApp",exact:true}).waitFor();
+            await auditOnboarding(page,width,"loja-config-whatsapp");
+            await page.goto(base+"/painel?secao=loja-frete");
+            await paymentShipping.check();
+            await saveMode.click();
+            await page.getByText("Modo do checkout salvo.",{exact:true}).waitFor();
+            await page.getByRole("heading",{name:"Origem dos pedidos",exact:true}).waitFor();
+            assert.deepEqual(checkoutModeCalls.at(-1),{shop:store.id,mode:"payment_and_shipping",expected_mode:"whatsapp"});
+            assert.deepEqual(store.published,validPublished);
+            store.published=originalPublished;
+            assert.deepEqual(store.published,publishedBefore);
           }
           await auditOnboarding(page,width,section);
         }

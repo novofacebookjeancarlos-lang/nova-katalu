@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { Palette, Settings } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -42,10 +42,13 @@ export function MerchantSettings({ db, catalog, categories=[], refresh, update, 
   </div>;
 }
 
-export function SalesSettings({catalog,mode,update,publish,saving=false}:{catalog:Catalog;mode:SalesMode;update:(change:Partial<Theme>)=>void;publish:()=>Promise<boolean>;saving?:boolean}){
+export function SalesSettings({db,catalog,mode,update,publish,saving=false}:{db?:SupabaseClient;catalog:Catalog;mode:SalesMode;update:(change:Partial<Theme>)=>void;publish:()=>Promise<boolean>;saving?:boolean}){
  const active=(catalog.sales_mode??"catalog")===mode;
+ const [checkoutMode,setCheckoutMode]=useState<string|null>(null);
+ useEffect(()=>{if(!db||mode!=="storefront")return;const controller=new AbortController();setCheckoutMode(null);void db.from("stores").select("checkout_delivery_mode").eq("id",catalog.id).abortSignal(controller.signal).single().then(({data,error})=>{if(!controller.signal.aborted&&!error)setCheckoutMode(data.checkout_delivery_mode);});return ()=>controller.abort();},[db,catalog.id,mode]);
+ const manual=mode==="catalog"||checkoutMode==="whatsapp";
  return <div className="merchant-settings-page">
- <div className="store-config-header"><div><h2>{mode==="catalog"?"Pagamento e recebimento pelo WhatsApp":"Meios de pagamento da loja virtual"}</h2><p>{mode==="catalog"?"Defina como o cliente pede e recebe pelo catálogo.":"Gerencie a apresentação das formas de pagamento; o checkout depende do Mercado Pago."}</p></div>{active&&<PublishAction revision={JSON.stringify(catalog.theme)} disabled={saving} publish={publish} label="Salvar configurações"/>}</div>
- {active?<FooterSettingsEditor scope="sales" catalogMode={mode==="catalog"} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>:<div className="vt-surface" style={{padding:20}}><h3>Modalidade não ativa</h3><p>Esta configuração pertence a outra modalidade.</p></div>}
+ <div className="store-config-header"><div><h2>{manual?"Pagamento e recebimento pelo WhatsApp":"Meios de pagamento da loja virtual"}</h2><p>{manual?"Defina como o cliente pede e recebe pelo catálogo.":"Gerencie a apresentação das formas de pagamento; o checkout depende do Mercado Pago."}</p></div>{active&&<PublishAction revision={JSON.stringify(catalog.theme)} disabled={saving} publish={publish} label="Salvar configurações"/>}</div>
+ {active?<FooterSettingsEditor scope="sales" catalogMode={manual} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>:<div className="vt-surface" style={{padding:20}}><h3>Modalidade não ativa</h3><p>Esta configuração pertence a outra modalidade.</p></div>}
  </div>;
 }

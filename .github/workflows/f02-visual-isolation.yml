@@ -24,7 +24,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   residual-overflow:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' || github.head_ref == 'reconstrucao/f04-admin-expansao'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -48,7 +48,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   audit-source:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' || github.head_ref == 'reconstrucao/f04-admin-expansao'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -65,7 +65,7 @@ jobs:
           retention-days: 3
           if-no-files-found: error
   compatibility:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' || github.head_ref == 'reconstrucao/f04-admin-expansao'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -125,7 +125,7 @@ jobs:
           path: artifacts/f02/checkout
           if-no-files-found: error
   compare:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' || github.head_ref == 'reconstrucao/f04-admin-expansao'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:

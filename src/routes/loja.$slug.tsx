@@ -115,11 +115,12 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   const [checkoutStatus,setCheckoutStatus]=useState({...unavailableCheckoutStatus});
   const [onlineChecked,setOnlineChecked] = useState(false);
   const [pixSession,setPixSession]=useState<PixSession|null>(null);
-  useEffect(()=>{if(catalog.sales_mode==="storefront"&&catalog.id!=="demo")setPixSession(readPixSession(catalog.slug));},[catalog.slug,catalog.sales_mode,catalog.id]);
+  useEffect(()=>{if(catalog.id!=="demo")setPixSession(readPixSession(catalog.slug));},[catalog.slug,catalog.sales_mode,catalog.id]);
   useEffect(()=>{if(pixSession)bag.open();},[pixSession?.key,bag]);
   function updatePixSession(session:PixSession|null){persistPixSession(catalog.slug,session);setPixSession(session);}
   function finishPix(paid:boolean){updatePixSession(null);if(paid){setCart({});setRequestKey(undefined);bag.close();}setMessage("");}
   useEffect(()=>{
+    setCheckoutStatus({...unavailableCheckoutStatus});setOnlineChecked(false);
     if(catalog.sales_mode!=="storefront" || catalog.id==="demo") return;
     const controller=new AbortController();
     void fetch("/api/storefront/status?slug="+encodeURIComponent(catalog.slug),{
@@ -152,6 +153,7 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
     const phone=String(form.get("buyer_phone")??"").replace(/\D/g,"");
     if(!/^\d{10,15}$/.test(phone)){setBusy(false);setMessage("Informe seu WhatsApp com DDD.");return;}
     const contact = whatsappContact(catalog.theme.whatsapp);
+    if(!contact && catalog.sales_mode==="catalog" && initial.checkout_delivery_mode==="whatsapp"){setBusy(false);setMessage("A loja ainda não configurou o WhatsApp para pedidos.");return;}
     // Open synchronously during the submit gesture to avoid popup blocking.
     let popup: Window | null = null;
     if (contact) {
