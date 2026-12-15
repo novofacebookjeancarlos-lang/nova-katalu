@@ -1,0 +1,66 @@
+name: F02 - visual isolation evidence
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/features/storefront/**'
+      - 'src/styles.css'
+      - 'src/ui/vitrina/**'
+      - 'tests/*f02*'
+      - '.github/workflows/f02-visual-isolation.yml'
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Baseline from exact audited tree with identical fixtures
+        env:
+          BASE_SHA: 4e72b64a165ea6484db119f7ea2c3ae7b01309f4
+          EVA_VIEWPORTS: "375,390,768,1280,1440,1920"
+        run: |
+          mkdir -p artifacts/f02
+          git worktree add --detach "$RUNNER_TEMP/f02-base" "$BASE_SHA"
+          cp tests/ui-reconstruction.cjs tests/ui-f02-navigation.cjs "$RUNNER_TEMP/f02-base/tests/"
+          cd "$RUNNER_TEMP/f02-base"
+          npm ci --ignore-scripts
+          MIGUEL_SCREENSHOTS="$GITHUB_WORKSPACE/artifacts/f02/before" node tests/ui-reconstruction.cjs
+          F02_BASELINE=1 F02_OUTPUT="$GITHUB_WORKSPACE/artifacts/f02/before-navigation" node tests/ui-f02-navigation.cjs
+      - name: Existing type and build gates
+        run: |
+          npm run check
+          npm run build
+          npm run check:css
+          node scripts/check-css-ratchet.mjs
+          npm test
+      - name: Candidate capture - same six resolutions and fixtures
+        env:
+          EVA_VIEWPORTS: "375,390,768,1280,1440,1920"
+          MIGUEL_SCREENSHOTS: artifacts/f02/after
+        run: node tests/ui-reconstruction.cjs
+      - name: SPA navigation with computed styles
+        env:
+          F02_OUTPUT: artifacts/f02/after-navigation
+        run: node tests/ui-f02-navigation.cjs
+      - name: Before and after visual diff (no new exceptions)
+        run: python3 scripts/ui-css-pixel-diff.py artifacts/f02/before artifacts/f02/after artifacts/f02/pixel-diff.json
+      - name: Evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f02-visual-evidence-${{ github.run_id }}
+          path: artifacts/f02/
+          if-no-files-found: error
+          retention-days: 14
