@@ -37,6 +37,7 @@ export function Field({label,hint,error,children}:{label:string;hint?:string;err
  const inputId=child?(child.props.id??fieldId):undefined;
  const descriptions=[...new Set([...(child?.props["aria-describedby"]??"").split(/\s+/).filter(Boolean),...(hint?[hintId]:[]),...(error?[errorId]:[])])].join(" ");
  const control=child?cloneElement(child,{
+  key:child.key??"field-control",
   id:inputId,
   "aria-labelledby":child.props["aria-labelledby"]??(child.props["aria-label"]?undefined:labelId),
   "aria-describedby":descriptions||undefined,

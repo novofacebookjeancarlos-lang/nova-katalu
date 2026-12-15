@@ -85,11 +85,39 @@ async function openFixture(browser,width,base,old){
  await page.evaluate(()=>document.fonts.ready);
  return {page,errors};
 }
+async function fieldGeometry(page){
+ return page.locator(".vt-field,.vt-field input,.vt-field select,.vt-field textarea,.vt-field small,.vt-field [role=alert]").evaluateAll(elements=>elements.map(el=>{
+  const {x,y,width,height}=el.getBoundingClientRect();
+  return {tag:el.tagName,x,y,width,height};
+ }));
+}
+function compareFieldPixels(before,after,output,name){
+ // The repository's unchanged comparator decodes PNG pixels. Binary PNG
+ // equality is not its contract and can reject imperceptible raster noise.
+ // Require zero changed pixels at its existing RGB threshold, exact size
+ // and exact control geometry (checked separately), without exceptions.
+ const temp=fs.mkdtempSync(path.join(require("node:os").tmpdir(),"field-diff-"));
+ try{
+  const first=path.join(temp,"before"),second=path.join(temp,"after"),reportPath=path.join(temp,"report.json");
+  fs.mkdirSync(first);fs.mkdirSync(second);
+  fs.writeFileSync(path.join(first,"field.png"),before);
+  fs.writeFileSync(path.join(second,"field.png"),after);
+  execFileSync("python3",["scripts/ui-css-pixel-diff.py",first,second,reportPath],{encoding:"utf8"});
+  const report=JSON.parse(fs.readFileSync(reportPath,"utf8"));
+  assert.deepEqual(report.failures,[]);
+  assert.equal(report.files.length,1);
+  assert.equal(report.files[0].heightDelta,0);
+  assert.equal(report.files[0].changedPixels,0);
+  if(output)fs.writeFileSync(path.join(output,name+".json"),JSON.stringify({...report,identicalPngBytes:before.equals(after)},null,2));
+  return report.files[0];
+ }finally{fs.rmSync(temp,{recursive:true,force:true});}
+}
 async function verifyFieldAccessibility(browser,width,base,output){
  const reference=await openFixture(browser,width,base,true);
- let before;
+ let before,beforeGeometry;
  try{
   assert.equal(await reference.page.getByLabel("Código",{exact:true}).count(),0,"baseline must reproduce the defect");
+  beforeGeometry=await fieldGeometry(reference.page);
   before=await reference.page.screenshot({fullPage:true,animations:"disabled"});
   if(output){fs.mkdirSync(output,{recursive:true});fs.writeFileSync(path.join(output,"field-before-"+width+".png"),before);}
  }finally{await reference.page.close();}
@@ -103,6 +131,7 @@ async function verifyFieldAccessibility(browser,width,base,output){
   const ssr=await fixture.evaluate(()=>({ids:window.fieldServerIds,html:document.getElementById("root").innerHTML}));
   assert.ok(ssr.ids.length>6);
   assert.equal(new Set(ssr.ids).size,ssr.ids.length);
+  const serverGeometry=await fieldGeometry(fixture);
   const serverPixels=await fixture.screenshot({fullPage:true,animations:"disabled"});
   await fixture.evaluate(()=>window.startFieldHydration());
   await fixture.waitForFunction(()=>document.getElementById("root").dataset.hydrated==="true");
@@ -121,8 +150,11 @@ async function verifyFieldAccessibility(browser,width,base,output){
    fs.writeFileSync(path.join(output,"field-ssr-"+width+".png"),serverPixels);
    fs.writeFileSync(path.join(output,"field-after-"+width+".png"),after);
   }
-  assert.equal(Buffer.compare(serverPixels,after),0,"SSR/client screenshot mismatch");
-  assert.equal(Buffer.compare(before,after),0,"Field baseline/candidate screenshot mismatch");
+  const afterGeometry=await fieldGeometry(fixture);
+  assert.deepEqual(afterGeometry,serverGeometry,"SSR/client geometry mismatch");
+  assert.deepEqual(afterGeometry,beforeGeometry,"Field baseline/candidate geometry mismatch");
+  compareFieldPixels(serverPixels,after,output,"field-ssr-pixel-diff-"+width);
+  compareFieldPixels(before,after,output,"field-baseline-pixel-diff-"+width);
   const cases=[
    ["Nome",null,false],["Código","Informe o código.",false],
    ["Quantidade","Quantidade inválida.",true],["Domínio","Descrição existente. Informe o domínio. Domínio inválido.",true],
