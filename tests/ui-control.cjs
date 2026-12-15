@@ -32,6 +32,12 @@ async function assertTailadmin(page,scope,label,width){
  assert.match(theme.font,/Outfit/);assert.equal(theme.blue,"#465fff");
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,label+" overflow");
 }
+// Snapshot the final metric values, not a transient requestAnimationFrame count.
+// The same script runs against the baseline and candidate.
+async function settleControlMetrics(page){
+ await page.evaluate(()=>document.fonts.ready);
+ await page.waitForFunction(()=>Array.from(document.querySelectorAll(".kd-metric strong > .sr-only, .ctrl-overview-highlight > strong > .sr-only, .ctrl-distribution-total strong > .sr-only")).every(el=>el.nextElementSibling?.getAttribute("aria-hidden")==="true"&&el.nextElementSibling.textContent===el.textContent));
+}
 async function extraCapture(page,label,width,audit=false){
  await page.evaluate(()=>document.fonts.ready);
  if(audit){
@@ -42,7 +48,7 @@ async function extraCapture(page,label,width,audit=false){
  const scrollWidth=await page.evaluate(()=>document.documentElement.scrollWidth);
  if(scrollWidth!==width)recordFailure(width,label,{overflow:scrollWidth});
  const dir=process.env.F04B_EXTRA_SCREENSHOTS;
- if(dir){fs.mkdirSync(dir,{recursive:true});await page.screenshot({path:path.join(dir,label+"-"+width+".png"),animations:"disabled",fullPage:true});}
+ if(dir){await settleControlMetrics(page);fs.mkdirSync(dir,{recursive:true});await page.screenshot({path:path.join(dir,label+"-"+width+".png"),animations:"disabled",fullPage:true});}
 }
 async function ready() {
   for (let attempt = 0; attempt < 50 && server.exitCode === null; attempt++) {
@@ -186,6 +192,7 @@ async function ready() {
        }
        if(process.env.MIGUEL_SCREENSHOTS&&["resumo","usuarios","lojas","configuracoes","cobrancas","seguranca","auditoria"].includes(area)){
         fs.mkdirSync(process.env.MIGUEL_SCREENSHOTS,{recursive:true});
+        await settleControlMetrics(page);
         await page.screenshot({path:path.join(process.env.MIGUEL_SCREENSHOTS,`control-${area}-${width}.png`),animations:"disabled",timeout:18000});
        }
        await page.addScriptTag({content:axe.source});

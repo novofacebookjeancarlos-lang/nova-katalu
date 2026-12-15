@@ -142,7 +142,7 @@ function ControlNotAuthorized({ db }: { db: SupabaseClient }) {
     }
   }
   return <ControlAccessShell title="Acesso reservado a administradores" description="Somente o responsável cadastrado pela plataforma pode administrar lojas e cobranças." step="restricted"><div className="ca-form">
-    <RippleButton className="ca-submit" type="button" disabled={busy} onClick={() => void initialize()}>
+    <RippleButton className="ca-submit" rippleColor="var(--vt-ink)" type="button" disabled={busy} onClick={() => void initialize()}>
       {busy ? "Verificando…" : "Inicializar como responsável da plataforma"}
     </RippleButton>
     {message && <p className="ca-feedback" role="alert">{message}</p>}
