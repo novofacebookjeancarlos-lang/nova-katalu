@@ -98,6 +98,8 @@ jobs:
   compare:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    env:
+      F04_ADMIN_ISOLATION: ${{ github.head_ref == 'reconstrucao/f04-admin-platform' && '1' || '0' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -152,13 +154,13 @@ jobs:
         if: success() || failure()
         run: |
           set -o pipefail
-          F04_ADMIN_ISOLATION=${{ github.head_ref == 'reconstrucao/f04-admin-platform' && '1' || '0' }} F02_OUTPUT=artifacts/f02/after-navigation node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after-navigation.log
+          F02_OUTPUT=artifacts/f02/after-navigation node tests/ui-f02-navigation.cjs 2>&1 | tee artifacts/f02/after-navigation.log
       - name: Before and after visual diff (no new exceptions)
         if: success() || failure()
         run: |
           test "$(find artifacts/f02/before/direct -name '*.png' | wc -l)" -eq 108
           test "$(find artifacts/f02/after/direct -name '*.png' | wc -l)" -eq 108
-          if [ "${{ github.head_ref }}" = "reconstrucao/f04-admin-platform" ]; then
+          if [ "$F04_ADMIN_ISOLATION" = "1" ]; then
             node -e 'const r=require("./artifacts/f02/after-navigation/navigation.json").filter(x=>x.adminInheritance);if(r.length!==54||r.some(x=>!x.checked||x.differences.length))throw Error("F04 inheritance evidence incomplete");console.log("F04 inheritance: 54/54")'
           fi
           python3 scripts/ui-css-pixel-diff.py artifacts/f02/before/direct artifacts/f02/after/direct artifacts/f02/pixel-diff.json
