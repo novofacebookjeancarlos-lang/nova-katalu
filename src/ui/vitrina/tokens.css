@@ -183,3 +183,5 @@
 }
 
 @media(max-width:640px){:where([data-admin-appearance="tailadmin"]){--vt-metric-grid-gap:var(--vt-space-3);--vt-metric-top-gap:var(--vt-space-2);--vt-metric-icon-size:40px;--vt-orders-search-column:1/-1;--vt-orders-filter-gap:var(--vt-space-2);--vt-orders-filter-padding:var(--vt-space-3)}}
+
+@media(max-width:610px){:where([data-admin-appearance="tailadmin"]){--vt-catalog-heading-gap:var(--vt-space-3);--vt-catalog-heading-bottom:var(--vt-space-4);--vt-catalog-step-padding:var(--vt-space-2) var(--vt-space-3);--vt-catalog-step-flex:none;--vt-catalog-filter-padding:var(--vt-space-3);--vt-catalog-filter-gap:var(--vt-space-2);--vt-catalog-label-gap:var(--vt-space-1);--vt-catalog-label-size:var(--vt-text-xs);--vt-catalog-search-span:1/-1;--vt-catalog-step-wrap:nowrap;--vt-catalog-step-overflow:auto;--vt-catalog-step-bottom:var(--vt-space-2);--vt-catalog-bulk-padding:var(--vt-space-2) var(--vt-space-3);--vt-catalog-pagination-padding:var(--vt-space-3);--vt-product-status-wrap:nowrap}}
