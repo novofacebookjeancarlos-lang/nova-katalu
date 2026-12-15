@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import type { ButtonHTMLAttributes, CSSProperties, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { cloneElement, isValidElement, useId, useRef, useState } from "react";
+import type { AriaAttributes, ButtonHTMLAttributes, CSSProperties, HTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 import { AlertCircle, CheckCircle2, Info, LoaderCircle } from "lucide-react";
 
 type ButtonVariant="primary"|"secondary"|"danger";
@@ -31,7 +31,19 @@ export function Panel({title,description,actions,children,className=""}:{title?:
  return <section className={["vt-card","vt-panel",className].filter(Boolean).join(" ")}>{title&&<header className="vt-card-header"><div><h2>{title}</h2>{description&&<p>{description}</p>}</div>{actions}</header>}{children}</section>;
 }
 export function Field({label,hint,error,children}:{label:string;hint?:string;error?:string;children:ReactNode}){
- return <label className="vt-field">{label}{children}{hint&&<small>{hint}</small>}{error&&<span role="alert">{error}</span>}</label>;
+ const fieldId=useId();
+ const labelId=fieldId+"-label",hintId=fieldId+"-hint",errorId=fieldId+"-error";
+ const child=isValidElement<AriaAttributes&{id?:string}>(children)?children:null;
+ const inputId=child?(child.props.id??fieldId):undefined;
+ const descriptions=[...new Set([...(child?.props["aria-describedby"]??"").split(/\s+/).filter(Boolean),...(hint?[hintId]:[]),...(error?[errorId]:[])])].join(" ");
+ const control=child?cloneElement(child,{
+  key:child.key??"field-control",
+  id:inputId,
+  "aria-labelledby":child.props["aria-labelledby"]??(child.props["aria-label"]?undefined:labelId),
+  "aria-describedby":descriptions||undefined,
+  "aria-invalid":error?true:child.props["aria-invalid"],
+ }):children;
+ return <label className="vt-field" htmlFor={inputId}><span id={labelId}>{label}</span>{control}{hint&&<small id={hintId}>{hint}</small>}{error&&<span id={errorId} role="alert">{error}</span>}</label>;
 }
 export function TextInput(props:InputHTMLAttributes<HTMLInputElement>){return <input {...props} />}
 export function TextArea(props:TextareaHTMLAttributes<HTMLTextAreaElement>){return <textarea {...props} />}

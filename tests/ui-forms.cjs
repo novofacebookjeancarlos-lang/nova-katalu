@@ -34,6 +34,9 @@ async function auditOnboarding(page,width,stage){
  const violations=await page.evaluate(async()=> (await axe.run()).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))})));
  recordViolations(width,stage,violations);
 }
+
+const { verifyFieldAccessibility } = require("./field-accessibility-fixture.cjs");
+
 async function ready() {
   for (let attempt = 0; attempt < 50; attempt++) {
     if (server.exitCode !== null) break;
@@ -782,6 +785,14 @@ async function ready() {
        if(expandedAccessibility)await auditOnboarding(page,width,"cupons");
       await page.getByRole("button",{name:"Novo cupom",exact:true}).click();
       await page.getByLabel("Código",{exact:true}).waitFor();
+      const couponCode=page.getByLabel("Código",{exact:true});
+      assert.match(await couponCode.ariaSnapshot(),/textbox "Código"/);
+      assert.equal(await couponCode.evaluate(el=>el.getAttribute("aria-describedby").split(/\s+/).map(id=>document.getElementById(id)?.textContent).join(" ")),"De 3 a 32 caracteres: letras, números, hífen ou sublinhado.");
+      await couponCode.fill("TESTE");
+      assert.equal(await couponCode.inputValue(),"TESTE");
+      await couponCode.fill("");
+      assert.equal(await couponCode.inputValue(),"");
+      await verifyFieldAccessibility(browser,width,base,process.env.UI_SCREENSHOTS);
        if(expandedAccessibility)await auditOnboarding(page,width,"cupom-formulario");
       await page.goto(base+"/painel?secao=compras");
       await page.getByRole("heading",{name:"Compras e fornecedores",exact:true}).last().waitFor();
