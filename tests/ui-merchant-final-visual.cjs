@@ -100,6 +100,18 @@ async function assertScreenshot(page,section,mode,width){
   await page.locator(".vt-categories .product-thumbnail img").nth(1).waitFor();
   assert.equal(await page.locator(".vt-categories .product-thumbnail img").count(),2,"foto de produto da categoria para cada categoria com produto");
   assert.equal(await page.getByRole("button",{name:"Gerenciar Camisas"}).count(),1);
+  const actions=page.locator(".vt-categories").getByRole("button",{name:/^Gerenciar /});
+  assert.equal(await actions.count(),3,"uma ação de gerenciamento por categoria");
+  const actionGeometry=await actions.evaluateAll(buttons=>buttons.map(button=>{
+   const label=button.querySelector("span"),range=document.createRange();
+   if(!label)throw Error("Gerenciar label missing");
+   range.selectNodeContents(label);
+   const rects=[...range.getClientRects()].filter(r=>r.width>0&&r.height>0);
+   const box=button.getBoundingClientRect();
+   return {text:label.textContent,lines:rects.length,fits:rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1),width:box.width,height:box.height};
+  }));
+  assert.ok(actionGeometry.every(x=>x.text==="Gerenciar"&&x.lines===1&&x.fits&&x.width>=44&&x.height>=40), "Gerenciar deve caber em uma linha: "+JSON.stringify(actionGeometry));
+  console.log("CATEGORY_ACTION_GEOMETRY",width,mode,JSON.stringify(actionGeometry));
   assert.equal(await page.locator('.vt-categories .product-thumbnail svg').count(),1,"categoria sem foto tem ícone fallback");
  }
  if(section==="estoque"){
@@ -226,6 +238,14 @@ async function assertScreenshot(page,section,mode,width){
       if(section==="configuracao")await page.getByText("Par de fontes",{exact:true}).waitFor();
       if(!baseline)await assertScreenshot(page,section,mode,width);
       await screenshot(page,mode+"-"+section+"-"+width);
+      if(!baseline&&section==="categorias"){
+       const manage=page.getByRole("button",{name:"Gerenciar Camisas",exact:true});
+       await manage.click();
+       await page.getByRole("menuitem",{name:"Editar",exact:true}).waitFor();
+       await page.getByRole("menuitem",{name:"Excluir",exact:true}).waitFor();
+       await page.keyboard.press("Escape");
+       await page.getByRole("menu").waitFor({state:"hidden"});
+      }
       if(section==="pedidos"){
        await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).click();
        await page.locator(".order-line-items").waitFor();
