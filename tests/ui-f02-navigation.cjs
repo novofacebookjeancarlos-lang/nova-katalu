@@ -59,8 +59,8 @@ async function fingerprint(page,id){
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"PDP overflow "+id+" "+width);
      if(id==="vitrine2"){
       assert.equal(await page.locator('[data-layout-boundary="vitrine2"] [data-vitrine2-product]').count(),1);
-      const bars=await page.locator(".v2-topbars,.v2-top-bars").count();
-      if(bars)assert.ok(await page.locator('[data-layout-boundary="vitrine2"] :is(.v2-topbars,.v2-top-bars)').count()===bars,"Top bars outside boundary");
+      assert.equal(await page.locator(".v2-top-bars").count(),1,"V2 product announcement must exist");
+      assert.equal(await page.locator('[data-layout-boundary="vitrine2"] .v2-top-bars').count(),1,"Top bars outside boundary");
      }
      await page.screenshot({path:path.join(output,"pdp-"+id+"-"+width+".png"),animations:"disabled"});
      await page.getByRole("button",{name:/Adicionar ao carrinho|Adicionar à sacola|Comprar|Adicionar/}).first().click();

@@ -98,7 +98,10 @@ function inspectModule(file){
     assert.ok(node.arguments.length===1&&ts.isStringLiteral(node.arguments[0]),"Non-auditable import: "+relative(sourceRoot,file));
     imports.push(node.arguments[0].text);
    }
-   if(/(?:^|\.)(?:createElement|jsx|jsxs)$/.test(node.expression.getText(parsed)))visual=true;
+   if(/(?:^|\.)(?:createElement|jsx|jsxs)$/.test(node.expression.getText(parsed))){
+    const isSdkScript=node.expression.getText(parsed)==="document.createElement"&&node.arguments.length===1&&ts.isStringLiteral(node.arguments[0])&&node.arguments[0].text==="script";
+    if(!isSdkScript)visual=true;
+   }
   }
   ts.forEachChild(node,visit);
  };

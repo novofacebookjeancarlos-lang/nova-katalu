@@ -1,3 +1,4 @@
+@scope (body) to ([data-layout-boundary], [data-layout-bag], [data-zoom-owner]) {
 /* Revenda: única apresentação para os controles de licença; usa o design system Vitrina.
    A seleção não reutiliza os cards antigos do onboarding, evitando cascata conflitante. */
 .ka-auth .resale-payment { gap:var(--vt-space-5); }
@@ -124,4 +125,6 @@
 }
 @media(prefers-reduced-motion:reduce) {
   .ka-auth .access-fields .resale-license-option {transition:none;}
+}
+
 }

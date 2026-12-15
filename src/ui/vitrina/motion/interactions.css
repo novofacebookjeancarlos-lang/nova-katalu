@@ -1,3 +1,4 @@
+@scope (body) to ([data-layout-boundary], [data-layout-bag], [data-zoom-owner]) {
 /* Magic UI ripple + drk/motion switch (MIT); scoped to explicitly migrated components. */
 .km-ripple-button{position:relative;overflow:hidden;isolation:isolate;cursor:pointer;transition:scale 160ms cubic-bezier(.23,1,.32,1),box-shadow 180ms ease}.km-ripple-button:not(:disabled):active{scale:.97}.km-ripple-button:disabled{cursor:not-allowed}.km-button-content{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2)}.km-ripple-layer{pointer-events:none;position:absolute;inset:0;overflow:hidden;border-radius:inherit}.km-ripple{position:absolute;border-radius:50%;opacity:.3;animation:km-rippling var(--duration,600ms) ease-out forwards}@keyframes km-rippling{to{transform:scale(1);opacity:0}}
 .km-switch-row{--motion-ink:var(--vt-ink);--motion-success:var(--vt-blue);--motion-focus:var(--vt-focus);--motion-ease-out:cubic-bezier(.23,1,.32,1)}
@@ -45,3 +46,5 @@
 @media(prefers-reduced-motion:reduce){.km-ripple{animation:none;display:none}.km-ripple-button,.km-switch-row .m-switch-thumb,.km-tab-indicator{transition:none}.km-ripple-button:not(:disabled):active{scale:1}.km-navigation-progress span{animation:none;width:100%}}
 
 .km-loading-ring{display:inline-block;width:16px;height:16px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:km-ring .65s linear infinite;flex:none}@keyframes km-ring{to{transform:rotate(360deg)}}
+
+}
