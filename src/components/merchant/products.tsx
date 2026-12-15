@@ -130,7 +130,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
         {full&&<p role="status">Limite de produtos atingido. Fale com o parceiro responsável.</p>}
       </div>
     </header>
-    <div className="vt-surface">
+    <div className="vt-surface" data-admin-list-card>
     <div className="products-status vitrina-segments" role="group" aria-label="Visibilidade dos produtos">
       <AnimatedBackground activeId={visibility}>{[["", "Todos"], ["visible", "Ativos"], ["hidden", "Ocultos"], ["archived","Arquivados"]].map(([id, label]) =>
         <button type="button" key={id} data-id={id} aria-pressed={visibility === id}
