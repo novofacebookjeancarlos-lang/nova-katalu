@@ -749,13 +749,9 @@ async function ready() {
       await page.getByRole("heading",{name:v2Name,exact:true}).waitFor();
       const v2Photo=page.locator("[data-vitrine2-product] .v2-product-photo img").first();
       assert.ok(await v2Photo.evaluate(async img=>{await img.decode();return img.naturalWidth>0;}));
-      const v2Width=await page.evaluate(()=>document.documentElement.scrollWidth);
-      if(v2Width!==width){
-        // Preserve the original sample. Diagnostic collection cannot turn a failing sample green.
-        try {console.error("F02_ORIGINAL_OVERFLOW",JSON.stringify(await require("./f02-v2-overflow-probe.cjs").originalMeasurement(page)));}
-        catch(error){console.error("F02_OVERFLOW_DIAGNOSTIC_ERROR",String(error));}
-      }
-      assert.equal(v2Width,width);
+      const v2Geometry=await require("./f02-v2-overflow-probe.cjs").originalMeasurement(page,width);
+      if(v2Geometry.scrollWidth!==width)console.error("F02_ORIGINAL_OVERFLOW",JSON.stringify(v2Geometry));
+      assert.equal(v2Geometry.scrollWidth,width);
       await page.addScriptTag({content:axe.source});
       assert.deepEqual(await page.evaluate(async () => (await axe.run()).violations.map(item => ({
         id: item.id, nodes: item.nodes.map(node => ({ target: node.target, summary: node.failureSummary }))

@@ -12,8 +12,9 @@ function save(){fs.writeFileSync(path.join(output,"repetitions.json"),JSON.strin
 
 // Called in the same evaluation as the strict original width measurement.
 // Capture before any screenshot, wait, font readiness or scroll correction.
-function geometry(){
+function geometry(expected){
  const root=document.documentElement, measured=root.scrollWidth;
+ if(expected!==undefined&&measured===expected)return {scrollWidth:measured};
  const info=e=>{
   const r=e.getBoundingClientRect(),c=getComputedStyle(e);
   return {tag:e.tagName,cls:e.getAttribute("class"),id:e.id,
@@ -37,8 +38,8 @@ function geometry(){
   images:[...document.images].filter(e=>e.closest("[data-vitrine2-product]")).map(info),
   offenders};
 }
-async function originalMeasurement(page){
- return page.evaluate(geometry);
+async function originalMeasurement(page,expected){
+ return page.evaluate(geometry,expected);
 }
 module.exports={originalMeasurement};
 
@@ -103,7 +104,7 @@ if(require.main===module){
   // Fresh context per pair; warm leg reuses the same document and already
   // loaded CSS/modules/assets. Chromium HTTP cache stays enabled: no Playwright routing.
   // External names cannot resolve; localhost/IP remains available.
-  const browser=await chromium.launch({args:["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"]});
+  const browser=await chromium.launch({args:["--no-proxy-server","--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"]});
   try{
    for(let pair=1;pair<=12;pair++){
     const context=await browser.newContext({viewport:{width,height:900}});
