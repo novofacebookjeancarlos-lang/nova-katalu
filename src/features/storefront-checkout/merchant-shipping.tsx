@@ -1,4 +1,4 @@
-import { BulkProductEditor } from "../../components/merchant/bulk-product-editor";
+import { BulkShippingEditor } from "./bulk-shipping-editor";
 import { readBulkProductCandidates, type BulkProductCandidate } from "../../components/merchant/product-list-read";
 import { MerchantDeliveryMode } from "./merchant-delivery-mode";
 import type { DeliveryMode } from "./delivery-mode-client";
@@ -218,6 +218,6 @@ export function MerchantShipping({db,catalog,update}:{
       <div className="form-grid">{([["width_cm","Largura (cm)"],["height_cm","Altura (cm)"],["length_cm","Comprimento (cm)"],["weight_kg","Peso (kg)"]] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={key==="weight_kg"?"0.001":"1"} max="1000" step={key==="weight_kg"?"0.001":"0.01"} required value={spec?.[key]??""} aria-invalid={Boolean(dimensionErrors[key])} aria-describedby={dimensionErrors[key]?"shipping-dimension-"+key:undefined} onChange={e=>{updateDimension(product.id,key,e.target.value);setDimensionErrors(previous=>({...previous,[key]:undefined}));}} disabled={busy}/>{dimensionErrors[key]&&<small id={"shipping-dimension-"+key} className="kt-field-error">{dimensionErrors[key]}</small>}</label>)}</div>
       {message&&<p role={failed?"alert":"status"}>{message}</p>}
       <footer><button className="vt-secondary" type="button" disabled={busy} onClick={()=>setSelected(undefined)}>Voltar</button><RippleButton type="submit" disabled={busy}>{busy?"Salvando…":"Salvar medidas"}</RippleButton></footer></form></WorkspaceDrawer>}
-    {bulkOpen&&<BulkProductEditor db={db} shop={catalog.id} products={[]} shippingOnly close={()=>setBulkOpen(false)} onSaved={async message=>{setBulkOpen(false);setRevision(r=>r+1);notify("success",message);}}/>}
+    {bulkOpen&&<BulkShippingEditor db={db} shop={catalog.id} close={()=>setBulkOpen(false)} onSaved={(ids,values)=>{setDimensions(current=>({...current,...Object.fromEntries(ids.map(id=>[id,{product_id:id,width_cm:String(values.width_cm),height_cm:String(values.height_cm),length_cm:String(values.length_cm),weight_kg:String(values.weight_kg)}]))}));setBulkOpen(false);setRevision(r=>r+1);notify("success",ids.length+" produto(s) com peso e dimensões atualizados.");}}/>}
   </div>;
 }

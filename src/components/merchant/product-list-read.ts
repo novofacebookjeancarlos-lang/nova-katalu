@@ -75,7 +75,8 @@ export async function readBulkProductCandidates(db:SupabaseClient,shop:string,ca
   const size=250;
   for(let offset=0;;offset+=size){
     let request=db.from("products").select("id,name,price_cents,category_id,photos,visible").eq("store_id",shop).is("archived_at",null);
-    if(category)request=request.eq("category_id",category);
+    if(category==="uncategorized")request=request.is("category_id",null);
+    else if(category)request=request.eq("category_id",category);
     const query=request.order("name").order("id").range(offset,offset+size-1);
     const {data,error}=await (signal?query.abortSignal(signal):query);
     if(error)throw error;
