@@ -28,7 +28,7 @@
     --ui-color-focus: #6441db;
     --ui-color-selection: #dbe8ff;
     --ui-color-overlay: rgb(24 38 59 / 0.54);
-    --ui-font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    --ui-font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     --ui-font-size-xs: 12px;
     --ui-font-size-sm: 14px;
     --ui-font-size-base: 16px;
@@ -36,7 +36,7 @@
     --ui-font-size-xl: 24px;
     --ui-font-size-title: 28px;
     --ui-font-weight-normal: 400;
-    --ui-font-weight-medium: 550;
+    --ui-font-weight-medium: 500;
     --ui-font-weight-semibold: 600;
     --ui-font-weight-bold: 700;
     --ui-leading: 1.5;
@@ -103,6 +103,7 @@
     --ui-dashboard-card-pad: 20px;
     --ui-dashboard-radius: 20px;
     --ui-dashboard-chart-height: 280px;
+    --ui-dashboard-desktop-control: 36px;
     --ui-dashboard-metric-size: 24px;
     --ui-dashboard-metric-mobile-size: 18px;
     --ui-dashboard-metric-currency-mobile-size: 16px;

@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,useId,type ReactNode} from "react";
+import {useEffect,useRef,useState,useId,type ReactNode,type PointerEvent as ReactPointerEvent} from "react";
 import {Button} from "../primitives/button";
 import {ArrowUpRight} from "lucide-react";
 export function CountValue({value,format}:{value:number;format:(n:number)=>string}){
@@ -33,8 +33,15 @@ export function RevenueChart({points,format,selected,onSelect}:{points:readonly 
  const line=points.map((p,i)=>[x(i),y(p.value)].join(",")).join(" ");
  const area=points.length?left+","+base+" "+line+" "+x(points.length-1)+","+base:"";
  const active=points[selected];
+ function selectAtPointer(event:ReactPointerEvent<SVGSVGElement>){
+  if(!points.length)return;
+  const matrix=event.currentTarget.getScreenCTM();if(!matrix)return;
+  const point=new DOMPoint(event.clientX,event.clientY).matrixTransform(matrix.inverse());
+  const index=Math.max(0,Math.min(points.length-1,Math.round((point.x-left)/(width-left-right)*(points.length-1))));
+  if(index!==selected)onSelect(index);
+ }
  return <div className="pt-revenue-chart"><div className="pt-chart-current" aria-live="polite">{active?active.label+" · "+format(active.value):"Selecione um dia"}</div>
- <svg className="pt-chart-svg" viewBox={"0 0 "+width+" "+height} role="img" aria-label="Receita diária de vendas confirmadas"><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="pt-chart-fill"/><stop offset="1" className="pt-chart-fade"/></linearGradient></defs>
+ <svg className="pt-chart-svg" viewBox={"0 0 "+width+" "+height} role="img" aria-label="Receita diária de vendas confirmadas" onPointerDown={selectAtPointer} onPointerMove={event=>{if(event.pointerType==="mouse")selectAtPointer(event);}}><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="pt-chart-fill"/><stop offset="1" className="pt-chart-fade"/></linearGradient></defs>
  {[0,1,2,3,4].map(i=>{const val=max*i/4;return <g key={i}><line className="pt-chart-grid" x1={left} x2={width-right} y1={y(val)} y2={y(val)}/><text className="pt-chart-axis" x={left-6} y={y(val)+4} textAnchor="end">{format(Math.round(val))}</text></g>})}
  {points.length>0&&<><polygon fill={"url(#"+id+")"} points={area}/><polyline className="pt-chart-line" points={line}/>{active&&<circle className="pt-chart-point" cx={x(selected)} cy={y(active.value)} r={4}/>}</>}
  {points.map((p,i)=>(i===0||i===points.length-1||i%Math.max(1,Math.ceil(points.length/5))===0)&&<text key={i} className="pt-chart-axis" x={x(i)} y={height-4} textAnchor="middle">{p.label}</text>)}

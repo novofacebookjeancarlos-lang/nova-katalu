@@ -105,15 +105,15 @@ async function routePage(page,fixture){
 }
 async function capture(page,width,screen,mode){
  await page.evaluate(()=>document.fonts.ready);
- await page.waitForFunction(()=>document.fonts.check('500 14px Outfit'));
+ await page.waitForFunction(()=>Array.from(document.fonts).some(face=>face.family==='Inter'&&face.status==='loaded')&&document.fonts.check('500 14px Inter'));
  const measure=await page.evaluate(()=>{
   const shell=document.querySelector('[data-admin-appearance="tailadmin"]'),header=document.querySelector('[data-shell-header="merchant"]'),rail=document.querySelector('[data-shell-rail="merchant"]');
   if(!shell||!header||!rail)throw Error("AdminShell missing");
   const c=getComputedStyle(shell),h=header.getBoundingClientRect(),r=rail.getBoundingClientRect();
-  return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,font:c.fontFamily,loaded:document.fonts.check("500 14px system-ui"),canvas:c.backgroundColor,primary:c.getPropertyValue("--vt-blue").trim(),brand:c.getPropertyValue("--ui-color-brand").trim(),headerWidth:h.width,headerHeight:h.height,railWidth:r.width,railVisible:getComputedStyle(rail).display!=="none",headers:document.querySelectorAll('[data-shell-header="merchant"]').length,legacyHeader:document.querySelectorAll(".merchant-topbar").length};
+  return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,font:c.fontFamily,loaded:Array.from(document.fonts).some(face=>face.family==="Inter"&&face.status==="loaded")&&document.fonts.check("500 14px Inter"),canvas:c.backgroundColor,primary:c.getPropertyValue("--vt-blue").trim(),brand:c.getPropertyValue("--ui-color-brand").trim(),headerWidth:h.width,headerHeight:h.height,railWidth:r.width,railVisible:getComputedStyle(rail).display!=="none",headers:document.querySelectorAll('[data-shell-header="merchant"]').length,legacyHeader:document.querySelectorAll(".merchant-topbar").length};
  });
  assert.equal(measure.scrollWidth,width,screen+" document overflow");
- assert.match(measure.font,/system-ui/);assert.equal(measure.loaded,true);assert.equal(measure.primary,"#465fff","legacy screen palette preserved");assert.equal(measure.brand,"#6441db","shared Flux brand token");assert.equal(measure.headers,1);assert.equal(measure.legacyHeader,0);
+ assert.match(measure.font,/^"?Inter"?[, ]/);assert.equal(measure.loaded,true);assert.equal(measure.primary,"#465fff","legacy screen palette preserved");assert.equal(measure.brand,"#6441db","shared Flux brand token");assert.equal(measure.headers,1);assert.equal(measure.legacyHeader,0);
  if(width>=1024){assert.equal(measure.railVisible,true);assert(Math.abs(measure.railWidth-260)<1,"Flux rail geometry");assert.equal(measure.headerHeight,64,"Flux header geometry")}else {assert.equal(measure.railVisible,false);assert.equal(measure.headerHeight,64,"compact mobile header geometry");}
  await page.screenshot({path:path.join(output,mode+"-"+screen+"-"+width+".png"),fullPage:true,animations:"disabled"});
  evidence.push({screen,mode,...measure});write();

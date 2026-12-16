@@ -7,6 +7,17 @@ import {sections,visibleGroups,primaryNavigationSection,groupFor,sectionLabel,ty
 import "../../ui";
 export {sections,type Section} from "./navigation-model";
 
+// Inter is self-hosted (SIL OFL); the global token remains the visual authority.
+// Register once per document, without blocking rendering or fetching third-party assets.
+let interReady:Promise<FontFace>|undefined;
+function prepareMerchantTypography(){
+ if(typeof document==="undefined"||typeof FontFace==="undefined"||interReady)return;
+ const face=new FontFace("Inter",'url("/fonts/inter-variable.woff2") format("woff2")',{weight:"100 900",style:"normal",display:"swap"});
+ document.fonts.add(face);
+ interReady=face.load();
+ void interReady.catch(()=>{document.fonts.delete(face);interReady=undefined;});
+}
+
 function SectionLink({id,section,previewHref,onClick,label}:{id:Section;section:Section;previewHref:string;onClick?:()=>void;label?:string}){
  const item=sections.find(s=>s.id===id)!;const Icon=item.icon;const caption=label??item.label;
  if(id==="previa")return <a className="pt-shell-link" href={previewHref} target="_blank" rel="noopener noreferrer" title={caption} aria-label={caption} onClick={onClick}><Icon className="pt-shell-icon" aria-hidden="true"/><span className="ka-text pt-shell-text">{caption}</span></a>;
@@ -49,6 +60,7 @@ function MerchantQuickSearch({mode,ready}:{mode:SalesMode;ready?:boolean}){
 export function Workspace({section,ready,storefrontHref,signOut,children,mode="catalog",headerContent,accountIdentity}:{
  section:Section;ready?:boolean;storefrontHref?:string;signOut?:()=>void;children:ReactNode;mode?:SalesMode;headerContent?:ReactNode;accountIdentity?:ReactNode;
 }){
+ useEffect(()=>{prepareMerchantTypography();},[]);
  const previewHref=storefrontHref??"/painel?secao=previa";
  const allowed=new Set<Section>(ready?["visao-geral",...visibleGroups(mode).flatMap(group=>group.items)]:["visao-geral"]);
  const tabs=(["visao-geral","produtos","pedidos","faturamento"] as const).filter(id=>allowed.has(id));
