@@ -574,12 +574,15 @@ async function ready() {
       await setup.getByRole("button",{name:"Salvar e continuar"}).click();
       await setup.getByRole("heading",{name:"Pagamento",exact:true}).waitFor();
       await setup.getByText(/Conecte sua conta Mercado Pago/).waitFor();
+      await setup.getByRole("heading",{name:"Mercado Pago",exact:true}).waitFor();
        if(expandedAccessibility)await auditOnboarding(page,width,"configurar-loja-pagamento");
       assert.equal(await setup.getByText(/Conecte o Melhor Envio|Configure o CEP de origem/).count(),0);
+      assert.equal(await setup.getByRole("heading",{name:"Melhor Envio",exact:true}).count(),0);
       await setup.getByRole("button",{name:"Salvar e continuar"}).click();
       await setup.getByRole("heading",{name:"Entrega e retirada",exact:true}).waitFor();
       await setup.getByLabel("CEP de origem",{exact:true}).waitFor();
       await setup.getByText(/Configure o CEP de origem/).waitFor();
+      await setup.getByRole("heading",{name:"Melhor Envio",exact:true}).waitFor();
        if(expandedAccessibility)await auditOnboarding(page,width,"configurar-loja-frete");
       await setup.getByLabel("CEP de origem",{exact:true}).fill("74000000");
       await setup.getByRole("button",{name:"Salvar e continuar"}).click();
@@ -712,7 +715,7 @@ async function ready() {
             await page.getByRole("heading",{name:"Origem dos pedidos",exact:true}).waitFor();
             await page.getByRole("heading",{name:"Peso e dimensões dos produtos",exact:true}).waitFor();
             assert.equal(await page.getByLabel("CEP de onde os pedidos serão enviados").inputValue(),"74000000");
-            await page.getByRole("switch",{name:/Retirada na loja/}).waitFor();
+            await page.getByRole("switch",{name:"Permitir retirada diretamente na loja",exact:true}).waitFor();
             await page.getByRole("searchbox",{name:"Buscar produto",exact:true}).waitFor();
             await paymentOnly.check();
             await auditOnboarding(page,width,"loja-frete-so-pagamento");
