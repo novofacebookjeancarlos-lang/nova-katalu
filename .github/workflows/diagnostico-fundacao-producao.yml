@@ -1,0 +1,30 @@
+name: Diagnóstico somente leitura — produção da fundação
+on:
+  push:
+    branches: [diagnostico/fundacao-smoke-producao]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      EXPECTED_SHA: 22d285d7dd2faaea9961183fe8026fda0cfe3c04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/diagnostico-fundacao-producao.mjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: smoke-producao-${{ github.run_id }}
+          path: artifacts/production-smoke/
+          retention-days: 14
+          if-no-files-found: error
