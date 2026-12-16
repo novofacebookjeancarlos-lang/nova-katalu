@@ -1,4 +1,4 @@
-import { SubcategoryNavigation, categoryTitle } from "../../shared/subcategory-navigation";
+import { SubcategoryNavigation, CategoryMenuArrow, categoryTitle, hasSubcategories, parentCategory } from "../../shared/subcategory-navigation";
 import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
 import { ResilientImage } from "./media";
@@ -44,7 +44,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
     onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+product.name+"."):undefined}
     open={()=>setPreviewProduct(product.id)} favorite={favorites.includes(product.id)} toggleFavorite={()=>toggle(product.id)}/>;
   const logo=<ResilientImage sources={theme.logo?[theme.logo]:[]} alt={theme.name} fallback={<strong>{theme.name}</strong>}/>;
-  const links=<>{model.categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>chooseCategory(name)}>{name}</button>)}</>;
+  const links=<>{model.categories.map(name=>{const active=parentCategory(catalog,category)===name;const button=<button type="button" key={name} aria-pressed={active} onClick={()=>chooseCategory(name)}>{name}</button>;return hasSubcategories(catalog,name)?<div className="shop-category-item" key={name}>{button}<CategoryMenuArrow catalog={catalog} parent={name} category={category} onSelect={chooseCategory}/></div>:button;})}</>;
   const search=settings?.showSearch!==false&&<form className="seg-search" onSubmit={event=>{event.preventDefault();backToListing();}}><Search size={20}/><input type="search" aria-label="Buscar produtos" placeholder={preset.search} value={query} onChange={e=>setQuery(e.target.value)}/></form>;
   const categories=enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&!browsing&&<FashionCollections title={sectionTitle(theme,"categories","Explore as coleções",catalog.sales_mode)} categories={model.categories} products={model.products} covers={catalog.categoryPhotos} onSelect={chooseCategory}/>;
   const deviceBanners=hasLayoutBanners(theme,catalog.sales_mode);
