@@ -47,7 +47,7 @@ async function install(page){
   try{const page=await ctx.newPage();await install(page);const cdp=await ctx.newCDPSession(page);await cdp.send("Network.enable");await cdp.send("Network.setCacheDisabled",{cacheDisabled:true});await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:80,downloadThroughput:1500000,uploadThroughput:750000});
    for(const mode of ["cold-slow","normal-reload","forced-reload"]){
     if(mode==="cold-slow")await page.goto(origin+panel,{waitUntil:"commit"});else if(mode==="normal-reload"){await cdp.send("Network.emulateNetworkConditions",{offline:false,latency:0,downloadThroughput:-1,uploadThroughput:-1});await cdp.send("Network.setCacheDisabled",{cacheDisabled:false});await page.reload({waitUntil:"commit"});}else{await cdp.send("Network.setCacheDisabled",{cacheDisabled:true});await cdp.send("Network.clearBrowserCache");await page.reload({waitUntil:"commit"});}
-    await page.locator(finalSelector).first().waitFor({timeout:90000});await page.evaluate(()=>document.fonts.ready);
+    await page.locator(finalSelector).first().waitFor({timeout:90000});await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(()=>window.__loadingFrames.shell>0);
     const frames=await page.evaluate(()=>window.__loadingFrames);assert.ok(frames.samples>0);assert.deepEqual(frames.raw,[],mode+" "+width);assert.equal(frames.styled,frames.boot);assert.ok(frames.shell>0);await page.screenshot({path:path.join(out,width+"-"+mode+"-ready.png")});rows.push({width,mode,frames});
    }
    if(!process.env.APPEARANCE_LOADING){

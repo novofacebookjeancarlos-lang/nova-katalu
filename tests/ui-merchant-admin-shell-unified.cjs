@@ -63,7 +63,7 @@ async function run(){
       await page.route("**/api/**",route=>route.fulfill({status:503,json:{message:"Backend financeiro não simulado neste teste visual."}}));
       await page.goto(origin+"/painel?secao=visao-geral");
       await page.locator('.katalu-admin[data-kind="merchant"] .ka-main').waitFor();
-      await page.waitForFunction(()=>!document.body.textContent.includes("Carregando lojas"),{timeout:15000});
+      await page.waitForFunction(()=>document.querySelector('[data-workspace-loading="false"]')!==null,{timeout:15000});
       const metrics=await page.evaluate(()=>{
        const shell=document.querySelector('.katalu-admin[data-kind="merchant"]');
        const rail=shell?.querySelector(".ka-rail");
