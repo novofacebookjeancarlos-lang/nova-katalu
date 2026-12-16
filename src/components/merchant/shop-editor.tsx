@@ -35,7 +35,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   db: SupabaseClient; store: Shop; section: Section; newProduct: boolean; subscriptionActive: boolean;
   onSaved: (theme: Theme, step: number) => void;
 }) {
-  const {creatingProduct,navigate,theme,setTheme,editRevision,savingStep,salesMode,step,
+  const {creatingProduct,navigate,theme,setTheme,editRevision,hasUnsavedChanges,savingStep,salesMode,step,
     panelOpen,products,categoryProducts,categories,hasCategoryData,categoryState,productCountsReady,dataReady,limits,loadFailed,status,setStatus,showSuccess,
     removeCategory,updateTheme,catalog,refresh,refreshCategories,saveTheme,publish}=useShopEditorModel({
       db,store,section,newProduct,subscriptionActive,onSaved,
@@ -68,7 +68,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {onOverview && overview.summary && <Overview summary={overview.summary} slug={store.slug} published={step === 7} storeName={store.draft?.name || store.slug} />}
     {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(Math.max(6,step),next))} publish={publish}/>}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog} categories={categories} refresh={refresh}
-      publish={publish} revision={editRevision} saving={savingStep} update={updateTheme}
+      publish={publish} save={()=>saveTheme(Math.max(6,step))} dirty={hasUnsavedChanges} loading={!dataReady&&!loadFailed} loadFailed={loadFailed} revision={editRevision} saving={savingStep} update={updateTheme}
       updateLayout={(layout, patch) => setTheme(current => withLayoutSettingsPatch(current, layout, patch))} />}
     {panelOpen && section === "ia" && <AIWorkspace products={products} db={db} shop={store.id} onApplied={async purpose=>{
         if(purpose==="banner"){

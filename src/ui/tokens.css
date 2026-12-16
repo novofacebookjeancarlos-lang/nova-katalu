@@ -104,6 +104,17 @@
     --ui-dashboard-radius: 20px;
     --ui-dashboard-chart-height: 280px;
     --ui-dashboard-chart-aspect: 5 / 2;
+    --ui-editor-nav-width: 180px;
+    --ui-editor-preview-width: 390px;
+    --ui-editor-preview-height: 68dvh;
+    --ui-editor-card-aspect: 8 / 5;
+    --ui-editor-media-height: 112px;
+    --ui-editor-banner-height: 176px;
+    --ui-editor-category-size: 80px;
+    --ui-editor-color-swatch: 28px;
+    --ui-editor-choice-min: 76px;
+    --ui-editor-progress-height: 8px;
+    --ui-editor-preview-offset: 88px;
     --ui-dashboard-desktop-control: 36px;
     --ui-dashboard-metric-size: 24px;
     --ui-dashboard-metric-mobile-size: 18px;

@@ -24,6 +24,8 @@ export const foundationPaths=Object.freeze([
   "src/ui/patterns/dashboard.css",
   "src/ui/patterns/admin-shell.css",
   "src/ui/screens/dashboard.css",
+  "src/ui/patterns/appearance.css",
+  "src/ui/screens/appearance.css",
   "tests/fixtures/ui-foundation.css",
   "tests/fixtures/ui-foundation.tsx",
   "tests/fixtures/ui-foundation.html"
