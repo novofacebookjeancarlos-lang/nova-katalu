@@ -38,3 +38,15 @@ export function getVitrine2SectionBanners(
   return section==="hero" ? older.slice(0,1)
     : section==="middle" ? older.slice(1,2) : older.slice(2);
 }
+
+/** Per-device catalog banners. Legacy images remain the fallback until edited. */
+export function getLayoutBanners(theme:Theme,device:V2BannerDevice):string[]{
+ const options=theme.settingsByLayout?.[theme.layoutId];
+ const saved=device==="desktop"?options?.desktopBanners:options?.mobileBanners;
+ return saved===undefined?getBanners(theme):getBanners({banners:saved});
+}
+export function hasLayoutBanners(theme:Theme,mode?:string):boolean{
+ if(mode==="storefront")return false;
+ const options=theme.settingsByLayout?.[theme.layoutId];
+ return options?.desktopBanners!==undefined||options?.mobileBanners!==undefined;
+}

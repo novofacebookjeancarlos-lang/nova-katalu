@@ -30,7 +30,24 @@ export const storefrontSettings = z.object({
   installments: z.number().int().min(1).max(24).optional().catch(undefined),
 }).optional().catch(undefined);
 
+const visualProps = z.object({
+  background:z.string().regex(/^#[a-f0-9]{6}$/i).optional().catch(undefined),
+  color:z.string().regex(/^#[a-f0-9]{6}$/i).optional().catch(undefined),
+  padding:z.number().int().min(0).max(80).optional().catch(undefined),
+  radius:z.number().int().min(0).max(40).optional().catch(undefined),
+  gap:z.number().int().min(0).max(48).optional().catch(undefined),
+  fontSize:z.number().int().min(12).max(64).optional().catch(undefined),
+  columns:z.number().int().min(1).max(5).optional().catch(undefined),
+  font:optionalText(40),alignment:z.enum(["left","center","right"]).optional().catch(undefined),hidden:optionalBoolean,
+});
+export const catalogBuilderOptions = z.object({
+  appearance:z.object({font:optionalText(40),radius:z.enum(["sm","md","lg"]).optional().catch(undefined),buttonStyle:z.enum(["solid","outline"]).optional().catch(undefined)}).optional().catch(undefined),
+  home:z.array(z.object({id:z.string().max(64),kind:z.enum(["banner","categories","products","middleBanner","bottomBanner","categoryRows","shipping","faq","text"]),title:optionalText(120),text:optionalText(2000)})).max(24).optional().catch(undefined),
+  styles:z.record(z.string().max(64),z.object({desktop:visualProps.optional().catch(undefined),mobile:visualProps.optional().catch(undefined)})).optional().catch(undefined),
+}).optional().catch(undefined);
+
 export const layoutOptions = z.object({
+  builder:catalogBuilderOptions,
   columns: z.number().int().min(1).max(5).optional().catch(undefined),
   showRelated: optionalBoolean,
   sections: z.array(z.enum(["banner", "categories", "products"])).max(3)

@@ -4,7 +4,7 @@ import type { Product } from "../../../../lib/catalog";
 import { ResilientImage } from "./media";
 import { categoryImageSources } from "../../shared/category-image-sources";
 
-export function FashionCollections({categories,products,covers,onSelect}:{categories:string[];products:Product[];covers?:Record<string,string>;onSelect:(category:string)=>void}){
+export function FashionCollections({categories,products,covers,onSelect,title="Explore as coleções"}:{categories:string[];products:Product[];covers?:Record<string,string>;onSelect:(category:string)=>void;title?:string}){
   const rail=useRef<HTMLDivElement>(null);
   const [edges,setEdges]=useState({left:false,right:false});
   useEffect(()=>{
@@ -22,8 +22,8 @@ export function FashionCollections({categories,products,covers,onSelect}:{catego
     if(!el)return;
     el.scrollBy({left:direction*Math.max(120,el.clientWidth*.72),behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
   }
-  return <section className="seg-categories fashion-collections" aria-label="Explore as coleções">
-    <div className="fashion-collections-heading"><h2>Explore as coleções</h2></div>
+  return <section className="seg-categories fashion-collections" aria-label={title}>
+    <div className="fashion-collections-heading"><h2>{title}</h2></div>
     <div className="fashion-collections-track">
       <div className="fashion-collections-rail" ref={rail}>
         {categories.map(name=>{
