@@ -8,7 +8,7 @@ import {readBlingReturn,type BlingReturn} from "../features/erp-export/bling-ret
 import {isSectionVisible} from "../components/merchant/navigation-model";
 import {isFeatureVisible} from "../lib/product-scope";
 import { useSession } from "../lib/session";
-import { AdminRoutePending } from "../components/admin-loading";
+import { AdminRoutePending } from "../components/merchant/navigation";
 import "../components/merchant/workspace.css";
 
 

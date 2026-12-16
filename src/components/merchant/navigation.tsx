@@ -1,10 +1,11 @@
 import {LogOut,UserRound,ChevronDown,Search,Plus} from "lucide-react";
 import {useEffect,useState,useId,useRef,type ReactNode} from "react";
-import {Link,useNavigate} from "@tanstack/react-router";
+import {Link,useNavigate,useLocation} from "@tanstack/react-router";
 import {AdminShell,MobileTabLabel} from "../../ui/vitrina/admin-shell";
 import type {SalesMode} from "../../lib/catalog";
 import {sections,visibleGroups,primaryNavigationSection,groupFor,sectionLabel,type Section} from "./navigation-model";
 import "../../ui";
+import {AdminLoading} from "../../ui/patterns/layout";
 export {sections,type Section} from "./navigation-model";
 
 function SectionLink({id,section,previewHref,onClick,label}:{id:Section;section:Section;previewHref:string;onClick?:()=>void;label?:string}){
@@ -63,4 +64,13 @@ export function Workspace({section,ready,storefrontHref,signOut,children,mode="c
   account={<nav className="pt-shell-nav-list" aria-label="Conta"><a className="pt-shell-link" href="/conta"><UserRound className="pt-shell-icon" aria-hidden="true"/><span className="ka-text pt-shell-text">Minha conta</span></a>{signOut&&<button className="pt-shell-link" type="button" onClick={signOut}><LogOut className="pt-shell-icon" aria-hidden="true"/><span className="ka-text pt-shell-text">Sair da conta</span></button>}</nav>}>
   <div className="merchant-content" data-dashboard-active={ready&&section==="visao-geral"?true:undefined}>{children}</div>
  </AdminShell>;
+}
+
+const routeNames:Record<string,string>={"/control":"Administração","/conta":"Minha conta","/onboarding":"Configurar sua loja","/acesso":"Acessar conta","/confirmar-email":"Confirmar e-mail","/recuperar-senha":"Recuperar senha","/revenda":"Cadastrar loja","/revenda-entrada":"Abrir painel","/privacidade/solicitacoes":"Solicitações de privacidade"};
+export function isAdminDocument(path:string){return path==="/painel"||Object.hasOwn(routeNames,path);}
+export function AdminRoutePending(){
+ const location=useLocation(),path=location.pathname;
+ const section=new URLSearchParams(location.searchStr).get("secao");
+ const title=path==="/painel"?(section==="configuracao"?"Aparência":sections.find(s=>s.id===section)?.label??"Visão geral"):(routeNames[path]??"Minha conta");
+ return <AdminLoading full rail={path==="/painel"||path==="/control"} title={title} label="Preparando seu acesso"/>;
 }

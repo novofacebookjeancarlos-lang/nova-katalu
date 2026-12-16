@@ -1,4 +1,4 @@
-import { AdminRoutePending } from "../components/admin-loading";
+import { AdminRoutePending } from "../components/merchant/navigation";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { browserDb } from "../lib/supabase";

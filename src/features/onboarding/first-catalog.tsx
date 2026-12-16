@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Navigate } from "@tanstack/react-router";
 import {motion,useReducedMotion} from "motion/react";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
-import { AdminLoading } from "../../components/admin-loading";
+import { AdminLoading } from "../../ui/patterns/layout";
 import { ArrowRight, Store, Globe, CheckCircle2, LoaderCircle } from "lucide-react";
 import { useSession } from "../../lib/session";
 import { normalizeStoreSlug, publicStoreDomain, provisionalStoreSlug, validChosenStoreSlug } from "../../lib/host-routing";

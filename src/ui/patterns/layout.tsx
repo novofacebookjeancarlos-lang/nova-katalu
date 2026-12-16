@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import criticalTokens from "../tokens.css?url";
+import criticalLayout from "./layout.css?url";
 import type { ReactNode, InputHTMLAttributes } from "react";
 import { Button } from "../primitives/button";
 import { Search } from "lucide-react";
@@ -14,4 +17,25 @@ export function Stack({children}:{children:ReactNode}){return <div className="pt
 export type Destination={id:string;label:string;icon:ReactNode};
 export function Navigation({items,active,onChange,label}:{items:readonly Destination[];active:string;onChange:(id:string)=>void;label:string}){
   return <nav className="pt-navigation" aria-label={label}>{items.map(item=><Button key={item.id} aria-current={item.id===active?"page":undefined} className="pt-nav-item" onClick={()=>onChange(item.id)}>{item.icon}<span className="pt-nav-label">{item.label}</span></Button>)}</nav>;
+}
+
+export function AdminLoading({title,label="Carregando informações",full=false,rail=false}:{title:string;label?:string;full?:boolean;rail?:boolean}){
+ const variant=title==="Aparência"?"editor":title==="Visão geral"||title==="Administração"?"dashboard":rail||!full?"list":"form";
+ const content=<><h1 className="pt-boot-title">{title}</h1><p className="pt-boot-status" role="status">{label}…</p><div className="pt-boot-grid" data-variant={variant} aria-hidden="true">{[0,1,2,3].map(i=><div className="pt-boot-card" key={i}><span className="pt-boot-line"/><span className="pt-boot-line" data-short="true"/></div>)}</div><div className="pt-boot-panel" aria-hidden="true">{[0,1,2].map(i=><span className="pt-boot-line" key={i} data-short={i===0}/>)}</div></>;
+ if(!full)return <section className="pt-boot-inner" data-admin-loading aria-busy="true">{content}</section>;
+ return <div className="ui-root pt-boot" data-admin-boot data-rail={rail} aria-busy="true"><header className="pt-boot-head"><img className="pt-boot-logo" src="/brand/katalu-horizontal.webp" width="112" height="32" alt="Katálu"/></header>{rail&&<aside className="pt-boot-rail" aria-hidden="true">{[0,1,2,3,4,5].map(i=><span className="pt-boot-line" key={i}/>)}</aside>}<main className="pt-boot-content">{content}</main></div>;
+}
+
+let interReady:Promise<FontFace>|undefined;
+function prepareInter(){
+ if(typeof document==="undefined"||typeof FontFace==="undefined"||interReady)return;
+ const face=new FontFace("Inter",'url("/fonts/inter-variable.woff2") format("woff2")',{weight:"100 900",style:"normal",display:"swap"});
+ document.fonts.add(face);
+ interReady=face.load();
+ void interReady.catch(()=>{document.fonts.delete(face);interReady=undefined;});
+}
+/** Render-blocking critical styles are present in the server document, not injected after hydration. */
+export function AdminCriticalLinks(){
+ useEffect(()=>{prepareInter();},[]);
+ return <><link data-admin-critical rel="stylesheet" href={criticalTokens}/><link data-admin-critical rel="stylesheet" href={criticalLayout}/><link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></>;
 }
