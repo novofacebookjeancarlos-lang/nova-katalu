@@ -1,7 +1,7 @@
 const assert=require("node:assert/strict");
 const {randomUUID}=require("node:crypto");
 const photo="/store-demos/moda-1-1.webp";
-const copy=x=>structuredClone(x);
+const copy=x=>JSON.parse(JSON.stringify(x)); // JSONB and PostgREST never retain undefined properties.
 function auth(req){assert.equal(req.headers().authorization,"Bearer test-token");}
 function scope(req,shop,actual){auth(req);assert.equal(actual,shop);}
 function state(data){
@@ -52,8 +52,8 @@ async function remainingRequest(route,data,calls,shop,owner){
   if(["POST","PATCH"].includes(method)){const p=write();scope(req,shop,method==="POST"?p.store_id:q.get("store_id")?.slice(3));if(s.failExpense){s.failExpense=false;await json({message:"Fixture: despesa recusada",code:"P0001"},400);return true;}let row;if(method==="POST"){row={...p,id:randomUUID()};data.catalog_expenses.push(row);}else{row=data.catalog_expenses.find(x=>x.id===q.get("id")?.slice(3));assert.ok(row);Object.assign(row,p);}expenseTotals(data);await json({id:row.id});return true;}
  }
  if(key==="save_store_theme_patch"&&method==="POST"){
-  const p=write();scope(req,shop,p.p_store);if(s.failTheme){s.failTheme=false;await json({message:"STORE_CONCURRENT_EDIT",code:"P0001"},400);return true;}
-  assert.deepEqual(p.p_expected,data.store.draft);const patch=p.p_patch;data.store.draft={...data.store.draft,...patch,settings:{...data.store.draft.settings,...patch.settings}};s.revision++;await json({draft:data.store.draft,revision:s.revision});return true;
+  const p=write();scope(req,shop,p.p_store);assert.deepEqual(p.p_expected,copy(data.store.draft),"expected draft must match serialized JSONB");if(s.failTheme){s.failTheme=false;await json({message:"STORE_CONCURRENT_EDIT",code:"P0001"},400);return true;}
+  const patch=p.p_patch;data.store.draft=copy({...data.store.draft,...patch,settings:{...data.store.draft.settings,...patch.settings}});s.revision++;await json({draft:data.store.draft,revision:s.revision});return true;
  }
  if(key==="publish_store_if_revision"&&method==="POST"){const p=write();scope(req,shop,p.p_store);assert.equal(p.p_expected_revision,s.revision);data.store.published=copy(data.store.draft);await json(true);return true;}
  if(key==="stores"&&method==="GET"&&q.get("select")==="published"){scope(req,shop,q.get("id")?.slice(3));await json({published:data.store.published});return true;}

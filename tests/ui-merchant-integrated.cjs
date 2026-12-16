@@ -32,7 +32,7 @@ const validId="00000000-0000-4000-8000-000000000045";
 
 function makeFixtures(mode){
  const store={checkout_delivery_mode:"integrated",id:storeId,slug:"loja-fixture",owner_id:owner.id,onboarding_step:7,
-  sales_mode:mode,suspended_at:null,draft:{name:"Vitrine de Teste",segment:"Moda",font:"moderno",layoutId:"classico",palette:undefined}};
+  sales_mode:mode,suspended_at:null,draft:{name:"Vitrine de Teste",segment:"Moda",font:"moderno",layoutId:"classico"}};
  const products=[
   {id:"product-1",store_id:storeId,category_id:"category-1",name:"Camisa Linho Areia",
    description:"Produto de teste",price_cents:12990,sale_price_cents:null,cost_cents:3000,sku:"LINHO-P",barcode:null,
@@ -84,10 +84,11 @@ function makeFixtures(mode){
 
 const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port",String(port),"--strictPort"],{env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"inherit"});
 let browser;const report=[];
-async function fixtures(page,data,calls){
+async function fixtures(page,data,calls,errors){
+ const guard=handler=>async route=>{try{await handler(route);}catch(error){const detail=`Fixture ${route.request().method()} ${new URL(route.request().url()).pathname}: ${error.stack||error}`;errors.push(detail);console.error(detail);await route.fulfill({status:500,json:{message:"Fixture contract violation"}}).catch(()=>{});}};
  await page.addInitScript(user=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({access_token:"test-token",token_type:"bearer",refresh_token:"test",expires_at:Math.floor(Date.now()/1000)+3600,user})),owner);
  await page.route("**/*",route=>{const url=new URL(route.request().url());return url.origin===origin||url.origin==="https://vitrina-test.supabase.co"?route.fallback():route.abort();});
- await page.route("https://vitrina-test.supabase.co/**",async route=>{
+ await page.route("https://vitrina-test.supabase.co/**",guard(async route=>{
   const request=route.request(),url=new URL(request.url()),key=url.pathname.split("/").at(-1),method=request.method();
   if(await productRequest(route,data,calls,storeId,owner))return;
   if(await operationRequest(route,data,calls,storeId))return;
@@ -105,8 +106,8 @@ async function fixtures(page,data,calls){
   if(key==="stores"&&request.headers()["accept"]?.includes("vnd.pgrst.object"))return route.fulfill({json:data.store});
   if(key==="products"&&url.searchParams.get("id")?.startsWith("eq."))return route.fulfill({json:data.products.find(x=>x.id===url.searchParams.get("id").slice(3))??null});
   return route.fulfill({json:({user:owner,...data})[key]??[]});
- });
- await page.route("**/api/**",async r=>{if(await productDeleteRequest(r,data,calls,storeId,origin))return;if(await remainingApi(r,data,calls,storeId,origin))return;return r.fulfill({status:503,json:{message:"Fixture isolada"}});});
+ }));
+ await page.route("**/api/**",guard(async r=>{if(await productDeleteRequest(r,data,calls,storeId,origin))return;if(await remainingApi(r,data,calls,storeId,origin))return;return r.fulfill({status:503,json:{message:"Fixture isolada"}});}));
 }
 async function ready(page,section){
  await page.goto(origin+"/painel?secao="+section);await page.locator('[data-workspace-loading="false"]').waitFor({timeout:30000});
@@ -121,7 +122,7 @@ async function capture(page,width,section,stage){
  browser=await chromium.launch({headless:true});
  for(const width of widths){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",...(width===390?{recordVideo:{dir:path.join(output,"video"),size:{width,height:900}}}:{})});
-  const page=await context.newPage(),data=makeFixtures("storefront"),calls=[],errors=[];page.on("pageerror",e=>errors.push(e.message));await fixtures(page,data,calls);
+  const page=await context.newPage(),data=makeFixtures("storefront"),calls=[],errors=[];page.on("pageerror",e=>errors.push(e.message));await fixtures(page,data,calls,errors);
   for(const section of ["produtos","categorias","clientes"]){
    const row={width,section,ok:false,errors:[]};try{
     await ready(page,section);const title=section==="produtos"?"Produtos":section==="categorias"?"Categorias":"Clientes";await page.getByRole("heading",{name:title,exact:true}).waitFor();
@@ -163,7 +164,7 @@ async function capture(page,width,section,stage){
  };
  for(const mode of ["catalog","storefront"])for(const width of widths){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",...(width===390?{recordVideo:{dir:path.join(output,"video",mode),size:{width,height:900}}}:{})});
-  const page=await context.newPage(),errors=[],data=makeFixtures(mode),calls=[];page.on("pageerror",e=>errors.push(e.message));await fixtures(page,data,calls);
+  const page=await context.newPage(),errors=[],data=makeFixtures(mode),calls=[];page.on("pageerror",e=>errors.push(e.message));await fixtures(page,data,calls,errors);
   for(const [section,title] of [...destinations.common,...destinations[mode],["conta","Minha conta"]]){
    const row={width,mode,section,kind:"destino",ok:false,errors:[]};
    try{

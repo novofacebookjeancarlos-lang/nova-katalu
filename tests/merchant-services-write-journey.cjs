@@ -5,14 +5,14 @@ const count=(calls,key)=>calls.filter(c=>c.key===key).length;
 async function settings(page,data,calls,ready,capture){
  const s=state(data);await page.getByRole("tab",{name:"Dados e contatos"}).click();const panel=page.getByRole("tabpanel",{name:"Dados e contatos"});await panel.getByLabel("Endereço comercial",{exact:true}).fill("Rua QA, 10");await panel.getByLabel("Política de privacidade",{exact:true}).fill("Política fictícia de teste.");
  s.failTheme=true;const before=count(calls,"publish_store_if_revision");await button(panel,"Salvar configurações").click();await button(panel,"Tentar novamente").waitFor();assert.equal(count(calls,"publish_store_if_revision"),before);assert.equal(await panel.getByLabel("Endereço comercial",{exact:true}).inputValue(),"Rua QA, 10");
- await button(panel,"Tentar novamente").click();await page.getByText("Vitrine publicada e confirmada.",{exact:true}).waitFor();assert.equal(data.store.published.settings.footer.address,"Rua QA, 10");assert.equal(data.store.published.settings.footer.privacy,"Política fictícia de teste.");
+ await button(panel,"Tentar novamente").click();await page.locator(".merchant-feedback").filter({hasText:"Vitrine publicada e confirmada."}).waitFor();assert.equal(data.store.published.settings.footer.address,"Rua QA, 10");assert.equal(data.store.published.settings.footer.privacy,"Política fictícia de teste.");
  await ready(page,"configuracao");await page.getByRole("tab",{name:"Dados e contatos"}).click();assert.equal(await panel.getByLabel("Endereço comercial",{exact:true}).inputValue(),"Rua QA, 10");await capture("dados-persistidos");
  return {conflict:true,noPublishOnFailure:true,confirmedPublish:true,reload:true};
 }
 async function sales(page,data,calls,ready,capture,section){
  const mode=section==="catalogo-config";const toggle=page.getByRole("switch",{name:/^Pix/});const checked=await toggle.isChecked();await toggle.setChecked(!checked);
  if(mode){const fee=page.getByRole("switch",{name:/Cobrar taxa de entrega/});await fee.check();await page.getByLabel("Valor da taxa (R$)").fill("12.50");}
- await button(page,"Salvar configurações").click();await page.getByText("Vitrine publicada e confirmada.",{exact:true}).waitFor();assert.equal(data.store.published.settings.footer.payments.includes("pix"),!checked);if(mode)assert.equal(data.store.published.settings.footer.deliveryFeeCents,1250);
+ await button(page,"Salvar configurações").click();await page.locator(".merchant-feedback").filter({hasText:"Vitrine publicada e confirmada."}).waitFor();assert.equal(data.store.published.settings.footer.payments.includes("pix"),!checked);if(mode)assert.equal(data.store.published.settings.footer.deliveryFeeCents,1250);
  await ready(page,section);assert.equal(await toggle.isChecked(),!checked);if(mode)assert.equal(await page.getByLabel("Valor da taxa (R$)").inputValue(),"12.5");await capture("pagamento-persistido");return {paymentDisplay:true,manualFee:mode,confirmedPublish:true,reload:true};
 }
 async function shipping(page,data,calls,ready,capture){
