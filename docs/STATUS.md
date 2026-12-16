@@ -245,3 +245,8 @@ Node 24, 526 testes, TypeScript e build aprovados. Chromium 1600 e 390, navegaç
 
 ## 12/12/2026 — Release conjunto solicitado pelo proprietário
 Consolidação de #247 e #248. A decisão de 12/12 autoriza a publicação dos dois após validação. Ajustes de foco, sacola, navegação por teclado, espaçamento em celular e FAQ. Inventário unificado de migrações, revisão dos oito limites SQL e escrita do artefato local. Os testes de navegador passam a exigir login e ausência de venda nos caminhos legados. Testes de pedidos dos consumidores preservados. Não converter contratos nem excluir lojas.
+
+
+## Missão corrente — Emenda 12
+
+Branch `reconstrucao-visual/lojista-integral`, fundada em #335 e incluindo #332. Main publicada permanece `9f4a9678ec035ead014461c31081f59a27574c92`. Proprietário autorizou execução integrada e não autorizou merge/deploy. Inventário e continuidade: [Emenda 12](reconstrucao/EMENDA-12-LOJISTA-INTEGRAL.md). Validação parcial 99/99 em `e6c70be`, run 49707594644. Candidato posterior remove 12 CSS sem consumidores; matriz final e homologação integral ainda obrigatórias. Não declarar conclusão com pendências.

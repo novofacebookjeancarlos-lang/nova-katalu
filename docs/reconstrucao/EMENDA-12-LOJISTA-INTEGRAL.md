@@ -51,3 +51,5 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 - Inventário de consumidores CSS: job lê referências com git grep em src/tests/scripts/workflows antes de qualquer remoção física; manter consumidores externos.
 
 - Auditoria de consumidores (run 49708228385, job 153122190401) encontrou zero referências em src aos 12 CSS substituídos. Remoção física de 12 arquivos (64.950 bytes originais); testes de autoridade/contraste atualizados para verificar componentes efetivamente renderizados e preservação dos proprietários de CSS compartilhados. A matriz divide as sete larguras em jobs independentes, sem fail-fast, sem remover casos.
+
+- Catraca CSS: run 49708470837 confirmou 93 offscale, 19 important, 37 classes duplicadas e 73 arquivos. Atualizada a referência exata de 97/19/49/85 para refletir exclusivamente reduções medidas, sem alterar motor ou limites.
