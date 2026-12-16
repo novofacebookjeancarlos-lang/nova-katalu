@@ -1,0 +1,49 @@
+name: Appearance Flux - desenvolvimento
+on:
+  push:
+    branches: [reconstrucao-visual/appearance-flux]
+permissions:
+  contents: read
+concurrency:
+  group: appearance-flux-development
+  cancel-in-progress: true
+jobs:
+  appearance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Foundation policy
+        if: ${{ !cancelled() }}
+        run: node scripts/check-ui-foundation.mjs
+      - name: Legacy CSS inventory
+        if: ${{ !cancelled() }}
+        run: node scripts/check-css-ratchet.mjs --print-budget
+      - name: CSS gate
+        if: ${{ !cancelled() }}
+        run: node scripts/check-css-ratchet.mjs
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Chromium
+        if: ${{ !cancelled() }}
+        run: npx playwright install --with-deps chromium
+      - name: Real appearance journey - seven viewports
+        if: ${{ !cancelled() }}
+        run: node tests/ui-appearance-flux.cjs
+      - name: Evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appearance-flux-${{ github.sha }}
+          path: artifacts/appearance-flux/
+          retention-days: 14
