@@ -1,5 +1,6 @@
 @layer screens {
  /* Light-DOM composition only; all editor controls are owned by UiIsland. */
+ .sc-merchant-feature { display:grid; gap:var(--ui-space-4); min-inline-size:0; }
  .pt-shell[data-kind="merchant"] .sc-merchant-content { min-inline-size:0; inline-size:100%; max-inline-size:var(--ui-dashboard-max); margin-inline:auto; padding:var(--ui-space-4); }
  .pt-shell[data-kind="merchant"] .pt-merchant-page-title { margin:0 0 var(--ui-space-4); font-size:var(--ui-font-size-title); font-weight:var(--ui-font-weight-semibold); line-height:var(--ui-leading-tight); }
  .pt-shell[data-kind="merchant"] .sc-merchant-settings { display:grid; gap:var(--ui-space-4); min-inline-size:0; }

@@ -4,7 +4,7 @@ import {BlingWorkspace} from "./bling-workspace";
 import {readBlingReturn} from "./bling-return";
 import {AccountantSettings} from "./accountant-settings";
 import {Download,FileSpreadsheet,Mail,PlugZap} from "lucide-react";
-import "./erp-workspace.css";
+import {UiIsland,Card,Button,Field,Input,Select,Choice,InlineNotice} from "../../ui";
 import "../platform-subscription/integration-workspace.css";
 import {aiToken} from "../merchant-ai/client";
 import type {ExportKind} from "./export-format";
@@ -28,26 +28,25 @@ export function ErpWorkspace({db}:{db:SupabaseClient}){
    setMessage("Arquivo gerado.");
   }catch(e){setError(true);setMessage(e instanceof Error?e.message:"Não foi possível exportar.");}finally{setBusy(false);}
  }
- return <section className="erp-workspace" aria-label="Ferramentas de ERP e contador">
- <div className="erp-workspace-tabs integration-erp-nav" role="group" aria-label="Ferramentas ERP">
-  <button type="button" aria-pressed={tab==="reports"} onClick={()=>setTab("reports")}><FileSpreadsheet size={17} aria-hidden="true"/> Relatórios</button>
-  <button type="button" aria-pressed={tab==="accountant"} onClick={()=>setTab("accountant")}><Mail size={17} aria-hidden="true"/> Contador</button>
-  <button type="button" aria-pressed={tab==="bling"} onClick={()=>setTab("bling")}><PlugZap size={17} aria-hidden="true"/> Bling</button>
- </div>
- {tab==="reports"&&<section className="card erp-reports">
-  <header><h2>Exportar relatórios</h2><p>Escolha as informações que deseja baixar. Os arquivos gerenciais não substituem documentos fiscais.</p></header>
-  {message&&<p role={error?"alert":"status"}>{message}</p>}
-  <form onSubmit={e=>{e.preventDefault();void download();}}>
-   <div className="erp-form-grid">
-    <label>Tipo de relatório<select value={kind} onChange={e=>{setKind(e.target.value as ExportKind);setPeople(false);}}>{reports.map(r=><option key={r.value} value={r.value}>{r.label}</option>)}</select><small>{reports.find(r=>r.value===kind)?.description}</small></label>
-    <label>Formato do arquivo<select value={format} onChange={e=>setFormat(e.target.value as "csv"|"xlsx")}><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option></select></label>
-    <label>Data inicial<input type="date" required value={from} onChange={e=>setFrom(e.target.value)}/></label>
-    <label>Data final<input type="date" required min={from} max={today()} value={to} onChange={e=>setTo(e.target.value)}/></label>
+ return <section className="sc-merchant-feature" aria-label="Ferramentas de ERP e contador">
+ <UiIsland><div className="pt-workspace-actions" role="group" aria-label="Ferramentas ERP">
+  <Button type="button" variant={tab==="reports"?"primary":"secondary"} aria-pressed={tab==="reports"} onClick={()=>setTab("reports")}><FileSpreadsheet size={17} aria-hidden="true"/> Relatórios</Button>
+  <Button type="button" variant={tab==="accountant"?"primary":"secondary"} aria-pressed={tab==="accountant"} onClick={()=>setTab("accountant")}><Mail size={17} aria-hidden="true"/> Contador</Button>
+  <Button type="button" variant={tab==="bling"?"primary":"secondary"} aria-pressed={tab==="bling"} onClick={()=>setTab("bling")}><PlugZap size={17} aria-hidden="true"/> Bling</Button>
+ </div></UiIsland>
+ {tab==="reports"&&<UiIsland><Card title="Exportar relatórios" description="Escolha as informações que deseja baixar. Os arquivos gerenciais não substituem documentos fiscais.">
+  {message&&<InlineNotice tone={error?"danger":"success"}>{message}</InlineNotice>}
+  <form className="pt-stack" onSubmit={e=>{e.preventDefault();void download();}}>
+   <div className="pt-form-grid">
+    <Field label="Tipo de relatório" hint={reports.find(r=>r.value===kind)?.description}><Select value={kind} onChange={e=>{setKind(e.target.value as ExportKind);setPeople(false);}}>{reports.map(r=><option key={r.value} value={r.value}>{r.label}</option>)}</Select></Field>
+    <Field label="Formato do arquivo"><Select value={format} onChange={e=>setFormat(e.target.value as "csv"|"xlsx")}><option value="csv">CSV</option><option value="xlsx">Excel (.xlsx)</option></Select></Field>
+    <Field label="Data inicial"><Input type="date" required value={from} onChange={e=>setFrom(e.target.value)}/></Field>
+    <Field label="Data final"><Input type="date" required min={from} max={today()} value={to} onChange={e=>setTo(e.target.value)}/></Field>
    </div>
-   {(kind==="orders"||kind==="customers")&&<label className="erp-consent"><input type="checkbox" checked={people} onChange={e=>setPeople(e.target.checked)}/><span>Incluir dados pessoais necessários e confirmar uso autorizado.</span></label>}
-   <div className="erp-form-footer"><p>Dados pessoais ficam fora por padrão. Arquivo entregue apenas à sessão autenticada. Período máximo de 366 dias.</p><button className="button" disabled={busy||!from||!to||from>to||(kind==="customers"&&!people)} type="submit"><Download size={17} aria-hidden="true"/>{busy?"Gerando…":"Gerar arquivo"}</button></div>
+   {(kind==="orders"||kind==="customers")&&<Choice checked={people} onChange={e=>setPeople(e.target.checked)} label="Incluir dados pessoais necessários e confirmar uso autorizado."/>}
+   <div className="pt-stack"><p className="ui-muted">Dados pessoais ficam fora por padrão. Arquivo entregue apenas à sessão autenticada. Período máximo de 366 dias.</p><Button variant="primary" disabled={busy||!from||!to||from>to||(kind==="customers"&&!people)} type="submit"><Download size={17} aria-hidden="true"/>{busy?"Gerando…":"Gerar arquivo"}</Button></div>
   </form>
- </section>}
+ </Card></UiIsland>}
  {tab==="accountant"&&<AccountantSettings db={db}/>}
  {tab==="bling"&&<BlingWorkspace db={db} callbackResult={blingReturn}/>}
  </section>;

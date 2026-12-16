@@ -145,4 +145,16 @@
   .pt-shell[data-kind="merchant"] .pt-boot-placeholder { display:grid; gap:var(--ui-space-3); min-inline-size:0; padding:var(--ui-space-4); background:var(--ui-color-surface); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); }
   .pt-shell[data-kind="merchant"] .pt-boot-placeholder > span { display:block; block-size:var(--ui-skeleton-height); inline-size:var(--ui-boot-line-long); border-radius:var(--ui-radius-sm); background:var(--ui-color-disabled-bg); }
   .pt-shell[data-kind="merchant"] .pt-boot-placeholder > span:last-child { inline-size:var(--ui-boot-line-short); }
+
+  .pt-feature-panel,.pt-feature-disclosure { display:grid; gap:var(--ui-space-3); min-inline-size:0; padding:var(--ui-space-3); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); overflow-wrap:anywhere; }
+  .pt-feature-disclosure > summary { cursor:pointer; font-weight:var(--ui-font-weight-medium); min-block-size:var(--ui-touch); align-content:center; }
+  .pt-feature-disclosure[open] > summary { margin-block-end:var(--ui-space-3); }
+  .pt-feature-disclosure > .pt-stack { margin-block-start:var(--ui-space-3); }
+  .pt-feature-scroll-list { display:grid; max-block-size:var(--ui-feature-list-height); overflow:auto; border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); }
+  .pt-feature-scroll-list > .ui-choice { padding:var(--ui-space-2) var(--ui-space-3); border-block-end:var(--ui-border-width) solid var(--ui-color-border); min-block-size:var(--ui-touch); }
+  .pt-feature-scroll-list > .ui-choice:last-child { border-block-end:0; }
+  .pt-feature-comparison { display:grid; gap:var(--ui-space-3); min-inline-size:0; }
+  .pt-feature-comparison > div { background:var(--ui-color-surface-alt); border-radius:var(--ui-radius-sm); padding:var(--ui-space-3); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .pt-feature-image { inline-size:100%; max-inline-size:var(--ui-feature-image-width); block-size:auto; object-fit:contain; border-radius:var(--ui-radius-sm); }
+  @media (min-width:768px) { .pt-feature-comparison { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 }
