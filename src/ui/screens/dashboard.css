@@ -1,0 +1,9 @@
+@layer screens {
+ .sc-dashboard { display:grid; gap:var(--ui-space-4); min-inline-size:0; }
+ .sc-dashboard-grid { display:grid; gap:var(--ui-space-4); min-inline-size:0; }
+ .sc-dashboard-stack { display:grid; align-content:start; gap:var(--ui-space-4); min-inline-size:0; }
+ @media (min-width:1024px) {
+  .sc-dashboard { gap:var(--ui-space-6); }
+  .sc-dashboard-grid { grid-template-columns:minmax(0,7fr) minmax(0,5fr); gap:var(--ui-space-4); }
+ }
+}

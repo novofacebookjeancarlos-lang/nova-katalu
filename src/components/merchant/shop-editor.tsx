@@ -4,7 +4,7 @@ import { Marketing } from "../../features/marketing/index";
 import { AIWorkspace } from "../../features/merchant-ai/workspace";
 import { sections, type Section } from "./navigation";
 import { LoadingState } from "../../ui/vitrina/dashboard";
-import { Overview } from "./overview";
+import { Overview, OverviewLoading, OverviewError } from "./overview";
 import { useMerchantOverview } from "./use-merchant-overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, type SalesMode, type Theme } from "../../lib/catalog";
@@ -63,12 +63,9 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     </div>}
     {panelOpen && needsOrders && !ordersLoading && !ordersFailed && orders.length >= merchantOrdersWindow &&
       <InlineStatus>Dados de pedidos referentes aos últimos {merchantOrdersWindow} pedidos.</InlineStatus>}
-    {onOverview && overview.failed && <div className="card" role="alert">
-      <p>Não foi possível carregar a visão geral.</p>
-      <ActionButton type="button" variant="secondary" onClick={overview.retry}>Tentar novamente</ActionButton>
-    </div>}
-    {onOverview && !overview.summary && !overview.failed && <LoadingState label="Carregando visão geral"/>}
-    {onOverview && overview.summary && <Overview summary={overview.summary} slug={store.slug} published={step === 7} />}
+    {onOverview && overview.failed && <OverviewError retry={overview.retry}/>}
+    {onOverview && !overview.summary && !overview.failed && <OverviewLoading/>}
+    {onOverview && overview.summary && <Overview summary={overview.summary} slug={store.slug} published={step === 7} storeName={store.draft?.name || store.slug} />}
     {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(Math.max(6,step),next))} publish={publish}/>}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog} categories={categories} refresh={refresh}
       publish={publish} revision={editRevision} saving={savingStep} update={updateTheme}

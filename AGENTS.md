@@ -77,3 +77,7 @@ A árvore completa é revisada, inclusive código anterior à mudança. Execute 
 - O PR não pode ser integrado com gate crítico ou regressão nova. Para os cinco erros preexistentes formalmente aceitos pela Emenda 10, o parecer consolidado exige assinatura exata e preserva a reprovação original; mudanças relacionadas exigem nova reprodução direcionada. Não afirmar que todas as telas foram verificadas sem evidência de cada rota/estado. A empresa não deve precisar descobrir manualmente títulos colados a botões ou ícones duplicados depois de cada alteração.
 
 Referência técnica: [autoridade visual da Katáluu](docs/fundacao/eva/ui-css-authority.md).
+
+## Referência visual oficial — Dashboard Flux
+
+Desktop: reproduzir as regiões equivalentes de `overview/dashboard.jpg` (1358 × 1416; SHA-256 `693a2d32944b701c6ae57156e454c1c45ed32dbe51071163987f4b4c6c163c9b`). Índice oficial: https://github.com/novofacebookjeancarlos-lang/nova-katalu/blob/referencias/flux-dashboard/docs/referencias/flux/INDICE.md. Originais recebidos no ZIP do proprietário, fora do bundle; não substituir por mockup. Mobile: navegação flutuante e bottom sheet, ergonomia de aplicativo nativo. Usar apenas dados atuais da Katálu, sem funções fictícias. Comparação regional original/implementação e seis larguras obrigatórias antes de aprovação; sem publicar Dashboard sem autorização expressa.

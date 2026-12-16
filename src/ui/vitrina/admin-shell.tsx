@@ -5,6 +5,7 @@ import {BrandLink} from "../../components/brand-link";
 import {PlatformSupportLink} from "../../components/platform-support-link";
 import type {LucideIcon} from "lucide-react";
 import "./admin-shell.css";
+import "../tokens.css";
 export function MobileTabLabel({icon:Icon,label}:{icon:LucideIcon;label:string}){
  return <><Icon size={22} strokeWidth={1.8} aria-hidden="true"/><span>{label}</span></>;
 }
@@ -46,7 +47,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  const href=kind==="control"?"/control":"/painel";
  const merchant=kind==="merchant";
  const toggleRail=()=>{setCollapsed(!collapsed);try{localStorage.setItem("katalu:rail:"+kind,collapsed?"full":"compact");}catch{}};
- return <div className="katalu-admin" data-kind={kind} data-admin-appearance="tailadmin" data-immersive={immersive || undefined} data-collapsed={collapsed} data-mobile={mobile} data-shell-keyboard={keyboard||undefined}>
+ return <div className={merchant?"katalu-admin ui-root":"katalu-admin"} data-kind={kind} data-admin-appearance="tailadmin" data-immersive={immersive || undefined} data-collapsed={collapsed} data-mobile={mobile} data-shell-keyboard={keyboard||undefined}>
  <a className="ka-skip" href="#katalu-main">Pular para conteúdo</a>
  <header className="ka-mobile" data-shell-header={kind}>
    <button data-shell-mobile-toggle type="button" ref={menu} aria-label="Menu" aria-expanded={mobile} aria-haspopup="dialog" onClick={event=>mobile?setMobile(false):openMenu(event.currentTarget)}>{mobile?<X size={22}/>:<Menu size={22}/>}</button>
@@ -62,7 +63,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  {<Dialog.Root open={mobile} onOpenChange={setMobile}>
    <Dialog.Portal>
      <Dialog.Overlay className="ka-menu-backdrop" />
-     <Dialog.Content className="ka-merchant-menu" data-shell-menu data-kind={kind} data-admin-appearance="tailadmin" onCloseAutoFocus={event=>{event.preventDefault();const target=opener.current?.isConnected&&opener.current.getClientRects().length?opener.current:menu.current;target?.focus({preventScroll:true});}}>
+     <Dialog.Content className={merchant?"ka-merchant-menu ui-root":"ka-merchant-menu"} data-shell-menu data-kind={kind} data-admin-appearance="tailadmin" onCloseAutoFocus={event=>{event.preventDefault();const target=opener.current?.isConnected&&opener.current.getClientRects().length?opener.current:menu.current;target?.focus({preventScroll:true});}}>
        <div className="ka-menu-heading">
          <Dialog.Title>{kind==="control"?"Navegação administrativa":"Navegação da loja"}</Dialog.Title>
          <Dialog.Close aria-label="Fechar menu"><X aria-hidden="true" size={19}/></Dialog.Close>
