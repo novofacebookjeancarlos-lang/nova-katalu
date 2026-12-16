@@ -5,7 +5,7 @@ import { PreviewImage } from "../../features/security-foundation/private-preview
 import { getBanners, getVitrine2Banners, maxBanners, moveBanner } from "../../features/storefront/config/banners";
 import type { Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
-import "./banner-manager.css";
+import { UiIsland, Button } from "../../ui";
 
 type Device = "desktop" | "mobile";
 const devices = [
@@ -28,38 +28,38 @@ export function Vitrine2BannerManager({ db, shop, theme, update, onUploadChange 
       vitrine2: { ...theme.settingsByLayout?.vitrine2, [key]: getBanners({ banners: urls }) },
     } });
   }
-  return <div className="banner-manager v2-banner-groups">
+  return <UiIsland><div className="pt-editor-stack">
     <h3>Banners da Vitrine V2</h3>
     <p>As duas versões são independentes. Se não enviar um banner para um dispositivo, não aparece nenhum banner nele. Os outros layouts continuam usando os banners compartilhados.</p>
     {devices.map(({ id, title, hint }) => {
       const urls = getVitrine2Banners(theme, id);
-      return <section key={id} className="v2-banner-group" data-device={id} aria-label={title}>
+      return <section key={id} className="pt-editor-media-card" data-device={id} aria-label={title}>
         <h4>{title} ({urls.length}/{maxBanners})</h4>
         <p>{hint} Até 5 MB por imagem. O primeiro banner aparece no topo; os seguintes, ao longo da home.</p>
-        {urls.length === 0 && <p className="v2-banner-empty">Nenhum banner cadastrado para {id === "mobile" ? "celular" : "computador"}.</p>}
-        <ol className="banner-manager-list">
-          {urls.map((url, index) => <li key={url}>
-            <PreviewImage src={url} alt={`Banner ${index + 1} para ${id === "mobile" ? "celular" : "computador"}`} />
-            <div className="banner-manager-actions">
+        {urls.length === 0 && <p className="ui-muted">Nenhum banner cadastrado para {id === "mobile" ? "celular" : "computador"}.</p>}
+        <ol className="pt-editor-list">
+          {urls.map((url, index) => <li className="pt-editor-banner-item" key={url}>
+            <PreviewImage className="pt-editor-media-image" src={url} alt={`Banner ${index + 1} para ${id === "mobile" ? "celular" : "computador"}`} />
+            <div className="pt-editor-media-actions">
               <strong>Banner {index + 1}{index === 0 && " · Principal"}</strong>
-              <button type="button" className="appearance-quiet" disabled={busy || index === 0}
+              <Button type="button" className="pt-editor-icon-button" disabled={busy || index === 0}
                 aria-label={`Subir banner ${index + 1} de ${title}`}
-                onClick={() => save(id, moveBanner(urls, index, index - 1))}><ArrowUp size={18} /></button>
-              <button type="button" className="appearance-quiet" disabled={busy || index === urls.length - 1}
+                onClick={() => save(id, moveBanner(urls, index, index - 1))}><ArrowUp size={18} /></Button>
+              <Button type="button" className="pt-editor-icon-button" disabled={busy || index === urls.length - 1}
                 aria-label={`Descer banner ${index + 1} de ${title}`}
-                onClick={() => save(id, moveBanner(urls, index, index + 1))}><ArrowDown size={18} /></button>
-              <button type="button" className="appearance-quiet" disabled={busy}
+                onClick={() => save(id, moveBanner(urls, index, index + 1))}><ArrowDown size={18} /></Button>
+              <Button type="button" className="pt-editor-icon-button" disabled={busy}
                 aria-label={`Remover banner ${index + 1} de ${title}`}
-                onClick={() => save(id, urls.filter((_, position) => position !== index))}><Trash2 size={18} /></button>
+                onClick={() => save(id, urls.filter((_, position) => position !== index))}><Trash2 size={18} /></Button>
             </div>
           </li>)}
         </ol>
-        {urls.length < maxBanners && <MediaField imageKind="banner" db={db} shop={shop} area="product" count={maxBanners - urls.length}
+        {urls.length < maxBanners && <MediaField foundation imageKind="banner" db={db} shop={shop} area="product" count={maxBanners - urls.length}
           label={<><Upload size={16} aria-hidden="true" /> {urls.length ? "Adicionar banners" : "Enviar banner"} para {id === "mobile" ? "celular" : "computador"}</>}
           onUploadChange={value => { setBusy(value); onUploadChange(value); }}
           onUploaded={uploaded => save(id, [...urls, ...uploaded])} />}
         {urls.length >= maxBanners && <p>Limite atingido. Remova um banner para adicionar outro.</p>}
       </section>;
     })}
-  </div>;
+  </div></UiIsland>;
 }
