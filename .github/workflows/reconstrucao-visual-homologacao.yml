@@ -731,8 +731,9 @@ jobs:
               git show "$PR_BASE_SHA:scripts/$file" > "artifacts/legacy-ratchet-engine/$file"
             done
             node artifacts/legacy-ratchet-engine/check-visual-legacy-ratchet.mjs --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" --out artifacts/legacy-ratchet
-          elif git merge-base --is-ancestor e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" && git diff --quiet e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA"; then
+          elif git merge-base --is-ancestor e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" && { git diff --quiet e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" || { test "$PR_BASE_SHA" = "837c12f5aafe1d3964c63193df7072278f94c484" && git diff --quiet e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" -- . ':(exclude)scripts/classify-visual-homologation.mjs' ':(exclude)tests/visual-homologation-classifier.test.mjs'; }; }; then
             # Emenda 11: only the exact F1-1 approved tree may install the reviewed partition.
+            # The single successor above is the approved #334 merge, and only its two diagnostic files may differ.
             test "$RECONSTRUCTION_BRANCH" = "reconstrucao-visual/f1-fundacao-integrada"
             node scripts/check-visual-legacy-ratchet.mjs --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" --out artifacts/legacy-ratchet
           else
