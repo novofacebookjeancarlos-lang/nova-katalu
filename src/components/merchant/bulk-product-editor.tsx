@@ -1,4 +1,5 @@
 import {useState,type FormEvent} from "react";
+import {useActionLock} from "../../ui/vitrina/primitives";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import { UiIsland, Button, InlineNotice as InlineStatus, Dialog, Card, Field, Input, Select, Choice } from "../../ui";
 import { WorkspaceActions, WorkspaceForm } from "../../ui/patterns/layout";
@@ -22,6 +23,7 @@ const errors:Record<string,string>={
  BULK_TENANT_DENIED:"Não foi possível confirmar a seleção.",
 };
 export function BulkProductEditor({db,shop,products:candidates,close,onSaved,deleteOnly=false}:{db:SupabaseClient;shop:string;products:Pick<MerchantProduct,"id"|"name"|"price_cents">[];close:()=>void;onSaved:(message:string)=>Promise<void>;deleteOnly?:boolean}){
+ const lock=useActionLock();
  const [excluded,setExcluded]=useState<string[]>([]);
  const products=candidates.filter(product=>!excluded.includes(product.id));
  const [operation,setOperation]=useState<Operation>(deleteOnly?"delete":"promo_percent");
@@ -47,7 +49,7 @@ export function BulkProductEditor({db,shop,products:candidates,close,onSaved,del
   event.preventDefault();if(busy||!products.length)return;
   setError("");
   if(deleting){
-   if(!confirmed)return;
+   if(!confirmed||!lock.acquire())return;
    setBusy(true);setProcessed(0);
    try{
     const result=await deleteSelectedProducts(db,shop,products.map(p=>p.id),setProcessed);
@@ -63,7 +65,7 @@ export function BulkProductEditor({db,shop,products:candidates,close,onSaved,del
     if(!result.deleted.length&&!result.missing.length&&!result.unconfirmed){setError(message);return;}
     await onSaved(message);
    }catch{setError("Não foi possível confirmar a exclusão. Atualize a lista antes de repetir.");}
-   finally{setBusy(false);setConfirmed(false);}
+   finally{lock.release();setBusy(false);setConfirmed(false);}
    return;
   }
   let shippingValues;
@@ -71,12 +73,13 @@ export function BulkProductEditor({db,shop,products:candidates,close,onSaved,del
    if(shipping){shippingValues=readShippingMeasures(measures);if(!shippingValues)throw Error("Preencha peso, altura, largura e comprimento.");}
    else if(!clear&&(!amount.trim()||!Number.isFinite(numeric)||numeric<=0||(percent&&numeric>100)))throw Error("Informe um valor válido.");
   }catch(e){setError(e instanceof Error?e.message:"Confira os campos.");return;}
+  if(!lock.acquire())return;
   setBusy(true);
   try{
    const {data,error:saveError}=await db.rpc("merchant_bulk_edit_products",{shop,product_ids:products.map(p=>p.id),operation,amount:shipping||clear?null:numeric,measures:shippingValues??null});
    if(saveError||data!==products.length){setError(Object.entries(errors).find(([key])=>saveError?.message?.includes(key))?.[1]??"Não foi possível confirmar a atualização. Atualize a lista e confira antes de tentar novamente.");return;}
    await onSaved(products.length===1?"Produto atualizado.":products.length+" produtos atualizados.");
-  }catch{setError("Não foi possível confirmar a atualização. Confira a lista antes de repetir.");}finally{setBusy(false);}
+  }catch{setError("Não foi possível confirmar a atualização. Confira a lista antes de repetir.");}finally{lock.release();setBusy(false);}
  }
  return <UiIsland><Dialog open title="Editar produtos em massa" description={products.length+" produto(s) selecionado(s)"} busy={busy} onClose={close}>
   <WorkspaceForm onSubmit={save} aria-busy={busy}>

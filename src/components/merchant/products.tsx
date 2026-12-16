@@ -2,6 +2,7 @@ import { UiIsland, Button, Card, Badge, Choice, DataList, Field, Input, Select, 
 import { EntityIdentity, WorkspaceActions, ActionMenu } from "../../ui/patterns/layout";
 import { ResilientImage } from "../../features/storefront/shared/resilient-image";
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
+import {useActionLock} from "../../ui/vitrina/primitives";
 import type { MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import { productPhotoSources } from "../../lib/product-photo";
 import { userErrorMessage } from "../../lib/user-errors";
@@ -23,6 +24,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
   refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
   const toast=useActionNotification();
+  const mutationLock=useActionLock();
   const [editor, setEditor] = useState<{ product?: MerchantProduct; copy?: boolean } | undefined>(startNew ? {} : undefined);
   function closeEditor() {
     setEditor(undefined);
@@ -76,7 +78,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
     }
   }
   async function changeArchive(product:ProductListRow){
-    if(saving)return;
+    if(saving||!mutationLock.acquire())return;
     setSaving(true);
     try{
       const archive=!product.archived_at;
@@ -87,11 +89,11 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
       await refreshList();
       notify(archive?"Produto arquivado.":"Produto restaurado em Ocultos.");
     }catch{toast("error","Não foi possível confirmar a alteração. Atualize a lista e tente novamente.");}
-    finally{setSaving(false);}
+    finally{mutationLock.release();setSaving(false);}
   }
   const allSelected = pageProducts.length > 0 && pageProducts.every(item => selection.includes(item.id));
   async function updateVisibility(ids: string[], visible: boolean, bulk = false) {
-    if (!ids.length || saving) return;
+    if (!ids.length || saving || !mutationLock.acquire()) return;
     setSaving(true);
     try {
       const {data:{session}}=await db.auth.getSession();
@@ -108,7 +110,7 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
     } catch {
       toast("error","Não foi possível sincronizar a lista. Atualize a página para conferir a visibilidade.");
     } finally {
-      setSaving(false);
+      mutationLock.release();setSaving(false);
     }
   }
 

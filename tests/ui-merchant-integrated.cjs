@@ -4,6 +4,8 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const {spawn}=require("node:child_process");
+const {productRequest,productDeleteRequest}=require("./fixtures/merchant-product-write-fixture.cjs");
+const {productWriteJourney}=require("./merchant-product-write-journey.cjs");
 
 const port=4281;
 const origin="http://127.0.0.1:"+port;
@@ -79,8 +81,10 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
 let browser;const report=[];
 async function fixtures(page,data,calls){
  await page.addInitScript(user=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({access_token:"test-token",token_type:"bearer",refresh_token:"test",expires_at:Math.floor(Date.now()/1000)+3600,user})),owner);
+ await page.route("**/*",route=>{const url=new URL(route.request().url());return url.origin===origin||url.origin==="https://vitrina-test.supabase.co"?route.fallback():route.abort();});
  await page.route("https://vitrina-test.supabase.co/**",async route=>{
   const request=route.request(),url=new URL(request.url()),key=url.pathname.split("/").at(-1),method=request.method();
+  if(await productRequest(route,data,calls,storeId,owner))return;
   if(method==="POST"&&key==="commercial_category_mutation"){
    const p=request.postDataJSON();calls.push({key,p});if(p.mutation==="new")data.categories.push({id:"created-category",name:p.category_name});else if(p.mutation==="edit")data.categories=data.categories.map(x=>x.id===p.category_id?{...x,name:p.category_name}:x);else data.categories=data.categories.filter(x=>x.id!==p.category_id);return route.fulfill({json:true});
   }
@@ -95,7 +99,7 @@ async function fixtures(page,data,calls){
   if(key==="products"&&url.searchParams.get("id")?.startsWith("eq."))return route.fulfill({json:data.products.find(x=>x.id===url.searchParams.get("id").slice(3))??null});
   return route.fulfill({json:({user:owner,...data})[key]??[]});
  });
- await page.route("**/api/**",r=>r.fulfill({status:503,json:{message:"Fixture isolada"}}));
+ await page.route("**/api/**",async r=>{if(await productDeleteRequest(r,data,calls,storeId,origin))return;return r.fulfill({status:503,json:{message:"Fixture isolada"}});});
 }
 async function ready(page,section){
  await page.goto(origin+"/painel?secao="+section);await page.locator('[data-workspace-loading="false"]').waitFor({timeout:30000});
@@ -122,14 +126,15 @@ async function capture(page,width,section,stage){
      await page.getByRole("checkbox",{name:"Selecionar Camisa Linho Areia"}).check();await page.getByRole("button",{name:"Editar em massa"}).waitFor();await page.getByRole("button",{name:"Limpar",exact:true}).click();
      const action=page.getByLabel("Ações de Camisa Linho Areia",{exact:true});await action.click();await page.getByRole("button",{name:"Arquivar",exact:true}).waitFor();await page.keyboard.press("Escape");await page.getByRole("button",{name:"Arquivar",exact:true}).waitFor({state:"hidden"});
      await page.getByRole("link",{name:"Novo produto",exact:true}).last().click();await page.getByRole("heading",{name:"Novo produto",exact:true}).waitFor();await capture(page,width,section,"cadastro");assert.equal(await page.locator("[data-product-editor] fieldset[data-section]:visible").count(),1,"Uma única etapa do editor visível");const next=page.getByRole("button",{name:"Próximo",exact:true});await next.click();await page.locator('[data-section="photos"]:visible').waitFor();assert.equal(await page.locator("[data-product-editor] fieldset[data-section]:visible").count(),1);await capture(page,width,section,"fotos");
+     row.writes=await productWriteJourney(page,data,calls,storeId,ready,stage=>capture(page,width,section,stage));
     }else if(section==="categorias"){
      await page.getByRole("button",{name:"Nova categoria"}).click();let dialog=page.getByRole("dialog",{name:"Nova categoria"});await dialog.waitFor();await dialog.getByLabel("Nome").fill("Categoria QA");await capture(page,width,section,"nova");await dialog.getByRole("button",{name:"Salvar categoria"}).click();await dialog.waitFor({state:"hidden"});await page.getByText("Categoria QA",{exact:true}).waitFor();assert.ok(calls.some(x=>x.key==="commercial_category_mutation"&&x.p.category_name==="Categoria QA"&&x.p.shop===storeId));
-     await page.getByLabel("Gerenciar Categoria QA",{exact:true}).click();await page.getByRole("button",{name:"Editar",exact:true}).click();dialog=page.getByRole("dialog",{name:"Editar categoria"});await dialog.getByLabel("Nome").fill("Categoria QA editada");await dialog.getByRole("button",{name:"Salvar categoria"}).click();await page.getByText("Categoria QA editada",{exact:true}).waitFor();
-     await page.getByLabel("Gerenciar Categoria QA editada",{exact:true}).click();await page.getByRole("button",{name:"Excluir",exact:true}).click();dialog=page.getByRole("dialog",{name:"Excluir categoria"});await dialog.getByRole("button",{name:"Excluir",exact:true}).click();await dialog.waitFor({state:"hidden"});await table.getByText("Categoria QA editada",{exact:true}).waitFor({state:"hidden"});assert.ok(calls.some(x=>x.key==="commercial_category_mutation"&&x.p.mutation==="delete"&&x.p.shop===storeId));
+     await page.getByLabel("Gerenciar Categoria QA",{exact:true}).click();await page.getByRole("button",{name:"Editar",exact:true}).click();dialog=page.getByRole("dialog",{name:"Editar categoria"});await dialog.getByLabel("Nome").fill("Categoria QA editada");await dialog.getByRole("button",{name:"Salvar categoria"}).click();await page.getByText("Categoria QA editada",{exact:true}).waitFor();await ready(page,section);await table.getByText("Categoria QA editada",{exact:true}).waitFor();
+     await page.getByLabel("Gerenciar Categoria QA editada",{exact:true}).click();await page.getByRole("button",{name:"Excluir",exact:true}).click();dialog=page.getByRole("dialog",{name:"Excluir categoria"});await dialog.getByRole("button",{name:"Excluir",exact:true}).click();await dialog.waitFor({state:"hidden"});await table.getByText("Categoria QA editada",{exact:true}).waitFor({state:"hidden"});assert.ok(calls.some(x=>x.key==="commercial_category_mutation"&&x.p.mutation==="delete"&&x.p.shop===storeId));await ready(page,section);await table.waitFor();assert.equal(await table.getByText("Categoria QA editada",{exact:true}).count(),0);row.writes={create:true,edit:true,delete:true,persistedAfterReload:true};
     }else{
      await page.getByRole("button",{name:"Novo cliente"}).click();let dialog=page.getByRole("dialog",{name:"Novo cliente"});await dialog.getByLabel("Nome").fill("Contato QA");await dialog.getByLabel("Telefone").fill("62999999999");await capture(page,width,section,"novo");await dialog.getByRole("button",{name:"Salvar cliente"}).click();await page.getByText("Contato QA",{exact:true}).waitFor();assert.ok(calls.some(x=>x.key==="customers"&&x.method==="POST"&&x.p.store_id===storeId));
-     await page.getByLabel("Gerenciar Contato QA",{exact:true}).click();await page.getByRole("button",{name:"Editar",exact:true}).click();dialog=page.getByRole("dialog",{name:"Editar cliente"});await dialog.getByLabel("Nome").fill("Contato QA editado");await dialog.getByRole("button",{name:"Salvar cliente"}).click();await page.getByText("Contato QA editado",{exact:true}).waitFor();
-     await page.getByLabel("Gerenciar Contato QA editado",{exact:true}).click();await page.getByRole("button",{name:"Excluir",exact:true}).click();dialog=page.getByRole("dialog",{name:"Excluir cliente"});await dialog.getByRole("button",{name:"Excluir contato"}).click();await dialog.waitFor({state:"hidden"});await table.getByText("Contato QA editado",{exact:true}).waitFor({state:"hidden"});assert.ok(calls.some(x=>x.key==="customers"&&x.method==="DELETE"));
+     await page.getByLabel("Gerenciar Contato QA",{exact:true}).click();await page.getByRole("button",{name:"Editar",exact:true}).click();dialog=page.getByRole("dialog",{name:"Editar cliente"});await dialog.getByLabel("Nome").fill("Contato QA editado");await dialog.getByRole("button",{name:"Salvar cliente"}).click();await page.getByText("Contato QA editado",{exact:true}).waitFor();await ready(page,section);await table.getByText("Contato QA editado",{exact:true}).waitFor();
+     await page.getByLabel("Gerenciar Contato QA editado",{exact:true}).click();await page.getByRole("button",{name:"Excluir",exact:true}).click();dialog=page.getByRole("dialog",{name:"Excluir cliente"});await dialog.getByRole("button",{name:"Excluir contato"}).click();await dialog.waitFor({state:"hidden"});await table.getByText("Contato QA editado",{exact:true}).waitFor({state:"hidden"});assert.ok(calls.some(x=>x.key==="customers"&&x.method==="DELETE"));await ready(page,section);await table.waitFor();assert.equal(await table.getByText("Contato QA editado",{exact:true}).count(),0);row.writes={create:true,edit:true,delete:true,persistedAfterReload:true};
     }
     row.ok=true;
    }catch(e){row.error=String(e.stack||e);console.error("INTEGRATED_FAILURE",width,section,row.error);await page.screenshot({path:path.join(output,width+"-"+section+"-error.png")}).catch(()=>{});}finally{row.errors=errors.splice(0);if(row.errors.length)row.ok=false;report.push(row);fs.writeFileSync(path.join(output,"report.json"),JSON.stringify(report,null,2));}

@@ -2,6 +2,8 @@
 
 ## 16/12/2026 — Emenda 12, retomada do PR #336 (NO-GO)
 
+- UX-01, Semgrep e arquitetura aprovados no SHA `4baaf2244c1fcaa73a52cf405cdb835dd8f9fc8c` (runs 49762777598, 49762777694, 49762777567). Matriz de escrita ampliada em commit subsequente, com testes obrigatórios em sete larguras e dados fictícios persistidos na fixture Node. Novo CI pendente; lacunas e detalhes no registro Emenda 12.
+
 - No SHA `ec85ace1d2b183cda002406312d5cbe624f6fe1e`, investigados jobs 153296967474, 153296967352 e 153296966708: transição medida antes do endpoint, marcador de suporte isolado no shadow root e três tags mutáveis mais três hashes de revisão mal transcritos. Candidato de correção versionado junto da adaptação F04, revisão independente e novo CI ainda obrigatórios. Detalhes na Emenda 12.
 
 - Fundação publicada conforme base main `9f4a9678ec035ead014461c31081f59a27574c92`. Candidato auditado `30e730157bd883dd08c790ae3b49d462a90455db`; execução 49708921672 bloqueada. Alterações de compatibilidade de UI-ACTION-01, UX-01 e marketing em candidato, ainda sem confirmação de CI. Detalhes, arquivos, jobs e fila única em [Emenda 12](reconstrucao/EMENDA-12-LOJISTA-INTEGRAL.md). Sem merge/deploy, sem alterações de banco, pagamentos, autenticação ou plataforma antiga. Segurança, homologação e cobertura de escrita ainda pendentes.
