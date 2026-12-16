@@ -105,6 +105,7 @@
     --ui-dashboard-chart-height: 280px;
     --ui-dashboard-metric-size: 24px;
     --ui-dashboard-metric-mobile-size: 18px;
+    --ui-dashboard-metric-currency-mobile-size: 16px;
     --ui-shell-tab-font: 11px;
     --ui-shell-tab-padding: 2px;
     --ui-dashboard-chart-line: 2.5;

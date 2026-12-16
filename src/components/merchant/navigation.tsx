@@ -55,7 +55,7 @@ export function Workspace({section,ready,storefrontHref,signOut,children,mode="c
  const current=primaryNavigationSection(section,mode);
  const mobileTabs=tabs.map(id=>{
    const item=sections.find(s=>s.id===id)!;
-   const label=id==="visao-geral"?"Início":item.label;
+   const label=id==="visao-geral"?"Início":id==="faturamento"?"Finanças":item.label;
    return <Link className="pt-shell-tab" key={id} to="/painel" search={id==="visao-geral"?{}:{secao:id}} activeOptions={{exact:true,includeSearch:true}} data-shell-tab data-active={current===id} aria-current={current===id?"page":undefined}><MobileTabLabel icon={item.icon} label={label}/></Link>;
  });
  return <AdminShell kind="merchant" mobileTabs={mobileTabs} moreActive={!tabs.some(id=>id===current)} immersive={ready&&section==="ia"} title={sectionLabel(section,mode)} headerContent={headerContent} accountIdentity={accountIdentity} headerAction={ready&&section==="visao-geral"?<Link className="pt-shell-header-action" to="/painel" search={{secao:"produtos",novo:true}}><Plus className="pt-shell-icon" aria-hidden="true"/>Novo produto</Link>:undefined} quickSearch={<MerchantQuickSearch mode={mode} ready={ready}/>}
