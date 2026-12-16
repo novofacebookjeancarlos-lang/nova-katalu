@@ -55,7 +55,11 @@ export function defaultHomeBlocks(theme:Theme):HomeBlock[]{
    if(options?.showShippingBlock!==false)kinds.push("shipping");
    if(options?.showFaqBlock!==false)kinds.push("faq");
  }
- return kinds.map(kind=>({id:kind,kind}));
+ return kinds.map(kind=>{
+   const title=kind==="categories"?(id==="classico"?options?.departmentTitle:id==="vitrine2"?options?.categoryTitle:undefined):
+     kind==="products"?(id==="classico"?options?.productsTitle:id==="vitrine2"?options?.launchTitle:undefined):undefined;
+   return {id:kind,kind,...(title?{title}:{})};
+ });
 }
 export function savedHomeBlocks(theme:Theme,mode?:string):HomeBlock[]|undefined{
  const input=activeBuilder(theme,mode)?.home;

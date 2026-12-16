@@ -20,7 +20,7 @@ export function resolveStorefront(catalog: Catalog, query = "", category = "") {
   const options = layoutOptions.parse(catalog.theme.settingsByLayout?.[id]);
   return {
     layoutId: id, purchase, settings, products, categories, results,
-    columns: Math.max(1,Math.min(options?.columns ?? design.columns, 5, design.max)),
+    columns: Math.max(1,Math.min((catalog.sales_mode!=="storefront"?options?.builder?.styles?.products?.desktop?.columns:undefined) ?? options?.columns ?? design.columns, 5, design.max)),
     sectionOrder: options?.sections,
     showRelated: options?.showRelated !== false,
   };

@@ -197,7 +197,7 @@ export function Vitrine2SectionsEditor({
     </div>
     <h3 className="pt-editor-legend">Textos e títulos de cada seção</h3>
     <div className="pt-editor-form-grid">
-      {titles.map(({key,title,placeholder,max})=><label className="pt-editor-label" key={key}>{title}
+      {titles.filter(({key})=>catalog.sales_mode==="storefront"||!catalog.theme.settingsByLayout?.vitrine2?.builder?.home||!["launchTitle","categoryTitle"].includes(key)).map(({key,title,placeholder,max})=><label className="pt-editor-label" key={key}>{title}
         <Input maxLength={max} value={String(current?.[key]??"")} placeholder={placeholder}
           onChange={e=>save({[key]:e.target.value})}/>
       </label>)}
@@ -205,7 +205,7 @@ export function Vitrine2SectionsEditor({
     <h3 className="pt-editor-legend">Mostrar ou ocultar seções</h3>
     <p className="ui-muted">Para mudar a ordem dos blocos principais, utilize também “Configurações deste layout” mais abaixo.</p>
     <div className="pt-editor-stack">
-      {switches.map(({key,title,hint})=><label key={key} className="pt-editor-switch">
+      {switches.filter(({key})=>catalog.sales_mode==="storefront"||!catalog.theme.settingsByLayout?.vitrine2?.builder?.home||key==="showCollectionTiles").map(({key,title,hint})=><label key={key} className="pt-editor-switch">
         <input className="ui-choice-input" type="checkbox" checked={current?.[key]!==false}
           onChange={e=>save({[key]:e.target.checked})}/>
         <span><strong>{title}</strong><small className="pt-editor-note">{hint}</small></span>

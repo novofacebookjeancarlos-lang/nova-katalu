@@ -30,7 +30,7 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
  const selectedArea=areas.includes(area)||customAreas.some(block=>block.id===area)?area:areas[0]!;
  const properties=builder.styles?.[selectedArea]?.[device]??{};
  const controls=visualControls(id,selectedArea);
- const block=home.find(item=>item.id===selectedBlock);
+ const block=home.find(item=>item.id===selectedBlock)||home.find(item=>item.id===selectedArea);
  const allowed=availableHomeKinds(id).filter(kind=>kind==="text"||!home.some(item=>item.kind===kind));
  function snapshot():Snapshot{return {builder:theme.settingsByLayout?.[id]?.builder,sections:theme.settingsByLayout?.[id]?.sections};}
  function apply(patch:Snapshot){const previous=snapshot();if(JSON.stringify({...previous,...patch})===JSON.stringify(previous))return;setPast(old=>[...old.slice(-39),previous]);setFuture([]);updateLayout(id,patch);}
@@ -69,7 +69,7 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
  }
  function editBlock(patch:Partial<HomeBlock>){if(block)saveHome(home.map(item=>item.id===block.id?{...item,...patch}:item));}
  function editStyle<K extends keyof VisualProperties>(key:K,value:VisualProperties[K]|undefined){
-   const next={...properties};if(value===undefined)delete next[key];else next[key]=value;
+   if(properties[key]===value)return;const next={...properties};if(value===undefined)delete next[key];else next[key]=value;
    save({...builder,styles:{...builder.styles,[selectedArea]:{...builder.styles?.[selectedArea],[device]:next}}});
  }
  function resetDevice(){
@@ -82,8 +82,8 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
      <div className="pt-workspace-actions"><Button type="button" disabled={!past.length} onClick={undo}><Undo2 size={16}/>Desfazer</Button><Button type="button" disabled={!future.length} onClick={redo}><Redo2 size={16}/>Refazer</Button></div>
      <h3 className="pt-editor-legend">Estrutura da página inicial</h3>
      <p className="ui-muted">Adicione, remova e reorganize as seções. O conteúdo das categorias e produtos vem do cadastro da loja.</p>
-     <ol className="pt-editor-list">{home.map((item,index)=><li key={item.id} className="pt-editor-list-row" draggable onDragStart={event=>event.dataTransfer.setData("text/plain",item.id)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();const from=home.findIndex(x=>x.id===event.dataTransfer.getData("text/plain"));if(from>=0)move(from,index-from);}}>
-       <Button type="button" aria-pressed={selectedBlock===item.id} onClick={()=>{setSelectedBlock(item.id);setArea(item.id);}}>{item.title||blockNames[item.kind]}</Button>
+     <ol className="pt-editor-list">{home.map((item,index)=><li key={item.id} className="pt-editor-list-row pt-builder-row" draggable onDragStart={event=>event.dataTransfer.setData("text/plain",item.id)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();const from=home.findIndex(x=>x.id===event.dataTransfer.getData("text/plain"));if(from>=0)move(from,index-from);}}>
+       <Button className="pt-builder-select" type="button" aria-pressed={block?.id===item.id} onClick={()=>{setSelectedBlock(item.id);setArea(item.id);}}>{item.title||blockNames[item.kind]}</Button>
        <div className="pt-editor-order-actions">
          <Button type="button" disabled={!index} aria-label={"Subir "+blockNames[item.kind]} onClick={()=>move(index,-1)}><ArrowUp size={16}/></Button>
          <Button type="button" disabled={index===home.length-1} aria-label={"Descer "+blockNames[item.kind]} onClick={()=>move(index,1)}><ArrowDown size={16}/></Button>
@@ -95,7 +95,7 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
      {block&&<div className="pt-editor-stack">
        {(["categories","products","shipping","faq","text"] as HomeKind[]).includes(block.kind)&&<Field label="Título da seção"><Input maxLength={120} value={block.title??""} placeholder={blockNames[block.kind]} onChange={event=>editBlock({title:event.target.value})}/></Field>}
        {block.kind==="text"&&<Field label="Conteúdo da seção"><Textarea maxLength={2000} rows={4} value={block.text??""} onChange={event=>editBlock({text:event.target.value})}/></Field>}
-       <Button type="button" onClick={()=>setArea(block.id)}>Personalizar aparência desta seção</Button>
+       <Button type="button" onClick={()=>{setArea(block.id);}}>Personalizar aparência desta seção</Button>
      </div>}
      <p role="status" className="ui-sr-only">{status}</p>
    </Card>
