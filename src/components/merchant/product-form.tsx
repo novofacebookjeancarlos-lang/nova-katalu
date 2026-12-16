@@ -151,8 +151,9 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         setError("O novo limite não permite aumentar as fotos. Você pode manter ou reduzir as existentes.");return;
       }
       if(withOptions&&options.length>200){setError("O produto ultrapassa o limite técnico de 200 variações.");return;}
-      const result = await db.rpc("save_catalog_product_with_launch", {
+      const result = await db.rpc("save_catalog_product_with_subcategory", {
         shop, product: id, category: form.get("category") || null,
+        subcategory: form.get("subcategory") || null,
         product_name: form.get("name"), product_description: form.get("description"),
         promotional_price: form.get("promotion") === "" ? null : Math.round(Number(form.get("promotion")) * 100),
         product_cost: form.get("cost") === "" ? null : Math.round(Number(form.get("cost")) * 100),
@@ -191,9 +192,10 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <legend className="ui-sr-only">Informações do produto</legend><h2 className="pt-editor-legend" aria-hidden="true">Informações do produto</h2>
         <label className="pt-form-label"><span>Nome<span className="ui-required" aria-hidden="true">*</span></span><Input name="name" required maxLength={120} value={name} onChange={event => change("name", event.target.value)} /></label>
         <label className="pt-form-label">Descrição <Textarea name="description" rows={5} value={draft.description} onChange={event => change("description", event.target.value)} /></label>
-        <label className="pt-form-label">Categoria <Select name="category" value={category} onChange={event => change("category", event.target.value)}>
+        <label className="pt-form-label">Categoria <Select name="category" value={category} onChange={event => {change("category", event.target.value);change("subcategory", "");}}>
           <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
         </Select></label>
+        <label className="pt-form-label">Subcategoria (opcional)<Select name="subcategory" value={categories.find(item=>item.id===category)?.subcategories?.some(item=>item.id===draft.subcategory)?draft.subcategory:""} disabled={!category} onChange={event=>change("subcategory",event.target.value)}><option value="">Sem subcategoria</option>{(categories.find(item=>item.id===category)?.subcategories??[]).map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</Select></label>
         <label className="ui-choice"><input className="ui-choice-input" type="checkbox" checked={withOptions} disabled={hasSavedOptions} onChange={event => {
           if (!event.target.checked && options.length && !window.confirm("Salvar sem opções removerá as variações deste produto. Continuar?")) return;
           change("withOptions", event.target.checked);
@@ -282,7 +284,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         <ResilientImage sources={[photos[0]||options.find(v=>v.photo)?.photo||""]} alt="Capa do produto" className="pt-entity-image" fallback={<Camera aria-hidden="true"/>}/>
       </div>
       <div className="pt-editor-stack">
-        <span>{categories.find(item => item.id === category)?.name}</span>
+        <span>{[categories.find(item => item.id === category)?.name,categories.find(item=>item.id===category)?.subcategories?.find(item=>item.id===draft.subcategory)?.name].filter(Boolean).join(" / ")}</span>
         <strong>{name.trim() || "Produto sem nome"}</strong>
         {price !== "" && <div className="pt-money">
           {promotion !== "" && Number(promotion) < Number(price) ? <>

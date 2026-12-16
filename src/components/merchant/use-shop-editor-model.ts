@@ -1,3 +1,4 @@
+import { previewCategoryProjection } from "./preview-category-projection";
 import { useActionRevision } from "../../ui/vitrina/primitives";
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import { userErrorMessage } from "../../lib/user-errors";
@@ -79,13 +80,13 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   const hasUnsavedChanges=savedEditRevision!==editRevision;
   const editTheme=(next:SetStateAction<Theme>)=>{markEdited();setTheme(next);};
   const updateTheme=(values:Partial<Theme>)=>editTheme(current=>({...current,...values}));
-  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible) };
+  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, ...previewCategoryProjection(products,categories,theme) };
   const latestCategoryLoad = useRef(0);
   const refreshCategories = useCallback(async () => {
     const request = ++latestCategoryLoad.current;
     setCategoryState("loading");
     try {
-      const { data, error } = await readWorkspace(signal => db.from("categories").select("id,name,photo")
+      const { data, error } = await readWorkspace(signal => db.from("categories").select("id,name,photo,subcategories(id,name,category_id)")
         .eq("store_id", store.id).abortSignal(signal));
       if (request !== latestCategoryLoad.current) return false;
       if (error) {

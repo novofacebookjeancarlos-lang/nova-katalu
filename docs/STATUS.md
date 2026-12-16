@@ -1,5 +1,11 @@
 # STATUS — Nova Katáluu
 
+## 16/12/2026 — subcategorias (banco publicado, aplicação em candidato)
+
+- Migração `20261216195000_subcategories` aplicada no Supabase oficial. Verificação somente leitura: 1.717 produtos categorizados antes e depois, zero vínculos novos atribuídos automaticamente; RLS ativa e FK composta com SET NULL exclusivamente em subcategory_id. As três lojas disponíveis responderam à consulta pública com arrays válidos de produtos e subcategorias. Não foram alterados dados de clientes nem executadas exclusões de teste em produção.
+
+- Proprietário autorizou hierarquia de dois níveis e publicação. Categorias existentes permanecem principais; vínculo opcional do produto, integridade composta por loja e categoria, exclusão da subcategoria preserva produto e categoria. RPC canônica de produto continua responsável por autorização, estoque, preço e cotas. Vitrines mostram subcategorias apenas dentro da principal e com produtos elegíveis; Classic, Coleções e V2 reutilizam filtro e navegação. Sem alteração de checkout, Control ou plataforma original. Sem alegar homologação visual; publicação condicionada ao release obrigatório. Edição de subcategoria mantém categoria principal; para mover produtos, use o editor de produto.
+
 ## 16/12/2026 — correções visuais incrementais em produção (ordem do proprietário)
 
 - Base publicada PR #336: `91e2e871364674916788a8df0e1e4f0e07220a57`. O proprietário autorizou correções visuais diretas na main, sem homologação extensa, matrizes ou comparação de pixels manual; manter workflow de publicação, build, segredos, destino, health check e demais proteções existentes. Esta decisão substitui apenas a política anterior de homologação extensa para acabamento visual, não contratos comerciais ou de segurança.

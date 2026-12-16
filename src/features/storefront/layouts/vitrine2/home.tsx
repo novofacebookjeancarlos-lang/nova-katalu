@@ -1,3 +1,4 @@
+import { SubcategoryNavigation, categoryTitle } from "../../shared/subcategory-navigation";
 import {originalProductPrice,discountFacts} from "../../shared/display-price";
 import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
@@ -423,8 +424,9 @@ export function VitrineHome(props: StorefrontProps) {
           <section className="v2-list">
             <button onClick={() => choose()}>‹ Início</button>
             <h2>
-              {category || "Produtos"}
+              {categoryTitle(catalog,category) || "Produtos"}
             </h2>
+            {settings?.showCategories!==false&&<SubcategoryNavigation catalog={catalog} category={category} onSelect={choose}/>}
             {results.length ? (
               <div>{results.map(card)}</div>
             ) : !listing?.loading && (

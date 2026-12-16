@@ -20,6 +20,7 @@ export function useProductDraft(shop: string, product: MerchantProduct | undefin
     description: product?.description ?? "",
     featuredLaunch: copying ? false : product?.featured_launch === true,
     category: product?.category_id ?? "",
+    subcategory: product?.subcategory_id ?? "",
     price: currencyInput(product?.price_cents),
     promotion: currencyInput(product?.sale_price_cents),
     cost: currencyInput(product?.cost_cents),

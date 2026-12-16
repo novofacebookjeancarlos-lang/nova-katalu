@@ -7,6 +7,7 @@ import type { Category, MerchantProduct } from "./types";
 import { ResilientImage } from "../../features/storefront/shared/resilient-image";
 import { UiIsland, Button, Card, DataList, Field, Input, PageHeader, State, Dialog, Stack } from "../../ui";
 import { EntityIdentity, WorkspaceActions, WorkspaceForm, ActionMenu } from "../../ui/patterns/layout";
+import { Subcategories } from "./subcategories";
 import { productPhotoSources } from "../../lib/product-photo";
 import { MediaField } from "../media-field";
 import { PreviewImage } from "../../features/security-foundation/private-preview";
@@ -64,7 +65,7 @@ export function Categories({ db, shop, categories, products, productCountsReady,
         ? await db.rpc("commercial_category_mutation_with_photo",{...args,category_photo:photo})
         : await db.rpc("commercial_category_mutation",args);
       if (error) {
-        setError(error.code === "23503" ? "Remova os vínculos dos produtos antes de excluir." :
+        setError(error.code === "23503" ? "Não foi possível excluir a categoria. Atualize a página e tente novamente." :
           error.message?.startsWith("COMMERCIAL_CATEGORY_RIGHT_DENIED")?
           "O contrato da loja não permite aumentar ou editar categorias neste momento.":
           "Não foi possível salvar a alteração.");
@@ -86,8 +87,9 @@ export function Categories({ db, shop, categories, products, productCountsReady,
         {key:"actions",label:"Ações",render:category=><ActionMenu label={"Gerenciar "+category.name}><Button onClick={()=>{setError("");setPhoto(category.photo??null);setAction({type:"edit",category});}}><Pencil aria-hidden="true"/>Editar</Button><Button variant="danger" onClick={()=>{setError("");setAction({type:"delete",category});}}><Trash2 aria-hidden="true"/>Excluir</Button></ActionMenu>}
       ]}/>:<State kind="empty" title={search.trim()?"Nenhuma categoria corresponde à busca.":"Nenhuma categoria cadastrada"} description={search.trim()?"Experimente outro termo de busca.":"Crie uma categoria para organizar os produtos da loja."}/>}
     </Card>
+    <Subcategories db={db} shop={shop} categories={categories} refresh={refresh} notify={notify}/>
     {action&&<Dialog open description={action.type==="delete"?"Revise a categoria antes de excluir.":"Organize os produtos da loja por categoria."} title={action.type==="new"?"Nova categoria":action.type==="edit"?"Editar categoria":"Excluir categoria"} busy={busy||uploading} onClose={()=>{if(!busy&&!uploading)setAction(undefined);}}>
-      <WorkspaceForm onSubmit={submit}>{action.type==="delete"?<p>Excluir a categoria <strong>{name}</strong>?</p>:<>
+      <WorkspaceForm onSubmit={submit}>{action.type==="delete"?<p>Excluir a categoria <strong>{name}</strong>? As subcategorias serão removidas; os produtos permanecerão cadastrados, sem categoria.</p>:<>
           <Field label="Nome"><Input name="name" required maxLength={100} defaultValue={name} disabled={busy}/></Field>
           <div className="pt-editor-stack">
             <strong>Foto da categoria (opcional)</strong>

@@ -2,8 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MerchantProduct } from "./types";
 
 export const merchantProductPageSize = 50;
-const listColumns = "id,category_id,name,price_cents,sale_price_cents,photos,visible,archived_at,sku,variants(stock,photo)";
-export type ProductListRow = Pick<MerchantProduct, "id" | "category_id" | "name" | "price_cents" | "sale_price_cents" | "photos" | "visible" | "archived_at" | "sku"> & {
+const listColumns = "id,category_id,subcategory_id,name,price_cents,sale_price_cents,photos,visible,archived_at,sku,variants(stock,photo)";
+export type ProductListRow = Pick<MerchantProduct, "id" | "category_id" | "subcategory_id" | "name" | "price_cents" | "sale_price_cents" | "photos" | "visible" | "archived_at" | "sku"> & {
   variants: Array<Pick<MerchantProduct["variants"][number], "stock" | "photo">>;
 };
 export type ProductFilters = { query: string; category: string; visibility: string; sort: string };
