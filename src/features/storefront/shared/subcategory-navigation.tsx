@@ -49,7 +49,7 @@ export function CategoryMenuArrow({catalog,category,parent,onSelect}:CategoryPro
  },[open]);
  useEffect(()=>{close();},[category,parent]);
  if(children.length<=1)return null;
- return <span className="shop-category-disclosure">
+ return <div className="shop-category-disclosure">
   <button className="shop-category-arrow" type="button" ref={trigger} aria-label={"Subcategorias de "+parent} aria-expanded={open} aria-controls={id} onClick={event=>{
    const menu=panel.current;if(!menu)return;
    if(menu.matches(":popover-open")){close(true);return;}
@@ -59,7 +59,7 @@ export function CategoryMenuArrow({catalog,category,parent,onSelect}:CategoryPro
   <div className="shop-category-popover" ref={panel} id={id} popover="auto" role="group" aria-label={"Subcategorias de "+parent} onToggle={()=>setOpen(panel.current?.matches(":popover-open")??false)} onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();close(true);}}}>
    {children.map(item=><button type="button" key={item.key} aria-current={category===item.key?"true":undefined} onClick={()=>{close(true);onSelect(item.key);}}>{item.label}</button>)}
   </div>
- </span>;
+ </div>;
 }
 
 export function SubcategoryNavigation({catalog,category,onSelect}:CategoryProps){
@@ -69,7 +69,7 @@ export function SubcategoryNavigation({catalog,category,onSelect}:CategoryProps)
  const [all,...children]=entries(catalog,parent);
  return <nav className="shop-subcategories" aria-label={"Subcategorias de "+parent}>
   <div className="shop-subcategory-items">
-   <span className="shop-subcategory-all"><button type="button" aria-pressed={category===all.key} onClick={()=>onSelect(all.key)}>{all.label}</button><CategoryMenuArrow catalog={catalog} category={category} parent={parent} onSelect={onSelect}/></span>
+   <div className="shop-subcategory-all"><button type="button" aria-pressed={category===all.key} onClick={()=>onSelect(all.key)}>{all.label}</button><CategoryMenuArrow catalog={catalog} category={category} parent={parent} onSelect={onSelect}/></div>
    {children.map(item=><button type="button" key={item.key} aria-pressed={category===item.key} onClick={()=>onSelect(item.key)}>{item.label}</button>)}
   </div>
  </nav>;

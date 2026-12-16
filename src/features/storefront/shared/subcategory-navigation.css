@@ -16,10 +16,14 @@
 [data-storefront] .shop-category-popover button:hover,[data-storefront] .shop-subcategories button:hover{background:color-mix(in srgb,currentColor 5%,transparent)}
 [data-storefront] .shop-category-disclosure button:focus-visible,[data-storefront] .shop-subcategories button:focus-visible{outline:2px solid currentColor;outline-offset:-2px}
 [data-storefront="colecoes"] .seg-nav .shop-category-item>button{padding-inline-end:0}
-[data-storefront="colecoes"] .seg-nav .shop-category-item .shop-category-arrow{min-inline-size:32px;inline-size:32px;max-inline-size:32px}
+[data-storefront="colecoes"] .seg-nav .shop-category-item .shop-category-arrow{padding:0}
 [data-storefront="vitrine2"] .v2-header .shop-category-item{display:grid;grid-template-columns:minmax(0,1fr) auto}
 [data-storefront="vitrine2"] .v2-header .shop-category-item>button{inline-size:100%;min-inline-size:0;overflow-wrap:anywhere}
 [data-storefront="classico"] .virtual-departments .shop-category-card{position:relative;min-inline-size:0;block-size:100%}
 [data-storefront="classico"] .virtual-departments .shop-category-card>.shop-category-disclosure{position:absolute;inset-block-start:0;inset-inline-end:0}
 [data-storefront="classico"] .virtual-departments .shop-category-card>.shop-category-disclosure>.shop-category-arrow{background:var(--shop-surface,#fff);border-radius:var(--vt-radius-sm,7px);color:var(--shop-text,#222)}
 @media(prefers-reduced-motion:reduce){[data-storefront] .shop-category-arrow svg{transition:none}}
+
+[data-storefront] .shop-category-disclosure .shop-category-popover>button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;height:auto;min-height:44px;width:100%;font:inherit;white-space:normal;text-align:start;text-transform:none;letter-spacing:normal;color:inherit;background:transparent;border:0;border-radius:var(--vt-radius-sm,7px);padding:var(--vt-space-2,8px) var(--vt-space-3,12px)}
+[data-storefront] .shop-category-disclosure .shop-category-popover>button[aria-current="true"]{font-weight:650;background:color-mix(in srgb,currentColor 8%,transparent)}
+[data-storefront] .shop-category-disclosure .shop-category-popover>button:hover{background:color-mix(in srgb,currentColor 5%,transparent)}
