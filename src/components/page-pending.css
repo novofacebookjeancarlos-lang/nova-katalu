@@ -1,0 +1,18 @@
+/* Critical document fallback. Scope to skeleton markup; never hide actual pages. */
+.kat-page-pending,.kat-pending-lines,.kat-pending-products{box-sizing:border-box;min-inline-size:0;max-inline-size:100%;--kat-pending-fill:var(--shop-surface,var(--ui-color-disabled-bg,#edf0f4));--kat-pending-shape:color-mix(in srgb,var(--shop-text,#253247) 9%,var(--shop-surface,#fff));--kat-pending-gap:var(--vt-space-4,16px)}
+.kat-page-pending{min-block-size:100dvh;background:var(--shop-background,#fff);color:var(--shop-text,#171717)}
+.kat-pending-header{display:flex;align-items:center;justify-content:space-between;gap:var(--kat-pending-gap);padding:var(--kat-pending-gap) max(var(--kat-pending-gap),calc((100% - 1200px)/2));border-block-end:1px solid var(--kat-pending-shape)}
+.kat-pending-header>span,.kat-pending-lines>span,.kat-pending-product>span{display:block;border-radius:var(--vt-radius-sm,7px);background:var(--kat-pending-shape);block-size:var(--vt-space-3,12px);inline-size:100%;max-inline-size:100%;animation:kat-pending-pulse 1.4s ease-in-out infinite}
+.kat-pending-header>span{block-size:var(--vt-space-6,24px);inline-size:var(--vt-space-16,64px)}
+.kat-pending-header>span:first-child{inline-size:112px}
+.kat-pending-header>span:nth-child(2){inline-size:min(35%,320px)}
+.kat-pending-content{max-inline-size:1200px;margin-inline:auto;padding:clamp(16px,4vw,48px) var(--kat-pending-gap)}
+.kat-pending-lines{display:grid;gap:var(--vt-space-3,12px);padding:var(--kat-pending-gap);border-radius:var(--vt-radius-md,10px);background:var(--shop-surface,#fff)}
+.kat-pending-lines>span:nth-child(2){inline-size:72%}.kat-pending-lines>span:nth-child(3){inline-size:45%}
+.kat-pending-products{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--kat-pending-gap);margin-block:var(--vt-space-3,12px)}
+.kat-pending-product{min-inline-size:0;display:grid;gap:var(--vt-space-2,8px)}
+.kat-pending-product>span:first-child{block-size:auto;aspect-ratio:4/5;border-radius:var(--vt-radius-sm,7px)}
+.kat-pending-product>span:last-child{inline-size:45%}
+@keyframes kat-pending-pulse{50%{opacity:.55}}
+@media(max-width:650px){.kat-pending-products{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.kat-pending-header>span,.kat-pending-lines>span,.kat-pending-product>span{animation:none}}

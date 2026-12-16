@@ -1,13 +1,15 @@
-import { lazy, Suspense, useId } from "react";
+import { useId } from "react";
+// Eager renderers keep their scoped CSS in the SSR route dependency graph.
+// Rendering no longer suspends after the catalogue loader has resolved.
+import { ClassicStorefront } from "./layouts/classico/storefront";
+import { SegmentedStorefront } from "./layouts/segments/storefront";
+import { VitrineHome } from "./layouts/vitrine2/home";
 import { StoreFooter } from "./shared/store-footer";
 import { getThemeId } from "./config/defaults";
 import { activeBuilder,builderTheme } from "./config/builder";
 import { catalogBuilderCSS } from "./config/builder-visuals";
 import "./shared/type.css";
 import type { StorefrontProps } from "./shared/contracts";
-const ClassicStorefront = lazy(() => import("./layouts/classico/storefront").then(m => ({ default: m.ClassicStorefront })));
-const SegmentedStorefront = lazy(() => import("./layouts/segments/storefront").then(m => ({ default: m.SegmentedStorefront })));
-const VitrineHome = lazy(() => import("./layouts/vitrine2/home").then(m => ({ default: m.VitrineHome })));
 export function Storefront(props: StorefrontProps) {
   const instance="catalog-builder-"+useId().replace(/[^a-zA-Z0-9_-]/g,"");
   const layout=getThemeId(props.catalog.theme.layoutId);
@@ -19,5 +21,5 @@ export function Storefront(props: StorefrontProps) {
     <StoreFooter catalog={catalog} preview={props.preview}/>
   </div>;
   const css=catalogBuilderCSS(builder,layout,instance);
-  return <Suspense fallback={<p role="status">Carregando vitrine…</p>}>{builder?<div data-builder-instance={instance} style={{containerType:"inline-size",containerName:instance,minWidth:0,width:"100%"}}><style>{css}</style>{content}</div>:content}</Suspense>;
+  return builder?<div data-builder-instance={instance} style={{containerType:"inline-size",containerName:instance,minWidth:0,width:"100%"}}><style>{css}</style>{content}</div>:content;
 }

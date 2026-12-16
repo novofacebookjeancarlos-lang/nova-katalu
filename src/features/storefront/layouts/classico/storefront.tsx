@@ -1,3 +1,4 @@
+import { PendingProducts } from "../../../../components/page-pending";
 import { SubcategoryNavigation, CategoryMenuArrow, categoryTitle, hasSubcategories } from "../../shared/subcategory-navigation";
 import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
@@ -105,7 +106,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
           <button type="button" onClick={() => { setAllProducts(true); scrollToProducts(); }}>Ver todos os produtos <ChevronRight size={16} aria-hidden /></button>
         </div>
       </div> : results.length ? grid(results) : listing?.loading ? null : <p role="status">Nenhum produto encontrado.</p>}
-      {!curatedHome && <>{listing?.loading && <p role="status">Carregando produtos…</p>}
+      {!curatedHome && <>{listing?.loading && <PendingProducts/>}
       {listing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={listing.retry}>Tentar novamente</button></p>}
       {!listing?.loading && !listing?.failed && listing?.hasMore && <button className="button" data-layout-control="classico" data-control-kind="button" data-variant="primary" type="button" onClick={listing.loadMore}>Carregar mais produtos</button>}</>}
     </div>,

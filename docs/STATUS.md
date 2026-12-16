@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 16/12/2026 — eliminar flash sem CSS e carregamentos de página crus
+
+- Ordem do proprietário: eliminar o texto cru e o primeiro frame sem estilo. Causa identificada por inspeção: renderizadores públicos React.lazy suspendiam após a consulta, e rota pública só importava parte do V2 estaticamente. Renderização pública agora síncrona após o loader, com dependências CSS no grafo estático e stylesheet render-blocking selecionado pelo tema no head. Sem espera artificial, sem ocultar a página pronta, sem mudar cache ou consulta. Skeleton crítico inline no documento antes da hidratação, reutilizado no fallback de rota, lista pública e ilhas do lojista; status acessível sem texto cru. Mantidos os três layouts isolados, tokens da loja, checkout, Control e plataforma antiga. Build e health check obrigatórios; revisão visual real pendente. A importação estática dos três renderizadores aumenta o código inicial em troca de eliminar a suspensão tardia; não inclui dados adicionais do cliente.
+
 ## 16/12/2026 — navegação visual de subcategorias
 
 - Ordem do proprietário: substituir o campo select público por submenu horizontal visível ao entrar na categoria, com seleção destacada e seta que abre a lista completa. Categoria principal continua navegável pelo nome, seta independente. Aplicado em Coleções, Clássico e V2, incluindo prévia, sem alterar filtro SQL, dados ou checkout. Popover nativo evita recorte em menus com scroll; respeita teclado, escape e redução de movimento. Somente apresentação; sem novas matrizes manuais. Build e health check pelo release automático.

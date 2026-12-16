@@ -1,0 +1,11 @@
+/* Render-blocking public CSS; import the existing isolated layout styles, never copy selectors. */
+@import "./subcategory-navigation.css";
+@import "./store-footer.css";
+@import "../layouts/segments/floating-contact.css";
+@import "../layouts/segments/foundation.css";
+@import "../layouts/segments/media.css";
+@import "../layouts/segments/multi-variant.css";
+@import "../layouts/segments/photo-zoom.css";
+@import "../layouts/segments/segments.css";
+@import "../layouts/segments/banner-carousel.css";
+@import "../layouts/segments/builder.css";

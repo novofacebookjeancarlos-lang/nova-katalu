@@ -1,0 +1,12 @@
+/* Render-blocking public CSS; import the existing isolated layout styles, never copy selectors. */
+@import "./subcategory-navigation.css";
+@import "./store-footer.css";
+@import "../layouts/classico/floating-contact.css";
+@import "../layouts/classico/foundation.css";
+@import "../layouts/classico/media.css";
+@import "../layouts/classico/builder.css";
+@import "../layouts/classico/banner-carousel.css";
+@import "../layouts/classico/multi-variant.css";
+@import "../layouts/classico/detail.css";
+@import "../layouts/classico/photo-zoom.css";
+@import "../layouts/classico/classico.css";

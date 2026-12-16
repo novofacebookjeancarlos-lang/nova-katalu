@@ -1,5 +1,6 @@
 import { useState, useLayoutEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { PendingLines } from "../components/page-pending";
 import styles from "./foundation.css?inline";
 /** The new CSS is loaded only inside a shadow tree. Legacy rules (even !important)
  * cannot address its descendants. Native dialogs remain in the same tree.
@@ -18,5 +19,5 @@ export function UiIsland({children,publicPreview}:{children:ReactNode;publicPrev
     }
     setTarget(target);
   },[]);
-  return <div ref={host} data-ui-island="v1">{target&&publicPreview&&<div slot="public-preview">{publicPreview}</div>}{!target&&<div className="pt-boot-placeholder" role="status" aria-label="Carregando conteúdo"><span aria-hidden="true"/><span aria-hidden="true"/><span aria-hidden="true"/></div>}{target&&createPortal(children,target)}</div>;
+  return <div ref={host} data-ui-island="v1">{target&&publicPreview&&<div slot="public-preview">{publicPreview}</div>}{!target&&<PendingLines/>}{target&&createPortal(children,target)}</div>;
 }
