@@ -742,6 +742,19 @@ jobs:
           if(!base.includes(marker)||readFileSync("scripts/visual-foundation-scope.mjs","utf8")!==expected)throw Error("Dashboard scope must be exact additive migration");
           writeFileSync(authority,expected);
           NODE
+            elif [ "$RECONSTRUCTION_BRANCH" = "reconstrucao-visual/lojista-integral" ]; then
+              # Emenda 12: exact union of the already reviewed Dashboard and Appearance partitions.
+              node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from "node:fs";
+          const authority="artifacts/legacy-ratchet-engine/visual-foundation-scope.mjs";
+          const base=readFileSync(authority,"utf8");
+          const marker='  "tests/fixtures/ui-foundation.css",';
+          const approved=['src/ui/patterns/dashboard.tsx','src/ui/patterns/dashboard.css','src/ui/patterns/admin-shell.css','src/ui/screens/dashboard.css','src/ui/patterns/appearance.css','src/ui/screens/appearance.css'];
+          const extra=approved.filter(p=>!base.includes('  "'+p+'",')).map(p=>'  "'+p+'",\n').join("");
+          const expected=base.replace(marker,extra+marker);
+          if(!base.includes(marker)||readFileSync("scripts/visual-foundation-scope.mjs","utf8")!==expected)throw Error("Integrated scope must equal the six reviewed additive paths");
+          writeFileSync(authority,expected);
+          NODE
             elif [ "$RECONSTRUCTION_BRANCH" = "reconstrucao-visual/appearance-flux" ]; then
               # The existing base authority is preserved; only the two explicit, reviewed
               # Appearance paths enter the foundation scope. No glob or legacy exclusions.

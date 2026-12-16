@@ -3,13 +3,13 @@ import { Purchases } from "../../features/purchases/index";
 import { Marketing } from "../../features/marketing/index";
 import { AIWorkspace } from "../../features/merchant-ai/workspace";
 import { sections, type Section } from "./navigation";
-import { LoadingState } from "../../ui/vitrina/dashboard";
+import { UiIsland, Card, Skeleton, Button as ActionButton, InlineNotice as InlineStatus, State } from "../../ui";
 import { Overview, OverviewLoading, OverviewError } from "./overview";
 import { useMerchantOverview } from "./use-merchant-overview";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { defaultTheme, type SalesMode, type Theme } from "../../lib/catalog";
 import { getThemeId } from "../../features/storefront/config/defaults";
-import { ActionButton, InlineStatus } from "../../ui/vitrina/primitives";
+
 import { StorePreview } from "./store-preview";
 import { Products } from "./products";
 import { Orders } from "../../features/orders";
@@ -50,19 +50,19 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   return <PrivatePreviewProvider db={db} shop={store.id}>
     <p className="merchant-feedback" role="status">{status}</p>
     {panelOpen && section !== "previa" && section !== "loja-frete" && section !== "loja-integracoes" && section !== "dominio" && section !== "pedidos" && section !== "catalogo-pedidos" && section !== "loja-pedidos" && section !== "compras" && section !== "faturamento" && section !== "contas-pagar" && section !== "catalogo-config" && section !== "loja-config" && section !== "estoque" && section !== "importar" && section !== "categorias" && section !== "clientes" && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "configurar-loja" && section !== "ia" && section !== "marketing" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
-    {panelOpen && waitsForWorkspace && (!dataReady || (needsCategories && !hasCategoryData && categoryState === "loading")) && <LoadingState label="Carregando dados da loja"/>}
-    {panelOpen && (waitsForWorkspace || section === "produtos") && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
-      <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}
-    {panelOpen && needsCategories && categoryState === "error" && <div className="card" role="alert">
+    {panelOpen && waitsForWorkspace && (!dataReady || (needsCategories && !hasCategoryData && categoryState === "loading")) && <UiIsland><Card><Skeleton label="Carregando dados da loja"/></Card></UiIsland>}
+    {panelOpen && (waitsForWorkspace || section === "produtos") && loadFailed && <UiIsland><Card><div role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
+      <ActionButton type="button" onClick={() => void refresh()}>Tentar novamente</ActionButton></div></Card></UiIsland>}
+    {panelOpen && needsCategories && categoryState === "error" && <UiIsland><Card><div role="alert">
       <p>Não foi possível carregar as categorias.</p>
       <ActionButton type="button" variant="secondary" onClick={() => void refreshCategories()}>Tentar novamente</ActionButton>
-    </div>}
-    {panelOpen && needsOrders && ordersFailed && <div className="card" role="alert">
+    </div></Card></UiIsland>}
+    {panelOpen && needsOrders && ordersFailed && <UiIsland><Card><div role="alert">
       <p>Não foi possível carregar os pedidos.</p>
       <ActionButton type="button" variant="secondary" onClick={() => void refreshOrders()}>Tentar novamente</ActionButton>
-    </div>}
+    </div></Card></UiIsland>}
     {panelOpen && needsOrders && !ordersLoading && !ordersFailed && orders.length >= merchantOrdersWindow &&
-      <InlineStatus>Dados de pedidos referentes aos últimos {merchantOrdersWindow} pedidos.</InlineStatus>}
+      <UiIsland><InlineStatus>Dados de pedidos referentes aos últimos {merchantOrdersWindow} pedidos.</InlineStatus></UiIsland>}
     {onOverview && overview.failed && <OverviewError retry={overview.retry}/>}
     {onOverview && !overview.summary && !overview.failed && <OverviewLoading/>}
     {onOverview && overview.summary && <Overview summary={overview.summary} slug={store.slug} published={step === 7} storeName={store.draft?.name || store.slug} />}
@@ -87,15 +87,15 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
       <Products key={creatingProduct ? "new" : "list"} startNew={creatingProduct}
         onCloseNew={() => void navigate({ search: { secao: "produtos", novo: undefined }, replace: true })}
         db={db} shop={store.id} categories={categories} editorReady={hasCategoryData && !!limits} limits={limits} refresh={refresh} notify={showSuccess} />
-      {step < 7 && !creatingProduct && <section className="vt-surface" aria-label="Publicação da vitrine">
+      {step < 7 && !creatingProduct && <UiIsland><Card title="Publicação da vitrine">
         <InlineStatus>{products.some(product => product.visible) ? "Sua vitrine pode ser publicada." : "Cadastre um produto visível para publicar sua vitrine."}</InlineStatus>
         <ActionButton type="button" variant="primary" disabled={savingStep || !dataReady || loadFailed || !products.some(product => product.visible)} onClick={() => void publish()}>
           {savingStep ? "Publicando…" : "Publicar minha vitrine"}
         </ActionButton>
-      </section>}
+      </Card></UiIsland>}
     </>}
     {panelOpen && section === "categorias" && !hasCategoryData && categoryState === "loading" &&
-      <LoadingState label="Carregando categorias"/>}
+      <UiIsland><Card><Skeleton label="Carregando categorias"/></Card></UiIsland>}
     {panelOpen && section === "categorias" && hasCategoryData &&
       <Categories removeCategory={removeCategory} db={db} shop={store.id} categories={categories}
         products={categoryProducts ?? []} productCountsReady={productCountsReady} refresh={refreshCategories} notify={showSuccess} />}
@@ -108,10 +108,10 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "loja-frete" && (salesMode==="storefront"?<MerchantShipping db={db} catalog={catalog} update={values=>{const persisted={...theme,...values};setTheme(persisted);onSaved(persisted,7);}}/>:<ModeNotice/>)}
     {panelOpen && section === "contas-pagar" && <CatalogFinance db={db} shop={store.id}/>}
     {panelOpen && section === "importar" && !limits && (!dataReady ?
-      <LoadingState label="Carregando limites de importação"/> : <div className="card" role="alert">
+      <UiIsland><Card><Skeleton label="Carregando limites de importação"/></Card></UiIsland> : <UiIsland><Card><div role="alert">
         <p>Não foi possível carregar os limites de importação.</p>
         <ActionButton type="button" variant="secondary" onClick={() => void refresh()}>Tentar novamente</ActionButton>
-      </div>)}
+      </div></Card></UiIsland>)}
     {panelOpen && section === "importar" && limits && <CatalogImport db={db} shop={store.id} limits={limits} refresh={refresh} />}
     {panelOpen && section === "estoque" && dataReady && !loadFailed && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={showSuccess} />}
     {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} orders={orders} />}
@@ -121,4 +121,4 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   </PrivatePreviewProvider>;
 }
 
-function ModeNotice(){return <section className="vt-surface" style={{padding:20}}><h2>Recurso da loja virtual</h2><p>O pagamento online e o frete integrado estão disponíveis na loja virtual.</p></section>;}
+function ModeNotice(){return <UiIsland><State kind="empty" title="Recurso da loja virtual" description="O pagamento online e o frete integrado estão disponíveis na loja virtual."/></UiIsland>;}

@@ -43,3 +43,5 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 - Integrações de pagamento/frete, domínio (DNS, copiar, conectar/desconectar), modo de entrega, dimensões individuais/em massa e assistente de configuração inicial migrados. Mesmas autorizações, APIs e locks. Não habilitados conectores em standby. Validação pendente.
 
 - Cupons/campanhas (incluindo validade, condições, compartilhamento) e Minha Vitrine migrados. Prévia usa o slot light DOM da mesma fundação, preservando os layouts públicos. Corrigido fechamento JSX de settings com substituição por função (MerchantSettings e SalesSettings separadamente).
+
+- Revisão de integração: tratamento de carregamento/erro dos destinos migrado para Skeleton/Card/State oficiais. A matriz dirigida acrescenta todos os destinos habilitados nas duas modalidades, em sete larguras, com capturas, abertura de detalhes e formulários; não constitui validação de todas as mutations. A catraca integral aceita exclusivamente a união exata dos seis caminhos de Dashboard/Aparência já revisados, mantendo o motor da base e sem exclusões novas.

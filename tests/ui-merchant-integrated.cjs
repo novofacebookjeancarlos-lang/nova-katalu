@@ -22,7 +22,7 @@ const secondPhoto="/store-demos/moda-1-2.webp";
 const validId="00000000-0000-4000-8000-000000000045";
 
 function makeFixtures(mode){
- const store={id:storeId,slug:"loja-fixture",owner_id:owner.id,onboarding_step:7,
+ const store={checkout_delivery_mode:"integrated",id:storeId,slug:"loja-fixture",owner_id:owner.id,onboarding_step:7,
   sales_mode:mode,suspended_at:null,draft:{name:"Vitrine de Teste",segment:"Moda",font:"moderno",layoutId:"classico",palette:undefined}};
  const products=[
   {id:"product-1",store_id:storeId,category_id:"category-1",name:"Camisa Linho Areia",
@@ -89,6 +89,7 @@ async function fixtures(page,data,calls){
    if(method==="PATCH"){data.customers=data.customers.map(x=>x.id===id?{...x,...p}:x);return route.fulfill({json:{id}});}
    data.customers=data.customers.filter(x=>x.id!==id);return route.fulfill({json:{id}});
   }
+  if(key==="stores"&&request.headers()["accept"]?.includes("vnd.pgrst.object"))return route.fulfill({json:data.store});
   if(key==="products"&&url.searchParams.get("id")?.startsWith("eq."))return route.fulfill({json:data.products.find(x=>x.id===url.searchParams.get("id").slice(3))??null});
   return route.fulfill({json:({user:owner,...data})[key]??[]});
  });
@@ -133,5 +134,33 @@ async function capture(page,width,section,stage){
   }
   await context.close();
  }
- console.log("INTEGRATED_REPORT",JSON.stringify(report));assert.ok(report.length===widths.length*3&&report.every(r=>r.ok),"Todas as jornadas dirigidas são obrigatórias");
+ // Test every enabled destination in both sales modes, retaining business feature gates.
+ const destinations={
+  common:[["visao-geral","Visão geral"],["configurar-loja",null],["configuracao","Aparência"],["produtos","Produtos"],["categorias","Categorias"],["estoque","Estoque"],["importar","Importar produtos"],["compras","Compras e fornecedores"],["pedidos","Pedidos"],["catalogo-pedidos","Pedidos"],["loja-pedidos","Pedidos"],["clientes","Clientes"],["dominio","Domínio próprio"],["previa","Minha vitrine"]],
+  catalog:[["catalogo-config","Pagamento e recebimento pelo WhatsApp"],["faturamento","Financeiro do catálogo"]],
+  storefront:[["loja-config","Meios de pagamento da loja virtual"],["loja-frete","Frete e retirada"],["loja-integracoes","Integrações"],["marketing",null],["faturamento","Vendas confirmadas"],["contas-pagar","Financeiro do catálogo"]]
+ };
+ for(const mode of ["catalog","storefront"])for(const width of widths){
+  const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",...(width===390?{recordVideo:{dir:path.join(output,"video",mode),size:{width,height:900}}}:{})});
+  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));await fixtures(page,makeFixtures(mode),[]);
+  for(const [section,title] of [...destinations.common,...destinations[mode],["conta","Minha conta"]]){
+   const row={width,mode,section,kind:"destino",ok:false,errors:[]};
+   try{
+    if(section==="conta"){await page.goto(origin+"/conta");await page.getByRole("heading",{name:"Informações da conta",exact:true}).waitFor({timeout:15000});}
+    else{await ready(page,section);if(title)await page.getByRole("heading",{name:title,exact:true}).first().waitFor({timeout:15000});else await page.locator('[data-ui-island="v1"]').first().waitFor({timeout:15000});}
+    const island=page.locator('[data-ui-island="v1"]').first();await island.waitFor({timeout:15000});
+    await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-ui-island="v1"]')).some(x=>x.shadowRoot?.querySelector('.ui-root h1,.ui-root h2,.ui-root h3')),{timeout:15000});
+    assert.equal(await island.evaluate(e=>getComputedStyle(e.shadowRoot.querySelector(".ui-root")).fontFamily.split(",")[0].replaceAll('"',"")),"Inter");
+    await capture(page,width,mode+"-"+section,"destino");
+    if(section==="configuracao"){await page.getByRole("tab",{name:"Dados e contatos"}).click();await page.getByRole("heading",{name:"Dados e contatos",exact:true}).waitFor();await capture(page,width,mode+"-dados","destino");}
+    if(section==="pedidos"){await page.getByRole("button",{name:"Ver pedido de Carla Teste"}).click();const dialog=page.getByRole("dialog",{name:"Pedido #1008"});await dialog.waitFor();await capture(page,width,mode+"-pedidos","detalhe");await dialog.getByRole("button",{name:"Fechar pedido",exact:true}).click();await dialog.waitFor({state:"hidden"});}
+    if(section==="compras"){await page.getByRole("button",{name:"Fornecedores",exact:true}).click();await page.getByRole("button",{name:"Novo fornecedor"}).click();await page.getByRole("heading",{name:"Novo fornecedor",exact:true}).waitFor();await capture(page,width,mode+"-fornecedores","formulario");}
+    if(section==="contas-pagar"||section==="faturamento"&&mode==="catalog"){await page.getByRole("button",{name:"Nova despesa"}).click();const dialog=page.getByRole("dialog",{name:"Nova despesa"});await dialog.waitFor();await capture(page,width,mode+"-"+section,"despesa");await dialog.getByRole("button",{name:"Fechar",exact:true}).click();await dialog.waitFor({state:"hidden"});}
+    row.ok=true;
+   }catch(e){row.error=String(e.stack||e);console.error("INTEGRATED_FAILURE",width,mode,section,row.error);await page.screenshot({path:path.join(output,width+"-"+mode+"-"+section+"-error.png")}).catch(()=>{});}
+   finally{row.errors=errors.splice(0);if(row.errors.length)row.ok=false;report.push(row);fs.writeFileSync(path.join(output,"report.json"),JSON.stringify(report,null,2));}
+  }
+  await context.close();
+ }
+ console.log("INTEGRATED_REPORT",JSON.stringify(report));const expected=widths.length*(3+destinations.common.length*2+destinations.catalog.length+destinations.storefront.length+2);assert.ok(report.length===expected&&report.every(r=>r.ok),"Todas as jornadas dirigidas são obrigatórias");
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{await browser?.close();server.kill();});
