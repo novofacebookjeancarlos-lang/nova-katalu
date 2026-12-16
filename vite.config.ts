@@ -8,6 +8,9 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { legacyCssLayers } from "./scripts/legacy-css-layer";
 
 export default defineConfig({ nitro: true, vite: {
+  // Browser evidence is written during measurements, not during source edits.
+  // Keep normal source HMR active; never reload CSS on generated reports/screenshots.
+  server: { watch: { ignored: ["**/artifacts/**"] } },
   css: { postcss: { plugins: [legacyCssLayers()] } },
   optimizeDeps: { exclude: ["cloudflare:workers"], include: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "@supabase/supabase-js", "motion/react", "lucide-react"] },
 } });

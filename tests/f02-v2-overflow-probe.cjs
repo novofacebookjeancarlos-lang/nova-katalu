@@ -99,9 +99,15 @@ if(require.main===module){
  }
  // Observer lives in every document, including the initial SSR stream and
  // any document replaced by the Vite optimizer. Node owns the evidence.
- async function observe(page,events){
+ async function observe(page,events,browserEvents){
+  await page.exposeBinding("__f02BrowserEvent",({frame},sample)=>{if(frame===page.mainFrame())browserEvents.push(sample);});
   await page.exposeBinding("__f02Report",({frame},sample)=>{if(frame===page.mainFrame())events.push(sample);});
   await page.addInitScript(()=>{
+   // Observe without preventDefault: every original pageerror remains a hard failure.
+   window.addEventListener("unhandledrejection",e=>{
+    const reason=e.reason,target=reason?.target;
+    window.__f02BrowserEvent({kind:"unhandledrejection",type:reason?.constructor?.name??null,message:reason?.message??String(reason),stack:reason?.stack??null,target:target?.tagName??null,href:target?.href??null,time:performance.now(),doc:performance.timeOrigin}).catch(()=>{});
+   });
    let previous="";
    function sample(){
     const home=document.querySelector(".v2-home"),pdp=document.querySelector("[data-vitrine2-product]");
@@ -248,8 +254,8 @@ if(require.main===module){
    for(let pair=1;pair<=12;pair++){
     const context=await browser.newContext({viewport:{width,height:900}});
     const page=await context.newPage();
-    const errors=[],requests=[],events=[],priorPages=[];
-    await observe(page,events);
+    const errors=[],requests=[],events=[],priorPages=[],browserEvents=[];
+    await observe(page,events,browserEvents);
     page.on("pageerror",e=>errors.push({message:String(e),stack:e.stack||null,url:page.url()}));
     page.on("requestfailed",req=>requests.push({url:req.url(),error:req.failure()?.errorText}));
     try{
@@ -276,10 +282,10 @@ if(require.main===module){
       }
       catch(e){record.error=String(e);record.frames=events.slice(record.eventStart);await page.screenshot({path:path.join(output,"failure-"+pair+"-"+mode+".png"),fullPage:true}).catch(()=>{});}
       finally{
-       record.pageErrors=errors.splice(0);record.failedRequests=requests.splice(0);
+       record.pageErrors=errors.splice(0);record.failedRequests=requests.splice(0);record.browserEvents=browserEvents.splice(0);
        if(record.pageErrors.length){record.pass=false;record.reasons=[...(record.reasons||[]),"page-error"];}
        save();
-       console.log("F02_OVERFLOW",JSON.stringify({pair,mode,pass:record.pass,width:record.atOriginalGate?.scrollWidth,home:record.home?.scrollWidth,frames:record.frames?.map(f=>({surface:f.surface,width:f.width,doc:f.doc})),reasons:record.reasons,documentUnchanged:record.documentUnchanged,error:record.error,pageErrors:record.pageErrors}));
+       console.log("F02_OVERFLOW",JSON.stringify({pair,mode,pass:record.pass,width:record.atOriginalGate?.scrollWidth,home:record.home?.scrollWidth,frames:record.frames?.map(f=>({surface:f.surface,width:f.width,doc:f.doc})),reasons:record.reasons,documentUnchanged:record.documentUnchanged,error:record.error,pageErrors:record.pageErrors,browserEvents:record.browserEvents}));
        if(record.atOriginalGate&&record.atOriginalGate.scrollWidth!==width)console.log("F02_OVERFLOW_GEOMETRY",JSON.stringify(record.atOriginalGate));
       }
      }
