@@ -31,7 +31,12 @@ test("TailAdmin text, selected states, control boundaries and focus retain WCAG 
  assert.equal(palette["--vt-blue"],"#465fff","primary TailAdmin color remains unchanged");
 });
 test("Selected import steps and tinted administrative text use the high-contrast action ink",()=>{
- assert.match(read("src/components/merchant/catalog-operations.css"),/\.vt-import-steps \[aria-current=step\]\s*\{\s*color:var\(--vt-blue-hover\);\s*background:var\(--vt-catalog-soft\)/);
+ const importer=read("src/components/merchant/catalog-import.tsx");
+ assert.match(importer,/aria-current=\{!backup\?"step":undefined\}/);
+ assert.match(importer,/aria-current=\{backup\?"step":undefined\}/);
+ const ui=Object.fromEntries([...read("src/ui/tokens.css").matchAll(/(--ui-color-[\w-]+):\s*(#[\da-f]{6});/gi)].map(m=>[m[1],m[2]]));
+ assert.ok(ratio(ui["--ui-color-info"],ui["--ui-color-info-bg"])>=4.5,"Active import step meets AA");
+ assert.match(read("src/ui/primitives/surface.css"),/\.ui-badge\[data-tone="info"\][^{]*\{[^}]*background:var\(--ui-color-info-bg\);\s*color:var\(--ui-color-info\)/);
  assert.match(read("src/features/control/design-system.css"),/\.design-gallery-secondary\{[^}]*background:var\(--vt-blue-tint\)[^}]*color:var\(--vt-blue-hover\)/);
  assert.match(read("src/ui/vitrina/motion/interactions.css"),/\[role=tab\]\[aria-selected=true\]\{[^}]*color:var\(--vt-blue-hover\)/);
  assert.match(read("src/ui/vitrina/primitives.css"),/\.vt-tab-list button\[aria-selected="true"\]\{color:var\(--vt-action-ink,var\(--vt-blue\)\)/);
@@ -41,7 +46,7 @@ test("Search landmarks have distinct accessible names, separate from input label
  const customers=read("src/features/customers/customers.tsx");
  assert.match(navigation,/<form\b(?=[^>]*\brole="search")(?=[^>]*\baria-label="Navegação por seções do painel")(?=[^>]*\bdata-admin-search\b)[^>]*>/);
  assert.match(navigation,/<input\b(?=[^>]*\bref=\{field\})(?=[^>]*\baria-label="Buscar no painel")(?=[^>]*\bclassName="pt-shell-search-input")[^>]*>/);
- assert.match(customers,/<form className="vt-toolbar vt-customers-search" role="search" aria-label="Busca de clientes da loja"/);
+ assert.match(customers,/<WorkspaceForm role="search" aria-label="Busca de clientes da loja"/);
  assert.match(read("src/ui/patterns/admin-shell.css"),/\.pt-shell-search-input\s*\{[^}]*border:var\(--ui-border-width\) solid var\(--ui-color-control-border\)/);
  const uiTokens=read("src/ui/tokens.css");
  const control=/--ui-color-control-border:\s*(#[\da-f]{6});/i.exec(uiTokens),canvas=/--ui-color-canvas:\s*(#[\da-f]{6});/i.exec(uiTokens);
@@ -62,13 +67,14 @@ test("Shared empty results are text, never a heading level chosen by typography"
  assert.match(empty,/<strong>\{title\}<\/strong>/);
  assert.doesNotMatch(empty,/<h[1-6]\b/);
  for(const [path,style] of [["src/features/orders/merchant-orders.tsx","orders-empty"],["src/components/merchant/products.tsx","products-empty"]]){
-  assert.ok(read(path).includes('<EmptyMessage className="'+style+'"'));
+  assert.ok(read(path).includes('<State kind="empty"'),style);
+  assert.doesNotMatch(read("src/ui/primitives/surface.tsx").split("export function State")[1].split("export function Loading")[0],/<h[1-6]\b/);
  }
 });
 test("Variant summary belongs to the named fieldset and is not a skipped heading",()=>{
- assert.match(read("src/components/merchant/product-form.tsx"),/<legend>Combinações<\/legend>/);
+ assert.match(read("src/components/merchant/product-form.tsx"),/<legend[^>]*>Combinações<\/legend>/);
  const editor=read("src/components/variant-editor.tsx");
- assert.match(editor,/<p className="variant-summary">Combinações/);
+ assert.match(editor,/<p className="ui-muted">Combinações/);
  assert.doesNotMatch(editor,/<h[1-6]>Combinações/);
 });
 test("Named product thumbnails use the canonical decorative-label component",()=>{
@@ -76,7 +82,7 @@ test("Named product thumbnails use the canonical decorative-label component",()=
  const label=thumbnail.slice(thumbnail.indexOf("export function ProductThumbnailLabel"));
  assert.match(label,/<ProductThumbnail src=\{src\} sources=\{sources\} alt=""/);
  const products=read("src/components/merchant/products.tsx");
- assert.match(products,/<ProductThumbnailLabel sources=\{productPhotoSources\(product\)\}/);
+ assert.match(products,/<EntityIdentity image=\{<ResilientImage sources=\{productPhotoSources\(product\)\} alt=""/);
  assert.doesNotMatch(products,/<ProductThumbnail[^>]*alt=\{product\.name\}/);
 });
 

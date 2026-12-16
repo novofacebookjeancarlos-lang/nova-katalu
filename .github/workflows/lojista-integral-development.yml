@@ -41,6 +41,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
   merchant:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [360, 390, 768, 1024, 1358, 1440, 1920]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -64,7 +68,7 @@ jobs:
           node scripts/check-css-ratchet.mjs
       - name: Functional contracts
         if: ${{ !cancelled() }}
-        run: node --test tests/merchant-final-visual-regressions.test.mjs tests/merchant-admin-shell-unified.test.mjs tests/merchant-overview-summary.test.mjs
+        run: node --test tests/merchant-final-visual-regressions.test.mjs tests/merchant-admin-shell-unified.test.mjs tests/merchant-overview-summary.test.mjs tests/design-system-authority.test.mjs tests/f04b-admin-accessibility.test.mjs
       - name: Build
         if: ${{ !cancelled() }}
         run: npm run build
@@ -73,11 +77,13 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Real application, isolated merchant journeys
         if: ${{ !cancelled() }}
+        env:
+          MERCHANT_TEST_WIDTH: ${{ matrix.width }}
         run: node tests/ui-merchant-integrated.cjs
       - name: Evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: lojista-integral-${{ github.sha }}
+          name: lojista-integral-${{ github.sha }}-${{ matrix.width }}
           path: artifacts/lojista-integral/
           retention-days: 14

@@ -18,6 +18,7 @@
   .ui-skeleton-group { display:grid; gap:var(--ui-space-3); }
   .ui-skeleton { display:block; min-block-size:var(--ui-skeleton-height); border-radius:var(--ui-radius-sm); background:var(--ui-color-disabled-bg); }
   .ui-state { display:grid; justify-items:start; gap:var(--ui-space-2); padding:var(--ui-space-4); min-inline-size:0; }
+  .ui-state-title { font-size:var(--ui-font-size-lg); line-height:var(--ui-leading-tight); font-weight:var(--ui-font-weight-semibold); }
   .ui-state-icon { inline-size:var(--ui-icon); block-size:var(--ui-icon); color:var(--ui-color-muted); }
   .ui-state[data-kind="error"] .ui-state-icon { color:var(--ui-color-danger); }
   .ui-state[data-kind="success"] .ui-state-icon { color:var(--ui-color-success); }

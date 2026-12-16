@@ -45,7 +45,9 @@ test("No second palette aliases remain in platform stylesheets",()=>{
 
 
 test("Shared thumbnail and horizontal scroll are defined by their existing visual owners",()=>{
- const catalog=read("src/components/merchant/catalog-operations.css");
+ const catalog=read("src/ui/patterns/layout.css");
+ assert.equal(existsSync(new URL("../src/components/merchant/catalog-operations.css",import.meta.url)),false);
+ assert.match(catalog,/\.pt-entity-thumb\s*\{[^}]*flex:none/);
  const thumbnail=read("src/ui/vitrina/product-thumbnail.css");
  assert.match(thumbnail,/\.product-thumbnail\{[^}]*flex:none/);
  assert.match(primCss,/\.vt-table-scroll\{[^}]*max-width:100%;overflow-x:auto/);

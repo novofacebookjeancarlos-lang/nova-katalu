@@ -18,7 +18,7 @@ export function Notification({children}:{children:ReactNode}){return <div classN
 export function Skeleton({label="Carregando"}:{label?:string}){return <div className="ui-skeleton-group" role="status"><span className="ui-sr-only">{label}</span>{[0,1,2].map(n=><span key={n} className="ui-skeleton" aria-hidden="true"/>)}</div>;}
 export function State({kind,title,description,action}:{kind:"empty"|"error"|"success";title:string;description:string;action?:ReactNode}){
   const Icon=kind==="empty"?Inbox:kind==="error"?AlertCircle:CheckCircle2;
-  return <div className="ui-state" data-kind={kind}><Icon className="ui-state-icon" aria-hidden="true"/><h3>{title}</h3><p>{description}</p>{action}</div>;
+  return <div className="ui-state" data-kind={kind}><Icon className="ui-state-icon" aria-hidden="true"/><strong className="ui-state-title">{title}</strong><p>{description}</p>{action}</div>;
 }
 export function Loading({label="Carregando"}:{label?:string}){return <span className="ui-loading" role="status">{label}…</span>;}
 

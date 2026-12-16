@@ -171,7 +171,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
 
   return <UiIsland><Stack>
     <PageHeader title="Importar produtos" description="Traga seu catálogo a partir de um arquivo de backup ou planilha."/>
-    <WorkspaceActions><Badge tone={!backup?"info":"success"}>1. Selecionar arquivo</Badge><Badge tone={backup?"info":"neutral"}>2. Conferir e importar</Badge></WorkspaceActions>
+    <WorkspaceActions><span aria-current={!backup?"step":undefined}><Badge tone={!backup?"info":"success"}>1. Selecionar arquivo</Badge></span><span aria-current={backup?"step":undefined}><Badge tone={backup?"info":"neutral"}>2. Conferir e importar</Badge></span></WorkspaceActions>
     <Card title={!backup?"Escolha um backup":"Arquivo verificado"} description={backup?filename:undefined}>
       {!backup?<><p>Importe backup ZIP/JSON ou planilha CSV UTF-8. O contrato determina os limites de produtos e fotos por produto; categorias e variações seguem limites técnicos. ZIP até 150 MB (até 1.000 produtos por arquivo); JSON até 5 MB; CSV até 2 MB.</p>
       <label className="pt-import-drop" data-dragging={dragging} data-busy={busy}
