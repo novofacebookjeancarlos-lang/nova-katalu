@@ -14,7 +14,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  const [collapsed,setCollapsed]=useState(false),[mobile,setMobile]=useState(false);
  const menu=useRef<HTMLButtonElement>(null);
  const opener=useRef<HTMLButtonElement|null>(null);
- const [keyboard,setKeyboard]=useState(false);
+ const [keyboard,setKeyboard]=useState(false),[compactViewport,setCompactViewport]=useState(false);
  const openMenu=(button:HTMLButtonElement)=>{opener.current=button;setMobile(true);};
  const page=useRef<HTMLDivElement>(null);
  useEffect(()=>{if(kind==="merchant"||immersive||!page.current||matchMedia("(prefers-reduced-motion: reduce)").matches||!page.current.animate)return;const animation=page.current.animate([{transform:"translateY(10px)"},{transform:"translateY(0)"}],{duration:440,easing:"cubic-bezier(.16,1,.3,1)"});return()=>animation.cancel();},[title,immersive,kind]);
@@ -22,7 +22,8 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  useEffect(()=>{
    
    const query=matchMedia(kind==="merchant"?"(max-width: 1023px)":"(max-width: 1279px)");
-   const dismiss=()=>{if(!query.matches)setMobile(false);};
+   const dismiss=()=>{setCompactViewport(query.matches);if(!query.matches)setMobile(false);};
+   dismiss();
    query.addEventListener("change",dismiss);
    return()=>query.removeEventListener("change",dismiss);
  },[kind]);
@@ -50,7 +51,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  const tabs=Children.toArray(mobileTabs);const currentTab=tabs.findIndex(tab=>isValidElement<{"data-active"?:boolean}>(tab)&&tab.props["data-active"]===true);
  const indicatorIndex=mobile||moreActive||currentTab<0?tabs.length:currentTab;
  const toggleRail=()=>{setCollapsed(!collapsed);try{localStorage.setItem("katalu:rail:"+kind,collapsed?"full":"compact");}catch{}};
- return <div className={skin("katalu-admin","ui-root pt-shell")} data-kind={kind} data-admin-appearance="tailadmin" data-immersive={immersive || undefined} data-collapsed={collapsed} data-mobile={mobile} data-shell-keyboard={keyboard||undefined}>
+ return <div className={skin("katalu-admin","ui-root pt-shell")} data-kind={kind} data-admin-appearance="tailadmin" data-immersive={immersive || undefined} data-collapsed={collapsed} data-mobile={mobile} data-shell-keyboard={keyboard||undefined} data-shell-compact={merchant?compactViewport:undefined}>
  <a className={skin("ka-skip","pt-shell-skip")} href="#katalu-main">Pular para conteúdo</a>
  <header className={skin("ka-mobile","pt-shell-header")} data-shell-header={kind}>
    <button className={merchant?"pt-shell-mobile-toggle pt-shell-control":undefined} data-shell-mobile-toggle type="button" ref={menu} aria-label="Menu" aria-expanded={mobile} aria-haspopup="dialog" onClick={event=>mobile?setMobile(false):openMenu(event.currentTarget)}>{mobile?<X size={22}/>:<Menu size={22}/>}</button>

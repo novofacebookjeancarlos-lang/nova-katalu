@@ -44,7 +44,9 @@
 /* Shared mobile application chrome. The document remains the normal scroll owner;
    only immersive workspaces own their internal scroll. Desktop rail is unchanged. */
 [data-shell-bottom],[data-shell-mobile-support]{display:none}
+}
 @media(max-width:1279px){
+ @scope ([data-kind="control"]) {
  [data-kind][data-admin-appearance]:has(>[data-shell-bottom]){
    --vt-mobile-nav-height:var(--vt-space-16);
    --vt-mobile-header-height:calc(var(--vt-control-min-height) + var(--vt-space-8));
@@ -88,7 +90,6 @@
 
  [data-shell-main] :is(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),textarea,select):not([data-layout-boundary] *){font-size:var(--vt-text-base)}
  [data-shell-main] :is(button,a,input,textarea,select):focus-visible{scroll-margin-block:calc(var(--vt-mobile-header-height) + env(safe-area-inset-top,0px)) calc(var(--vt-mobile-nav-space) + var(--vt-space-4))}
+ }
+ body:has([data-kind="control"] [data-shell-bottom],[data-kind="merchant"][data-shell-compact=true] [data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}
 }
-}
-@media(max-width:1023px){body:has([data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}}
-@media(min-width:1024px) and (max-width:1279px){body:has([data-kind="control"] [data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}}
