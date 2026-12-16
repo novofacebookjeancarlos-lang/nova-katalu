@@ -14,13 +14,19 @@ Antes de planejar ou alterar código, leia [Katálu 2.0 — Especificação de c
 - Organize por feature, com contratos públicos, rotas finas e migrações versionadas. Preserve o comportamento durante a reorganização.
 - Antes de declarar conclusão, registre verificações executadas, resultado, ambiente e lacunas na auditoria. Consulte a seção 16 para os fluxos críticos e a seção 15 para os critérios de segurança.
 
+## Referência oficial Flux — reconstrução administrativa
+
+**Decisão posterior do proprietário (15/12/2026):** para a futura reconstrução administrativa desktop, a referência obrigatória é o Flux Dashboard, registrada na branch `referencias/flux-dashboard`, em [`docs/referencias/flux`](https://github.com/novofacebookjeancarlos-lang/nova-katalu/tree/referencias/flux-dashboard/docs/referencias/flux) ([índice](https://github.com/novofacebookjeancarlos-lang/nova-katalu/blob/referencias/flux-dashboard/docs/referencias/flux/INDICE.md)). O registro do material está criado; conferir no README o estado de transferência dos JPEGs antes de qualquer comparação. Não iniciar missão enquanto os originais necessários não estiverem acessíveis e o Coordenador não fornecer a especificação da tela.
+
+Esta decisão prevalece **somente quanto à aparência administrativa futura** sobre instruções antigas de Remote/TailAdmin e paletas provisórias. Reproduzir o Flux fielmente no desktop, adaptando somente conteúdo, marca e funcionalidades necessárias. No mobile usar experiência nativa premium inspirada na Apple, com menu inferior flutuante, indicador animado, bottom sheets, ergonomia e microinterações acessíveis. Utilizar o Design System centralizado; preservar os contratos, a segurança, as funcionalidades e a identidade das lojas públicas. Toda entrega visual deve incluir captura real, comparação lado a lado com a referência original e análise das diferenças por região equivalente. Nunca incluir as capturas em src/, public/, build, bundle ou arquivos servidos. Não mesclar a branch de referências na main; futuras branches de implementação recebem apenas a orientação textual, apontando para o material verificado.
+
 ## Skills obrigatórias
 
 Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/` e siga seu roteiro. Consulte a [tabela de skills por área](docs/skills.md#skills-por-área) para escolher os guias da tarefa e localizar a origem e a revisão. Use também `workers-best-practices` para configuração ou revisão de Workers. Se uma skill estiver indisponível ou entrar em conflito com uma regra do projeto, registre o motivo e a decisão. Na entrega, registre as skills usadas, as evidências, o estado e as pendências.
 
 | Trabalho | Skills a consultar |
 |---|---|
-| Identidade visual e redesign | vitrina-design-system (referência Remote obrigatória) |
+| Identidade visual e redesign | vitrina-design-system (Flux obrigatório para reconstrução administrativa futura; Remote apenas histórico/legado) |
 | Layout, fluxos e formulários | vitrina-design-system, frontend-design, ui-ux-pro-max, bencium-controlled-ux-designer |
 | Componentes e revisão da interface | composition-patterns, react-best-practices, web-design-guidelines |
 | Segurança, segredos, webhooks, Cloudflare e revisão defensiva | cloudflare-security-audit |
@@ -37,7 +43,7 @@ Inclua navegação por teclado e estados de carregamento, vazio e erro. Na homol
 
 ## Direção visual
 
-A referência visual aprovada pelo proprietário é o fluxo Remote documentado em `.agents/skills/vitrina-design-system/SKILL.md`. Ela substitui a direção visual anterior para o redesign; os tokens abaixo são provisórios até a verificação dos prints. A referência do legado permanece funcional, não visual. Landing page por último. Não alterar Katálu original.
+A referência visual histórica das telas legadas é o fluxo Remote documentado em `.agents/skills/vitrina-design-system/SKILL.md`. Ela não constitui autoridade estética para a futura reconstrução administrativa Flux; os tokens abaixo descrevem a direção legada. A referência do legado permanece funcional, não visual. Landing page por último. Não alterar Katálu original.
 
 Reconstrua o UX do painel do lojista do zero. Use a auditoria do legado como referência funcional. Substitua as telas antigas por etapas à medida que os fluxos novos estiverem disponíveis. Preserve os dados e os contratos usados pela vitrine durante essa troca.
 
