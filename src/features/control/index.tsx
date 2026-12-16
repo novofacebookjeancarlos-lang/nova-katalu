@@ -22,7 +22,7 @@ import { AccountAudit } from "./account-audit";
 import { StoreDetail } from "./store-detail";
 import "./control.css";
 import "./reports.css";
-import { LoadingState } from "../../ui/vitrina/dashboard";
+import { AdminLoading } from "../../components/admin-loading";
 import { AdminShell, MobileTabLabel } from "../../ui/vitrina/admin-shell";
 import { Link } from "@tanstack/react-router";
 
@@ -48,7 +48,7 @@ export type ControlSection = keyof typeof controlSections;
 export function Control({ section, storeSlug }: { section: ControlSection; storeSlug?: string }) {
   const { db, session } = useSession();
   if (!db) return <main className="control-gate" data-admin-appearance="tailadmin"><BrandLink /><h1>Banco indisponível</h1></main>;
-  if (session === undefined) return <main className="control-gate" data-admin-appearance="tailadmin"><BrandLink /><LoadingState label="Carregando sessão"/></main>;
+  if (session === undefined) return <AdminLoading full rail title="Administração" label="Carregando sessão"/>;
   if (!session) return <ControlLogin db={db} />;
   return <AdminWorkspace key={session.user.id} db={db} section={section} storeSlug={storeSlug} />;
 }
@@ -111,7 +111,7 @@ function AdminWorkspace({ db, section, storeSlug }: { db: SupabaseClient; sectio
     <p role="alert">{notice ? `${notice} Não foi possível recarregar os dados.` : "Não foi possível carregar os dados administrativos."}</p>
     <button type="button" onClick={() => window.location.reload()}>Tentar novamente</button>
   </main>;
-  if (data === undefined) return <main className="control-gate" data-admin-appearance="tailadmin"><BrandLink /><LoadingState label="Verificando acesso administrativo"/></main>;
+  if (data === undefined) return <AdminLoading full rail title="Administração" label="Verificando acesso administrativo"/>;
   if (data === null) return <ControlNotAuthorized db={db} />;
 
   const mobileSections=["resumo","usuarios","lojas","cobrancas"] as const;

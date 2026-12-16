@@ -1,3 +1,4 @@
+import { AdminRoutePending } from "../components/admin-loading";
 import { userErrorMessage } from "../lib/user-errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { AtSign, ArrowRight, CircleCheck, KeyRound, Mail, ShieldCheck, UserRound } from "lucide-react";
@@ -10,7 +11,7 @@ import { useSession } from "../lib/session";
 import { brand } from "../lib/brand";
 import "../styles/settings-forms.css";
 
-export const Route = createFileRoute("/conta")({ component: Account, ssr: false });
+export const Route = createFileRoute("/conta")({ component: Account, pendingComponent:AdminRoutePending, pendingMs:0, pendingMinMs:0, ssr:false });
 
 function Account() {
   const reduce=useReducedMotion();

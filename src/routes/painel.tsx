@@ -15,6 +15,8 @@ import "../components/merchant/workspace.css";
 export const Route = createFileRoute("/painel")({
   component: Panel,
   pendingComponent: AdminRoutePending,
+  pendingMs:0,
+  pendingMinMs:0,
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { secao?: Section; novo?: boolean; bling?: BlingReturn; conexao?: "ok"|"erro"|"pendente"; motivo?:OAuthFailure; upgrade?: UpgradeKind } => {
     const upgrade = legacyUpgrade(search.secao) ?? (search.secao==="upgrades" ? parseUpgrade(search.upgrade) : undefined);

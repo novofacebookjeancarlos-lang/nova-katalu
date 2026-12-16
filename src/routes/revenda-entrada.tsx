@@ -1,3 +1,4 @@
+import { AdminRoutePending } from "../components/admin-loading";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { browserDb } from "../lib/supabase";
@@ -5,7 +6,7 @@ import { BrandLink } from "../components/brand-link";
 import "../features/auth/access.css";
 
 export const Route = createFileRoute("/revenda-entrada")({
-  ssr:false,
+  pendingComponent:AdminRoutePending, pendingMs:0, pendingMinMs:0, ssr:false,
   head:()=>({meta:[{name:"robots",content:"noindex, nofollow"}]}),
   component:ResaleEntry,
 });
