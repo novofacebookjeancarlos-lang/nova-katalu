@@ -3,6 +3,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {RefreshCw,ArrowUpRight,ArrowRight} from "lucide-react";
 import { ResourceIcon } from "./resource-icon";
 import {ActionButton,InlineStatus,Panel,StatusBadge} from "../../ui/vitrina/primitives";
+import {UiIsland,PageHeader} from "../../ui";
 import {catalog,commercialError,state as commercialState,quote as requestQuote,accept,merchantFinance} from "../commercial-ui/client";
 import {PlanOverview} from "../commercial-ui/plan-overview";
 import {OperationPayment} from "../commercial-ui/operation-payment";
@@ -57,8 +58,8 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
   catch(e){setError(commercialError(e));}finally{setBusy(false);}
  }
  const resource=upgrades.find(item=>item.kind===selected&&isFeatureVisible(item.kind));
- if(resource)return <section className="commercial-account" aria-label={resource.title}>
-   <header className="commercial-account-head"><h1>{resource.title}</h1><div className="commercial-action-bar"><a className="vt-button" data-variant="secondary" href="/painel?secao=upgrades">Voltar para Turbine seu plano</a></div></header>
+ if(resource)return <section className="sc-merchant-feature" aria-label={resource.title}>
+   <UiIsland><PageHeader title={resource.title} action={<a className="ui-button" data-variant="secondary" href="/painel?secao=upgrades">Voltar para Turbine seu plano</a>}/></UiIsland>
    {resource.kind==="bulk_ai"&&<BulkWorkspace db={db}/>}
    {resource.kind==="google_feed"&&<GoogleFeedWorkspace db={db}/>}
    {resource.kind==="erp_export"&&<ErpWorkspace db={db}/>}

@@ -5,7 +5,7 @@ import {readBlingReturn} from "./bling-return";
 import {AccountantSettings} from "./accountant-settings";
 import {Download,FileSpreadsheet,Mail,PlugZap} from "lucide-react";
 import {UiIsland,Card,Button,Field,Input,Select,Choice,InlineNotice} from "../../ui";
-import "../platform-subscription/integration-workspace.css";
+
 import {aiToken} from "../merchant-ai/client";
 import type {ExportKind} from "./export-format";
 const today=()=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
