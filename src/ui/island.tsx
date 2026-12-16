@@ -18,5 +18,5 @@ export function UiIsland({children,publicPreview}:{children:ReactNode;publicPrev
     }
     setTarget(target);
   },[]);
-  return <div ref={host} data-ui-island="v1">{publicPreview&&<div slot="public-preview">{publicPreview}</div>}{target&&createPortal(children,target)}</div>;
+  return <div ref={host} data-ui-island="v1">{target&&publicPreview&&<div slot="public-preview">{publicPreview}</div>}{target&&createPortal(children,target)}</div>;
 }

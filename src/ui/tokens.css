@@ -104,7 +104,9 @@
     --ui-dashboard-radius: 20px;
     --ui-dashboard-chart-height: 280px;
     --ui-dashboard-chart-aspect: 5 / 2;
-    --ui-editor-nav-width: 180px;
+    --ui-editor-nav-width: 172px;
+    --ui-editor-option-min: 148px;
+    --ui-editor-font-option-min: 180px;
     --ui-editor-preview-width: 390px;
     --ui-editor-preview-height: 68dvh;
     --ui-editor-card-aspect: 8 / 5;

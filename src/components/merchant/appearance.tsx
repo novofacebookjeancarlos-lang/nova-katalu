@@ -5,7 +5,7 @@ import { StorefrontPreview } from "./storefront-preview";
 import { getStoreDemo } from "../../features/storefront/demo/catalogs";
 import { ThemePicker } from "./theme-picker";
 import { StorefrontSettingsEditor } from "./storefront-settings";
-import { useState, useRef, type ReactNode } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Eye, Image, LayoutGrid, Palette, Store, Upload, Monitor, Smartphone, Settings2, Type, ChevronRight, Save, Send, Layers } from "lucide-react";
 import { type Catalog, type Theme } from "../../lib/catalog";
@@ -36,6 +36,9 @@ export function Appearance({db,catalog,categories=[],refresh=async()=>{},update,
  revision?:string;saving?:boolean;categories?:Category[];refresh?:()=>Promise<void>;
 }){
  const {theme}=catalog;
+ const [loaded,setLoaded]=useState(false);
+ useEffect(()=>{if(!loading&&!loadFailed)setLoaded(true);},[loading,loadFailed]);
+ const waiting=loading&&!loaded,unavailable=loadFailed&&!loaded;
  const [uploading,setUploading]=useState<string[]>([]);
  const [categoryOverrides,setCategoryOverrides]=useState<Record<string,string|null>>({});
  const [view,setView]=useState<"desktop"|"mobile">("mobile");
@@ -61,12 +64,13 @@ export function Appearance({db,catalog,categories=[],refresh=async()=>{},update,
  const selected=sections.find(item=>item.id===group)!;
  const navigation=(label:string)=><nav className="pt-editor-nav" aria-label={label}>{sections.map(({id,label,description,Icon})=><Button key={id} className="pt-editor-nav-item" aria-current={group===id?"page":undefined} onClick={()=>choose(id)}><Icon className="pt-editor-icon" aria-hidden="true"/><span className="pt-editor-nav-copy"><strong>{label}</strong><small className="pt-editor-note">{description}</small></span><ChevronRight className="pt-editor-chevron" aria-hidden="true"/></Button>)}</nav>;
  const panel=(id:Group,children:ReactNode)=><section className="sc-editor-group" hidden={group!==id} aria-label={sections.find(item=>item.id===id)!.label}>{children}</section>;
- return <UiIsland publicPreview={!loading&&!loadFailed?<StorefrontPreview key={theme.layoutId} catalog={previewCatalog} device={view}/>:undefined}>
+ return <UiIsland publicPreview={!waiting&&!unavailable?<StorefrontPreview key={theme.layoutId} catalog={previewCatalog} device={view}/>:undefined}>
  <div className="sc-editor" id="configuracao">
   <PageHeader title="Aparência" description="Personalize a identidade visual da sua vitrine." action={<div className="pt-editor-toolbar"><Badge tone={dirty?"warning":"neutral"}>{dirty?"Alterações não salvas":"Rascunho salvo"}</Badge><Button disabled={blocked||!dirty} busy={operation==="save"} onClick={()=>void perform("save")}><Save aria-hidden="true"/>Salvar rascunho</Button><Button variant="primary" disabled={blocked} busy={operation==="publish"} onClick={()=>void perform("publish")}><Send aria-hidden="true"/>Publicar alterações</Button></div>}/>
   {uploading.length>0&&<Notice announce title="Enviando imagens">Aguarde a conclusão dos uploads para salvar ou publicar.</Notice>}
   {result?.revision===currentRevision&&<Notice announce tone={result.kind==="error"?"danger":"success"} title={result.kind==="error"?"Não foi possível concluir. Confira o aviso e tente novamente.":result.kind==="published"?"Publicado com sucesso":"Rascunho salvo com sucesso"}>{result.kind==="saved"?"A loja pública não foi alterada. Publique quando estiver pronta.":result.kind==="published"?"A publicação foi confirmada no servidor.":undefined}</Notice>}
-  {loading?<Card><Skeleton label="Carregando configurações e produtos"/></Card>:loadFailed?<State kind="error" title="Não foi possível carregar a vitrine" description="Tente novamente antes de editar a aparência." action={<Button onClick={()=>void refresh()}>Tentar novamente</Button>}/>:<div className="sc-editor-grid">
+  {loaded&&loadFailed&&<Notice tone="danger" announce title="Não foi possível atualizar todos os dados"><Button onClick={()=>void refresh()}>Tentar novamente</Button></Notice>}
+  {waiting?<Card><Skeleton label="Carregando configurações e produtos"/></Card>:unavailable?<State kind="error" title="Não foi possível carregar a vitrine" description="Tente novamente antes de editar a aparência." action={<Button onClick={()=>void refresh()}>Tentar novamente</Button>}/>:<div className="sc-editor-grid">
    <div className="sc-editor-sidebar">{navigation("Seções de aparência")}</div>
    <div className="sc-editor-controls">
     <div className="sc-editor-mobile-nav"><Button className="pt-editor-group-trigger" onClick={()=>setSheet(true)} aria-expanded={sheet}><selected.Icon aria-hidden="true"/>{selected.label}<ChevronRight aria-hidden="true"/></Button><Button onClick={openPreview}><Eye aria-hidden="true"/>Prévia</Button></div>
