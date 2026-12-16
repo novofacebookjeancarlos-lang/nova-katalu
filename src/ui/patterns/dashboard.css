@@ -47,7 +47,7 @@
  .pt-chart-range { inline-size:100%; min-block-size:var(--ui-touch); accent-color:var(--ui-color-brand); }
  .pt-chart-period { display:flex; flex-wrap:wrap; gap:var(--ui-space-1); }
  .pt-chart-period-button { font-size:var(--ui-font-size-sm); }
- .pt-stat-value { font-size:var(--ui-font-size-lg); font-weight:var(--ui-font-weight-semibold); font-variant-numeric:tabular-nums; line-height:var(--ui-leading-tight); }
+ .pt-chart-total { font-size:var(--ui-font-size-lg); font-weight:var(--ui-font-weight-semibold); font-variant-numeric:tabular-nums; line-height:var(--ui-leading-tight); }
  .pt-catalog-photo { inline-size:100%; block-size:100%; object-fit:contain; }
  .pt-order-progress { display:grid; gap:var(--ui-space-2); min-inline-size:0; }
  .pt-order-progress-svg { inline-size:100%; block-size:var(--ui-space-3); border-radius:var(--ui-radius-pill); background:var(--ui-color-disabled-bg); overflow:hidden; }
