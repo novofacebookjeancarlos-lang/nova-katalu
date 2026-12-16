@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import criticalTokens from "../tokens.css?url";
 import criticalLayout from "./layout.css?url";
 import type { ReactNode, InputHTMLAttributes } from "react";
@@ -46,5 +46,36 @@ export function EntityIdentity({image,children,description}:{image:ReactNode;chi
 export function WorkspaceActions({children}:{children:ReactNode}){return <div className="pt-workspace-actions">{children}</div>;}
 export function WorkspaceForm({children,...props}:React.FormHTMLAttributes<HTMLFormElement>){return <form {...props} className="pt-workspace-form">{children}</form>;}
 export function ActionMenu({label,children}:{label:string;children:ReactNode}){
- return <details className="pt-action-menu" onKeyDown={event=>{if(event.key==="Escape"&&event.currentTarget.open){event.preventDefault();event.stopPropagation();event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}}}><summary className="pt-action-trigger" aria-label={label}><span aria-hidden="true">•••</span></summary><div className="pt-action-content" onClick={event=>{if((event.target as HTMLElement).closest("button:not(:disabled)")){const details=event.currentTarget.parentElement;details?.removeAttribute("open");details?.querySelector("summary")?.focus();}}}>{children}</div></details>;
+ const id=useId(),trigger=useRef<HTMLButtonElement>(null),panel=useRef<HTMLDivElement>(null);
+ const [open,setOpen]=useState(false);
+ function close(restore=false){
+  if(panel.current?.matches(":popover-open"))panel.current.hidePopover();
+  if(restore)trigger.current?.focus({preventScroll:true});
+ }
+ function position(){
+  const anchor=trigger.current,menu=panel.current;
+  if(!anchor||!menu?.matches(":popover-open"))return;
+  const bounds=anchor.getBoundingClientRect(),size=menu.getBoundingClientRect();
+  const gap=parseFloat(getComputedStyle(menu).getPropertyValue("--ui-space-2"))||8;
+  const width=document.documentElement.clientWidth,height=document.documentElement.clientHeight;
+  const left=Math.max(gap,Math.min(bounds.right-size.width,width-size.width-gap));
+  const below=bounds.bottom+gap,above=bounds.top-gap-size.height;
+  const top=Math.max(gap,Math.min(below+size.height<=height-gap?below:above,height-size.height-gap));
+  menu.style.left=left+"px";menu.style.top=top+"px";
+ }
+ useEffect(()=>{
+  if(!open)return;
+  const dismiss=(event:Event)=>{if(!event.composedPath().includes(panel.current!))close();};
+  window.addEventListener("scroll",dismiss,true);window.addEventListener("resize",dismiss);
+  return()=>{window.removeEventListener("scroll",dismiss,true);window.removeEventListener("resize",dismiss);};
+ },[open]);
+ return <div className="pt-action-menu">
+  <button ref={trigger} type="button" className="pt-action-trigger" aria-label={label} aria-controls={id} aria-expanded={open} onClick={event=>{
+    const menu=panel.current;if(!menu)return;
+    if(menu.matches(":popover-open")){close(true);return;}
+    menu.showPopover();position();setOpen(true);
+    if(event.detail===0)menu.querySelector<HTMLElement>("button:not(:disabled),a[href]")?.focus({preventScroll:true});
+  }}><span aria-hidden="true">•••</span></button>
+  <div ref={panel} id={id} popover="auto" className="pt-action-content" role="group" aria-label={label} onToggle={()=>setOpen(panel.current?.matches(":popover-open")??false)} onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();close(true);}}} onClick={event=>{if((event.target as Element).closest("button:not(:disabled),a[href]"))close(true);}}>{children}</div>
+ </div>;
 }

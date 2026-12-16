@@ -50,10 +50,10 @@ export function LayoutOptions({ theme, updateLayout }: { theme: Theme; updateLay
         <label className="ui-choice"><input className="ui-choice-input" type="checkbox" checked={sections.includes(section)}
           onChange={event => save({ sections: event.target.checked ? [...sections, section] : sections.filter(item => item !== section) })} />
           {sectionNames[section]}</label>
-        {sections.includes(section) && <>
+        {sections.includes(section) && <div className="pt-editor-order-actions">
           <Button className="pt-editor-icon-button" type="button" variant="secondary" aria-label={`Subir ${sectionNames[section]}`} disabled={index === 0} onClick={() => move(section, index - 1)}><ArrowUp size={16} aria-hidden="true"/></Button>
           <Button className="pt-editor-icon-button" type="button" variant="secondary" aria-label={`Descer ${sectionNames[section]}`} disabled={index === sections.length - 1} onClick={() => move(section, index + 1)}><ArrowDown size={16} aria-hidden="true"/></Button>
-        </>}
+        </div>}
       </li>)}
     </ul>
     <p role="status" className="ui-sr-only">{status}</p>

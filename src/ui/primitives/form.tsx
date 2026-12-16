@@ -1,10 +1,10 @@
 import { cloneElement, forwardRef, useId, type ReactElement, type InputHTMLAttributes, type SelectHTMLAttributes, type TextareaHTMLAttributes, type ReactNode } from "react";
-type ControlProps = {id?:string;"aria-describedby"?:string;"aria-invalid"?:boolean|"true"|"false"|"grammar"|"spelling";"aria-label"?:string;"aria-labelledby"?:string};
+type ControlProps = {id?:string;required?:boolean;"aria-describedby"?:string;"aria-invalid"?:boolean|"true"|"false"|"grammar"|"spelling";"aria-label"?:string;"aria-labelledby"?:string};
 export function Field({label,hint,error,children}:{label:string;hint?:string;error?:string;children:ReactElement<ControlProps>}) {
   const uid=useId(),id=children.props.id??uid;
   const described=[...new Set([...(children.props["aria-describedby"]??"").split(/\s+/),hint?uid+"-hint":"",error?uid+"-error":""].filter(Boolean))].join(" ");
   return <div className="ui-field">
-    <label className="ui-label" htmlFor={id}>{label}</label>
+    <label className="ui-label" htmlFor={id}>{label}{children.props.required&&!label.includes("*")&&<span className="ui-required" aria-hidden="true">*</span>}</label>
     {cloneElement(children,{id,"aria-describedby":described||undefined,"aria-invalid":error?true:children.props["aria-invalid"]})}
     {hint&&<p className="ui-field-hint" id={uid+"-hint"}>{hint}</p>}
     {error&&<p className="ui-field-error" id={uid+"-error"} role="alert">{error}</p>}
@@ -21,5 +21,5 @@ export const Textarea=forwardRef<HTMLTextAreaElement,TextareaHTMLAttributes<HTML
 });
 type ChoiceProps=Omit<InputHTMLAttributes<HTMLInputElement>,"type"|"role"> & {label:ReactNode};
 export function Choice({label,kind="checkbox",...props}:ChoiceProps&{kind?:"checkbox"|"radio"|"switch"}){
-  return <label className="ui-choice"><input {...props} className="ui-choice-input" type={kind==="radio"?"radio":"checkbox"} role={kind==="switch"?"switch":undefined}/><span>{label}</span></label>;
+  return <label className="ui-choice"><input {...props} className="ui-choice-input" type={kind==="radio"?"radio":"checkbox"} role={kind==="switch"?"switch":undefined}/><span className="ui-choice-copy">{label}</span></label>;
 }

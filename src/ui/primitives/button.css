@@ -6,9 +6,9 @@
     border-radius:var(--ui-radius-sm); background:var(--ui-color-surface); color:var(--ui-color-text);
     font-weight:var(--ui-font-weight-medium); line-height:var(--ui-leading-tight); text-decoration:none;
     /* Foreground and background must change together across disabled/feedback states. */
-    transition:transform var(--ui-duration-fast) var(--ui-ease);
+    transition:transform var(--ui-duration-fast) var(--ui-ease-spring); overflow-wrap:anywhere;
   }
-  .ui-button:active:not(:disabled) { transform:var(--ui-dashboard-press); }
+  .ui-button:active:not(:disabled) { transform:var(--ui-dashboard-press); transition-duration:0s; }
   .ui-button[data-variant="primary"] { background:var(--ui-color-brand); border-color:var(--ui-color-brand); color:var(--ui-color-on-brand); }
   .ui-button[data-variant="primary"]:hover:not(:disabled) { background:var(--ui-color-brand-hover); }
   .ui-button[data-variant="danger"] { background:var(--ui-color-danger); border-color:var(--ui-color-danger); color:var(--ui-color-on-danger); }
