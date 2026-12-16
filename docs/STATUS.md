@@ -262,3 +262,5 @@ Branch `reconstrucao-visual/lojista-integral`, fundada em #335 e incluindo #332.
 - Emenda 12: matriz ampliada aos fluxos restantes de escrita (ver registro versionado), verificação CI e revisão independente pendentes. Nenhum merge/deploy.
 
 - Emenda 12: divergência de serialização palette corrigida somente na fixture, com asserção JSON estrita. Run 49765734146 confirmou retomada do estoque no artefato 360px; matriz interrompida antes dos demais fluxos. Sem publicação.
+
+- Emenda 12 / PR #336: correção de serialização validada nas jornadas; ajuste de seletor de compra e auditoria de isolamento visual nos destinos reais em validação. Nenhum merge/deploy.

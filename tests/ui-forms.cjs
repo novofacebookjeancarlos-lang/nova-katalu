@@ -421,7 +421,7 @@ async function ready() {
       await page.getByLabel("Enviar fotos", { exact: true }).waitFor();
       if(expandedAccessibility)await auditOnboarding(page,width,"produto-fotos");
       await page.getByRole("button", { name: "Salvar produto", exact: true }).click();
-      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("name")), "price");
+      assert.equal(await page.locator('input[name="price"]').evaluate(el=>el.getRootNode().activeElement===el),true,"Foco no preço dentro da ilha");
       await editor.getByRole("button", { name: "Informações", exact: true }).click();
       assert.equal(await name.inputValue(), "Produto de teste");
       await page.getByRole("checkbox", { name: /escolher tamanho/ }).check();

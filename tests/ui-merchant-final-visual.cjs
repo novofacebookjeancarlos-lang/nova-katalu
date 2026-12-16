@@ -106,6 +106,10 @@ function recordViolations(width,stage,violations){
 async function collectCase(width,stage,run){
  try{await run();}catch(error){recordFailure(width,stage,{error:String(error.stack||error)});}
 }
+async function chooseAppearance(page,width,label){
+ if(width<1024){await page.locator(".pt-editor-group-trigger").click();await page.getByRole("dialog",{name:"Seções de aparência"}).getByRole("button",{name:new RegExp("^"+label)}).click();}
+ else await page.getByRole("navigation",{name:"Seções de aparência",exact:true}).getByRole("button",{name:new RegExp("^"+label)}).click();
+}
 async function assertScreenshot(page,section,mode,width){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"overflow "+section+" "+mode+" "+width);
  if(section==="produtos"){await page.getByRole("table",{name:"Lista de produtos"}).waitFor();assert.ok(await page.locator(".pt-entity-thumb img").count()>=2,"products display genuine images");}
@@ -113,8 +117,8 @@ async function assertScreenshot(page,section,mode,width){
   await page.locator(".pt-entity").first().waitFor();
   await page.locator(".pt-entity-thumb img").nth(1).waitFor();
   assert.equal(await page.locator(".pt-entity-thumb img").count(),2,"foto de produto da categoria para cada categoria com produto");
-  assert.equal(await page.getByRole("button",{name:"Gerenciar Camisas"}).count(),1);
-  const actions=page.getByRole("button",{name:/^Gerenciar /});
+  assert.equal(await page.getByLabel("Gerenciar Camisas",{exact:true}).count(),1);
+  const actions=page.locator('summary.pt-action-trigger[aria-label^="Gerenciar "]');
   assert.equal(await actions.count(),3,"uma ação de gerenciamento por categoria");
   const actionGeometry=await actions.evaluateAll(buttons=>buttons.map(button=>{
    const label=button.querySelector("span"),range=document.createRange();
@@ -124,25 +128,25 @@ async function assertScreenshot(page,section,mode,width){
    const box=button.getBoundingClientRect();
    return {text:label.textContent,lines:rects.length,fits:rects.every(r=>r.left>=box.left-1&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1),width:box.width,height:box.height};
   }));
-  assert.ok(actionGeometry.every(x=>x.text==="Gerenciar"&&x.lines===1&&x.fits&&x.width>=44&&x.height>=40), "Gerenciar deve caber em uma linha: "+JSON.stringify(actionGeometry));
+  assert.ok(actionGeometry.every(x=>x.text==="•••"&&x.lines===1&&x.fits&&x.width>=44&&x.height>=40), "Gerenciar deve caber em uma linha: "+JSON.stringify(actionGeometry));
   console.log("CATEGORY_ACTION_GEOMETRY",width,mode,JSON.stringify(actionGeometry));
   assert.equal(await page.locator('.pt-entity-thumb svg').count(),1,"categoria sem foto tem ícone fallback");
  }
  if(section==="estoque"){
-  const list=width<=610?".vt-stock-mobile-list:not(.vt-stock-history-cards)":".vt-stock-desktop-table";
-  const current=page.locator(list).first();await current.waitFor();
-  assert.ok(await current.locator(".product-thumbnail img").count()>=2,"imagens de variações");
-  assert.ok(await current.locator(".product-thumbnail-text strong").count()>=2,"nome separado da variação");
+  const current=page.getByRole("table",{name:"Saldos por variação",exact:true});await current.waitFor();
+  assert.ok(await current.locator(".pt-entity-thumb img").count()>=2,"imagens de variações");
+  assert.ok(await current.locator(".pt-entity-copy strong").count()>=2,"nome separado da variação");
+  assert.ok(await current.locator(".pt-entity-caption").count()>=2,"descrições das variações");
  }
  if(section==="clientes"){
   await page.getByRole("region",{name:"Tabela de clientes"}).waitFor();
   assert.equal(await page.locator(".pt-entity-thumb").count(),2);
-  assert.equal(await page.getByRole("button",{name:"Gerenciar Carla Teste"}).count(),1);
+  assert.equal(await page.getByLabel("Gerenciar Carla Teste",{exact:true}).count(),1);
  }
  if(section==="faturamento"){
-  await page.locator(".finance-metrics").waitFor();
-  assert.equal(await page.locator(".finance-metric small").count(),mode==="catalog"?6:4);
-  const cards=await page.locator(".finance-metric").evaluateAll(nodes=>nodes.map(n=>({
+  await page.locator(".pt-stat-grid").first().waitFor();
+  assert.equal(await page.locator(".pt-stat-tile small").count(),mode==="catalog"?6:4);
+  const cards=await page.locator(".pt-stat-tile").evaluateAll(nodes=>nodes.map(n=>({
    padding:getComputedStyle(n).padding,rows:getComputedStyle(n).gridTemplateRows,rect:n.getBoundingClientRect().height
   })));
   assert.equal(new Set(cards.map(x=>x.padding)).size,1,"metric padding consistente");
@@ -167,19 +171,21 @@ async function assertScreenshot(page,section,mode,width){
   assert.ok(await page.getByRole("button",{name:/Alterar quantidade/}).count()>=1);
  }
  if(section==="configuracao"){
-  await page.locator(".appearance").waitFor();
-  assert.equal(await page.locator('.appearance-font-option input[type="radio"]').count(),12);
-  const choices=page.locator(".appearance-column-choice");
+  await page.locator(".sc-editor").waitFor();
+  await chooseAppearance(page,width,"Tipografia e estilo");
+  assert.equal(await page.locator('input[name="storefront-font"]').count(),12);
+  await chooseAppearance(page,width,"Página inicial");
+  const choices=page.locator(".pt-editor-column-option");
   assert.equal(await choices.count(),5);
   const labels=await choices.locator("input").evaluateAll(nodes=>nodes.map(n=>n.getAttribute("aria-label")));
   assert.deepEqual(labels,["1 coluna","2 colunas","3 colunas","4 colunas","5 colunas"]);
-  await page.locator(".appearance-preview").getByRole("button",{name:"Desktop",exact:true}).click();
+  await page.getByRole("button",{name:"Desktop",exact:true}).click();
   for(const columns of [1,2,3,4,5]){
    await choices.nth(columns-1).click();
    assert.equal(await choices.nth(columns-1).locator("input").isChecked(),true);
-   const grid=page.locator(".appearance-preview .storefront-preview-canvas :is(.seg-grid,.catalog-product-grid)").first();
+   const grid=page.locator('[slot="public-preview"] :is(.seg-grid,.catalog-product-grid)').first();
    await grid.waitFor();
-   await page.waitForFunction(n=>{const el=document.querySelector(".appearance-preview .storefront-preview-canvas .seg-grid,.appearance-preview .storefront-preview-canvas .catalog-product-grid");return el&&getComputedStyle(el).gridTemplateColumns.split(/\s+/).length===n;},columns);
+   await page.waitForFunction(n=>{const el=document.querySelector('[slot="public-preview"] :is(.seg-grid,.catalog-product-grid)');return el&&getComputedStyle(el).gridTemplateColumns.split(/\s+/).length===n;},columns);
    assert.ok(await choices.nth(columns-1).evaluate(el=>el.getBoundingClientRect().height>=44),"column control target");
   }
   // The selected column count must survive schema parsing and storefront
@@ -307,13 +313,13 @@ async function assertScreenshot(page,section,mode,width){
       if(section==="estoque")await page.getByText("Saldos por variação").first().waitFor();
       if(section==="pedidos")await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).waitFor();
       if(section==="clientes")await page.getByText("Carla Teste",{exact:true}).first().waitFor();
-      if(section==="faturamento")await page.locator(".finance-metrics").waitFor();
+      if(section==="faturamento")await page.locator(baseline?".finance-metrics":".pt-stat-grid").first().waitFor();
       if(section==="upgrades")await page.locator(".commercial-turbine-item").first().waitFor();
-      if(section==="configuracao")await page.getByText("Par de fontes",{exact:true}).waitFor();
+      if(section==="configuracao"){if(baseline)await page.getByText("Par de fontes",{exact:true}).waitFor();else await page.getByRole("group",{name:"Layout da vitrine",exact:true}).waitFor();}
       if(!baseline)await assertScreenshot(page,section,mode,width);
       await screenshot(page,mode+"-"+section+"-"+width);
       if(!baseline&&section==="categorias"){
-       const manage=page.getByRole("button",{name:"Gerenciar Camisas",exact:true});
+       const manage=page.getByLabel("Gerenciar Camisas",{exact:true});
        await manage.click();
        await page.getByRole("button",{name:"Editar",exact:true}).waitFor();
        await page.getByRole("button",{name:"Excluir",exact:true}).waitFor();
@@ -322,14 +328,14 @@ async function assertScreenshot(page,section,mode,width){
       }
       if(section==="pedidos"){
        await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).click();
-       await page.locator(".order-line-items").waitFor();
-       if(!baseline)assert.equal(await page.locator(".order-line-items .product-thumbnail img").count(),1,"miniatura nos itens de pedido");
+       if(baseline)await page.locator(".order-line-items").waitFor();
+       else{const items=page.getByRole("dialog").locator("section.ui-card").filter({has:page.getByRole("heading",{name:/^Itens do pedido/})});await items.waitFor();assert.equal(await items.locator(".pt-entity-thumb img").count(),1,"miniatura nos itens de pedido");}
        await screenshot(page,mode+"-pedido-itens-"+width);
       }
       if(section==="configuracao"){
-       await page.locator("#edit-style").scrollIntoViewIfNeeded();
+       if(baseline)await page.locator("#edit-style").scrollIntoViewIfNeeded();else await chooseAppearance(page,width,"Tipografia e estilo");
        await screenshot(page,mode+"-fontes-"+width);
-       await (baseline?page.getByText("Configurações deste layout",{exact:true}):page.locator(".appearance-layout-config")).scrollIntoViewIfNeeded();
+       if(baseline)await page.getByText("Configurações deste layout",{exact:true}).scrollIntoViewIfNeeded();else await chooseAppearance(page,width,"Página inicial");
        await screenshot(page,mode+"-colunas-"+width);
       }
       console.log((baseline?"BEFORE":"AFTER"),width,mode,section,"coletado");
