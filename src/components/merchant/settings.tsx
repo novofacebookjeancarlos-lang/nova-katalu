@@ -5,12 +5,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Catalog, Theme, SalesMode } from "../../lib/catalog";
 import type { Category } from "./types";
 import type { UpdateLayoutSettings } from "./layout-settings-patch";
-import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
+
 import { PublishAction } from "./publish-action";
 import { FooterSettingsEditor } from "./footer-settings";
 import { Appearance } from "./appearance";
 import { UiIsland, PageHeader, Stack, State } from "../../ui";
-import "./settings.css";
+
 
 const tabs = [
   {id:"aparencia",dom:"appearance",label:"Aparência",icon:Palette},
@@ -30,10 +30,10 @@ export function MerchantSettings({ db, catalog, categories=[], refresh, update, 
     event.preventDefault();setTab(visible[next].id);
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')[next]?.focus();
   }
-  return <div className="merchant-settings-page">
+  return <div className="sc-merchant-settings">
     
-    <div className="merchant-settings-tabs vitrina-segments" role="tablist" aria-label="Áreas de configuração" onKeyDown={keyboard}>
-      <AnimatedBackground activeId={tab}>{visible.map(({id,dom,label:caption,icon:Icon})=><button key={id} data-id={id} type="button" role="tab" id={"settings-tab-"+dom} aria-controls={"settings-"+dom} aria-selected={tab===id} tabIndex={tab===id?0:-1} onClick={()=>setTab(id)}><Icon size={17} aria-hidden="true"/>{caption}</button>)}</AnimatedBackground>
+    <div className="pt-merchant-settings-tabs" role="tablist" aria-label="Áreas de configuração" onKeyDown={keyboard}>
+      {visible.map(({id,dom,label:caption,icon:Icon})=><button key={id} data-id={id} type="button" role="tab" id={"settings-tab-"+dom} aria-controls={"settings-"+dom} aria-selected={tab===id} tabIndex={tab===id?0:-1} onClick={()=>setTab(id)}><Icon size={17} aria-hidden="true"/>{caption}</button>)}
     </div>
     {visible.map(({id,dom})=><motion.div key={id} id={"settings-"+dom} role="tabpanel" aria-labelledby={"settings-tab-"+dom} hidden={tab!==id} initial={false} animate={tab===id?{opacity:1,y:0}:{opacity:0,y:reduce?0:9}} transition={{duration:reduce?0:.22}}>
       {id==="aparencia"?<Appearance db={db} catalog={catalog} categories={categories} refresh={refresh} update={update} updateLayout={updateLayout} publish={publish} save={save} dirty={dirty} loading={loading} loadFailed={loadFailed} revision={revision} saving={saving}/>:

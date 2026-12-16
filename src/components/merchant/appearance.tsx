@@ -19,7 +19,7 @@ import { ClassicoSectionsEditor } from "./classico-sections-editor";
 import type { Category } from "./types";
 import type { UpdateLayoutSettings } from "./layout-settings-patch";
 import { UiIsland, Button, Badge, Card, Field, Input, PageHeader, Dialog, Notice, Skeleton, State } from "../../ui";
-import "./appearance.css";
+
 
 const sections=[
  {id:"layout",label:"Modelo",description:"Escolha o visual",Icon:LayoutGrid},

@@ -9,7 +9,7 @@ import {isSectionVisible} from "../components/merchant/navigation-model";
 import {isFeatureVisible} from "../lib/product-scope";
 import { useSession } from "../lib/session";
 import { AdminRoutePending } from "../components/merchant/navigation";
-import "../components/merchant/workspace.css";
+
 
 
 export const Route = createFileRoute("/painel")({

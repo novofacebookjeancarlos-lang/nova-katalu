@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { ExternalLink, LockKeyhole, RefreshCw, Store } from "lucide-react";
 import { Navigate } from "@tanstack/react-router";
 import { AdminLoading } from "../ui/patterns/layout";
+import { UiIsland, Card, Button, InlineNotice } from "../ui";
 import { sectionLabel } from "./merchant/navigation-model";
 import { OverviewLoading } from "./merchant/overview";
 import { Workspace, type Section } from "./merchant/navigation";
@@ -22,14 +23,7 @@ function MerchantStatusCard({ title, description, icon, children }: {
   icon: ReactNode;
   children: ReactNode;
 }) {
-  return <section className="merchant-status-card" aria-labelledby="merchant-status-title">
-    <span className="merchant-status-icon" aria-hidden="true">{icon}</span>
-    <div className="merchant-status-copy">
-      <h1 id="merchant-status-title">{title}</h1>
-      {description && <p>{description}</p>}
-    </div>
-    <div className="merchant-status-actions">{children}</div>
-  </section>;
+  return <UiIsland><div className="pt-stack"><Card title={title} description={description}><div className="pt-workspace-actions"><span aria-hidden="true">{icon}</span>{children}</div></Card></div></UiIsland>;
 }
 
 export function Merchant({ db, user, section, newProduct, upgrade }: { db: SupabaseClient; user: string; section: Section; newProduct: boolean; upgrade?: UpgradeKind }) {
@@ -103,7 +97,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   const showAIWorkspace = ready && currentSection === "ia";
 
   return <Workspace section={currentSection} ready={ready} mode={store?.sales_mode??"catalog"} storefrontHref={storefrontHref} signOut={() => void db.auth.signOut()} accountIdentity={!showAIWorkspace&&<div className="merchant-identity pt-shell-identity" data-shell-store-identity><span className="pt-shell-identity-icon"><Store className="pt-shell-icon" aria-hidden="true" /></span><div className="pt-shell-identity-copy"><small className="pt-shell-identity-label">{store?.sales_mode==="storefront"?"Minha loja virtual":"Meu catálogo"}</small><strong className="pt-shell-identity-name">{store?.draft?.name || store?.slug || "Minha loja"}</strong>{active&&<small className="pt-shell-identity-label">Licença ativa</small>}</div></div>} headerContent={!showAIWorkspace&&storefrontHref&&<a className="pt-shell-header-link" data-shell-store-link href={storefrontHref} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden="true"/> Abrir vitrine</a>}>
-    <div data-workspace-loading={loading} className={showAIWorkspace ? "merchant-ai-page" : ready&&currentSection==="visao-geral" ? "merchant-content-inner sc-dashboard-frame" : "merchant-content-inner"}>
+    <div data-workspace-loading={loading} className={showAIWorkspace ? "merchant-ai-page" : ready&&currentSection==="visao-geral" ? "sc-dashboard-frame" : "sc-merchant-content"}>
       {loading ? (currentSection==="visao-geral"?<OverviewLoading/>:<AdminLoading title={currentSection==="configuracao"?"Aparência":sectionLabel(currentSection,store?.sales_mode??"catalog")} label="Carregando dados da loja"/>) : <>
         {active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
@@ -114,14 +108,11 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
             icon={<LockKeyhole size={23}/>}
           >
             {store && <>
-              <button type="button" className="merchant-status-secondary" onClick={() => void load()}><RefreshCw size={16} aria-hidden="true"/> Atualizar situação</button>
+              <Button type="button" onClick={() => void load()}><RefreshCw size={16} aria-hidden="true"/> Atualizar situação</Button>
             </>}
           </MerchantStatusCard>}
       </>}
-      {message && <div className="merchant-feedback" role="alert">
-        <p>{message}</p>
-        <button type="button" onClick={() => void load()}>Tentar novamente</button>
-      </div>}
+      {message && <UiIsland><InlineNotice tone="danger"><p>{message}</p><Button type="button" onClick={() => void load()}>Tentar novamente</Button></InlineNotice></UiIsland>}
     </div>
   </Workspace>;
 }
