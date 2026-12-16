@@ -6,10 +6,10 @@ const sha=process.env.EXPECTED_SHA;
 assert.match(sha,/^[a-f0-9]{40}$/);
 const origins=['https://kataluu.com.br','https://app.kataluu.com.br','https://control.kataluu.com.br','https://demo-moda.kataluu.com.br'];
 const checks=[
-  {name:'landing',url:origins[0]+'/',heading:/Sua loja online, pronta para vender/i},
+  {name:'landing',url:origins[0]+'/',heading:/Ofereça catálogos e lojas virtuais aos seus clientes/i},
   {name:'acesso',url:origins[1]+'/',heading:/Acesse seu painel/i},
   {name:'control',url:origins[2]+'/',heading:/Entrar no Control/i},
-  {name:'demo-moda',url:origins[3]+'/',heading:/Vista os dias de sol/i},
+  {name:'demo-moda',url:origins[3]+'/',heading:/Explore as coleções/i},
   {name:'termos',url:origins[0]+'/termos',heading:/Termos/i},
   {name:'privacidade',url:origins[0]+'/privacidade',heading:/Privacidade/i}
 ];
@@ -50,6 +50,17 @@ try{
           return {title:document.title,body:document.body.innerText.trim().length,styles:[...document.styleSheets].length,viewport:document.documentElement.clientWidth,scrollWidth:document.documentElement.scrollWidth,errorPage:/Não foi possível carregar esta página|Página não encontrada/.test(document.body.innerText)};
         });
         row.result=result;assert(result.body>30&&result.styles>0&&!result.errorPage,'empty, unstyled or error page');
+        if(check.name==='demo-moda'){
+          row.layout=await page.evaluate(()=>{
+            const header=document.querySelector('.seg-header-inner'),nav=document.querySelector('.seg-nav > div'),grid=document.querySelector('.seg-category-grid');
+            const computed=e=>e?{display:getComputedStyle(e).display,position:getComputedStyle(e).position, width:e.getBoundingClientRect().width}:null;
+            const css=[...document.styleSheets].map(s=>{let hasSegment=false,rules=0;try{rules=s.cssRules.length;hasSegment=[...s.cssRules].some(r=>r.cssText.includes('.seg-header-inner'));}catch{}return {url:s.href?new URL(s.href).pathname:null,rules,hasSegment};});
+            return {header:computed(header),nav:computed(nav),grid:computed(grid),boundary:!!header?.closest('[data-layout-boundary="colecoes"]'),css};
+          });
+          assert.equal(row.layout.header?.display,'flex','CSS de cabeçalho segmentado não aplicado');
+          assert.equal(row.layout.nav?.display,'flex','CSS de navegação segmentada não aplicado');
+          assert.equal(row.layout.grid?.display,'grid','CSS de categorias segmentadas não aplicado');
+        }
         assert.equal(errors.length,0,'runtime error');
         assert.equal(resources.length,0,'critical asset response error');
         row.ok=true;
