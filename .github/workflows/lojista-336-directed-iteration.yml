@@ -10,185 +10,58 @@ concurrency:
 env:
   PR_BASE_SHA: 9f4a9678ec035ead014461c31081f59a27574c92
   PR_HEAD_SHA: ${{ github.sha }}
+  PR_NUMBER: "336"
 jobs:
-  legacy-ratchet:
+  authority-forms-exact:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - name: Conferir candidato e baseline exatos
+      - name: Confirmar SHA e escopo dirigido
+        shell: bash
         run: |
+          set -euo pipefail
           test "$(git rev-parse HEAD)" = "$PR_HEAD_SHA"
           git cat-file -e "$PR_BASE_SHA^{commit}"
-          git merge-base --is-ancestor "$PR_BASE_SHA" "$PR_HEAD_SHA"
+          approved=7769fa211f8f4cc43f606f8c6c2c5239004ccbf3
+          git merge-base --is-ancestor "$approved" HEAD
+          git diff --name-status "$approved" HEAD
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              tests/ui-forms.cjs|.github/workflows/lojista-336-directed-iteration.yml) ;;
+              *) echo "Mudança fora do escopo: $path. Incluir verificações realmente afetadas antes de validar."; exit 1 ;;
+            esac
+          done < <(git diff --name-only -z --no-renames "$approved" HEAD)
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-        id: legacy_install
-      - name: Testes positivos e negativos da catraca (fixtures isoladas)
-        run: node --test tests/visual-legacy-ratchet.test.mjs
-      - name: Medir e impedir regressões com motor da base quando disponível
-        if: ${{ !cancelled() && steps.legacy_install.outcome == 'success' }}
+      - name: Build (mesma preparação da autoridade visual)
+        run: npm run build
+      - name: Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Jornada completa e capturas dos canais de venda em quatro larguras
         env:
-          RECONSTRUCTION_BRANCH: reconstrucao-visual/lojista-integral
+          EVA_VIEWPORTS: "390,768,1440,1920"
+          UI_SCREENSHOTS: artifacts/visual-authority/forms
+          F04B_EXPECT_TAILADMIN: "1"
+        shell: bash
         run: |
-          mkdir -p artifacts/legacy-ratchet
-          # Once merged, a candidate cannot replace its own measuring authority.
-          if git cat-file -e "$PR_BASE_SHA:scripts/visual-foundation-partition.mjs" 2>/dev/null; then
-            mkdir -p artifacts/legacy-ratchet-engine
-            for file in check-visual-legacy-ratchet.mjs visual-legacy-inventory.mjs visual-foundation-scope.mjs visual-foundation-partition.mjs check-ui-foundation.mjs; do
-              git show "$PR_BASE_SHA:scripts/$file" > "artifacts/legacy-ratchet-engine/$file"
-            done
-            # Dashboard migration: authorize exactly four additive paths, keeping every base gate intact.
-            if [ "$RECONSTRUCTION_BRANCH" = "reconstrucao-visual/dashboard-flux" ]; then
-              node --input-type=module <<'NODE'
-          import {readFileSync,writeFileSync} from "node:fs";
-          const authority="artifacts/legacy-ratchet-engine/visual-foundation-scope.mjs";
-          const base=readFileSync(authority,"utf8");
-          const marker='  "tests/fixtures/ui-foundation.css",';
-          const extra=['src/ui/patterns/dashboard.tsx','src/ui/patterns/dashboard.css','src/ui/patterns/admin-shell.css','src/ui/screens/dashboard.css'].map(p=>'  "'+p+'",\n').join("");
-          const expected=base.includes('  "src/ui/patterns/dashboard.tsx",')?base:base.replace(marker,extra+marker);
-          if(!base.includes(marker)||readFileSync("scripts/visual-foundation-scope.mjs","utf8")!==expected)throw Error("Dashboard scope must be exact additive migration");
-          writeFileSync(authority,expected);
-          NODE
-            elif [ "$RECONSTRUCTION_BRANCH" = "reconstrucao-visual/lojista-integral" ]; then
-              # Emenda 12: exact union of the already reviewed Dashboard and Appearance partitions.
-              node --input-type=module <<'NODE'
-          import {readFileSync,writeFileSync} from "node:fs";
-          const authority="artifacts/legacy-ratchet-engine/visual-foundation-scope.mjs";
-          const base=readFileSync(authority,"utf8");
-          const marker='  "tests/fixtures/ui-foundation.css",';
-          const approved=['src/ui/patterns/dashboard.tsx','src/ui/patterns/dashboard.css','src/ui/patterns/admin-shell.css','src/ui/screens/dashboard.css','src/ui/patterns/appearance.css','src/ui/screens/appearance.css'];
-          const extra=approved.filter(p=>!base.includes('  "'+p+'",')).map(p=>'  "'+p+'",\n').join("");
-          const expected=base.replace(marker,extra+marker);
-          if(!base.includes(marker)||readFileSync("scripts/visual-foundation-scope.mjs","utf8")!==expected)throw Error("Integrated scope must equal the six reviewed additive paths");
-          writeFileSync(authority,expected);
-          NODE
-            elif [ "$RECONSTRUCTION_BRANCH" = "reconstrucao-visual/appearance-flux" ]; then
-              # The existing base authority is preserved; only the two explicit, reviewed
-              # Appearance paths enter the foundation scope. No glob or legacy exclusions.
-              node --input-type=module <<'NODE'
-          import {readFileSync,writeFileSync} from "node:fs";
-          const authority="artifacts/legacy-ratchet-engine/visual-foundation-scope.mjs";
-          const base=readFileSync(authority,"utf8");
-          const marker='  "tests/fixtures/ui-foundation.css",';
-          const extra=['src/ui/patterns/appearance.css','src/ui/screens/appearance.css'].map(p=>'  "'+p+'",\n').join("");
-          const expected=base.includes('  "src/ui/patterns/appearance.css",')?base:base.replace(marker,extra+marker);
-          if(!base.includes(marker)||readFileSync("scripts/visual-foundation-scope.mjs","utf8")!==expected)throw Error("Appearance scope must be exact additive migration");
-          writeFileSync(authority,expected);
-          NODE
-            fi
-            node artifacts/legacy-ratchet-engine/check-visual-legacy-ratchet.mjs --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" --out artifacts/legacy-ratchet
-          elif git merge-base --is-ancestor e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" && { git diff --quiet e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" || { test "$PR_BASE_SHA" = "837c12f5aafe1d3964c63193df7072278f94c484" && git diff --quiet e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" -- . ':(exclude)scripts/classify-visual-homologation.mjs' ':(exclude)tests/visual-homologation-classifier.test.mjs'; }; }; then
-            # Emenda 11: only the exact F1-1 approved tree may install the reviewed partition.
-            # The single successor above is the approved #334 merge, and only its two diagnostic files may differ.
-            test "$RECONSTRUCTION_BRANCH" = "reconstrucao-visual/f1-fundacao-integrada"
-            node scripts/check-visual-legacy-ratchet.mjs --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" --out artifacts/legacy-ratchet
-          else
-            echo "Unexpected foundation transition baseline"; exit 1
-          fi
-      - name: Publicar inventário e resultado real da catraca
+          set -euo pipefail
+          mkdir -p artifacts/visual-authority/forms
+          npm run check:ui 2>&1 | tee artifacts/visual-authority/forms.log
+      - name: Publicar resultado e capturas da etapa isolada
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: visual-legacy-ratchet-${{ github.run_id }}
-          path: artifacts/legacy-ratchet/
-          retention-days: 14
-          if-no-files-found: error
-
-  foundation-system:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          ref: ${{ github.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: node --experimental-strip-types --test tests/ui-foundation-policy.test.mjs tests/legacy-css-layer.test.mjs
-      - run: node scripts/check-ui-foundation.mjs
-      - run: npx playwright install --with-deps chromium
-      - run: node tests/ui-foundation.cjs
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: foundation-system-${{ github.run_id }}
-          path: artifacts/ui-foundation/
-          if-no-files-found: error
-          retention-days: 14
-
-  finance-directed:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        width: [390, 768, 1440]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - run: npx playwright install --with-deps chromium
-      - name: Preservar geometria financeira e acessibilidade
-        env:
-          EVA_VIEWPORTS: ${{ matrix.width }}
-          F04B_EXPECT_TAILADMIN: "1"
-          UI_SCREENSHOTS: artifacts/directed-forms
-        run: node tests/ui-forms.cjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: foundation-finance-${{ matrix.width }}
-          path: artifacts/directed-forms/
+          name: authority-forms-exact-${{ github.sha }}
+          path: |
+            artifacts/visual-authority/forms/
+            artifacts/visual-authority/forms.log
           if-no-files-found: ignore
-  control-mobile-directed:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        width: [375, 768, 1280]
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run check:css
-      - run: npm run check:css:ratchet
-      - run: npx playwright install --with-deps chromium
-      - name: Validar agrupamento responsivo sem alterar layout
-        env:
-          EVA_VIEWPORTS: ${{ matrix.width }}
-          F04B_EXPECT_TAILADMIN: "1"
-          MOBILE_SHELL_CONTROL: "1"
-          MIGUEL_SCREENSHOTS: artifacts/control
-        run: node tests/ui-control.cjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: foundation-control-${{ matrix.width }}
-          path: artifacts/control/
-          if-no-files-found: ignore
+          retention-days: 14
