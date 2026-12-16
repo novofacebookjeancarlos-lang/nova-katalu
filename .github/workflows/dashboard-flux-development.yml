@@ -46,6 +46,9 @@ jobs:
       - name: Real dashboard, six viewports plus original dimension
         if: ${{ !cancelled() }}
         run: node tests/ui-dashboard-flux.cjs
+      - name: First render, refresh, forced refresh, slow connection and route transitions
+        if: ${{ !cancelled() }}
+        run: node tests/ui-admin-loading.cjs
       - name: Evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
