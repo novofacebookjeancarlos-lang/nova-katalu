@@ -9,11 +9,27 @@ import { exactSignature, classifyResult, relevantPaths, graph, consolidate, crit
 const cases=JSON.parse(readFileSync(new URL('../config/visual-legacy-baseline.json',import.meta.url))).knownPreexistingFailures.cases;
 const status={code:1,signal:null,error:null};
 function log(c,nav=false){
-  const calls=[c.wait,...(nav?['    - waiting for '+JSON.stringify(c.navigation)+' navigation to finish...','    - navigated to '+JSON.stringify(c.navigation)]:[])];
+  const calls=[c.wait,...(Array.isArray(nav)?nav:nav?['    - waiting for '+JSON.stringify(c.navigation)+' navigation to finish...','    - navigated to '+JSON.stringify(c.navigation)]:[])];
   return [c.header,'Call log:',...calls,'','    at /runner/repo/'+c.script+':'+c.location+' {','  log: [',...calls.map((s,i)=>'    '+inspect(s)+(i<calls.length-1?',':'')),'  ],',"  name: 'TimeoutError'",'}',''].join('\n');
 }
 for(const c of cases)test('assinatura aprovada '+c.id,()=>{assert(exactSignature(c,status,log(c)));assert(exactSignature(c,status,log(c,true)));assert.equal(classifyResult(c,status,log(c),'failure'),'preexisting');});
 const c=cases[0];
+test('reprodução Google Shopping: espera genérica somente com destino aprovado comprovado',()=>{
+  const upgrade=cases.find(item=>item.id==='upgrades');
+  const generic='    - waiting for navigation to finish...';
+  const arrived='    - navigated to '+JSON.stringify(upgrade.navigation);
+  const raw=log(upgrade,[generic,arrived]);
+  assert(exactSignature(upgrade,status,raw));
+  assert.equal(classifyResult(upgrade,status,log(upgrade),'failure',['src/ui/tokens.css'],{status,raw}),'preexisting');
+  for(const diagnostics of [[generic],[generic,arrived+'x'],[arrived,generic],[generic,generic],[generic,arrived,'    - unexpected diagnostic']]){
+    const bad=log(upgrade,diagnostics);
+    assert.equal(exactSignature(upgrade,status,bad),false);
+    assert.equal(classifyResult(upgrade,status,log(upgrade),'failure',['src/ui/tokens.css'],{status,raw:bad}),'regression-or-unverified');
+  }
+  assert.equal(exactSignature(upgrade,status,raw.replaceAll('Google Shopping','Outro recurso')),false);
+  assert.equal(exactSignature(upgrade,status,raw.replace(':54:74',':54:75')),false);
+  assert.equal(exactSignature(upgrade,status,raw+'Error: unexpected failure'),false);
+});
 test('seletor, linha, coluna, timeout e tipo diferentes bloqueiam',()=>{
   for(const raw of [log(c).replaceAll('Monte seu plano','Outro texto'),log(c).replace(':29:64',':30:64'),log(c).replace(':29:64',':29:65'),log(c).replace('30000ms','20000ms'),log(c).replace("'TimeoutError'","'AssertionError'")])assert.equal(classifyResult(c,status,raw,'failure'),'unknown');
 });
