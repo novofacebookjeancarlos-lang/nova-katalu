@@ -73,7 +73,7 @@ export function UpgradeMarketplace({db,selected}:{db:SupabaseClient;selected?:Up
    <PlanOverview rights={rights}/><UiIsland><div className="pt-stack">
    <Panel title="Aumentar capacidade" description="Escolha apenas o que sua loja precisa. Você continua com uma única assinatura.">
     <div className="pt-form-grid">{shown.map(item=><article key={item.code} className="pt-feature-panel">
-      <div className="pt-feature-toolbar"><ResourceIcon code={item.code} kind={item.kind}/><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Disponível":"Ainda não disponível"}</StatusBadge></div>
+      <div className="pt-feature-toolbar"><ResourceIcon foundation code={item.code} kind={item.kind}/><StatusBadge tone={item.state==="available"?"success":"warning"}>{item.state==="available"?"Disponível":"Ainda não disponível"}</StatusBadge></div>
       <div className="pt-account-copy"><h3>{item.name}</h3><p>{item.products>0?`Cada pacote libera mais ${item.products} produtos.`:`Cada pacote libera mais ${item.photosPerProduct} fotos por produto.`}</p></div>
       <div className="pt-account-price" data-configured={item.kind==="consumption"||item.state==="available"&&item.monthlyUnitCents!==null}><span>Por pacote</span><strong>{item.kind==="consumption"?"Consumo pré-pago, sem mensalidade":item.state==="available"&&item.monthlyUnitCents!==null?money(item.monthlyUnitCents)+" / mês":"Ainda sem preço"}</strong></div>
       <Field label="Quantidade de pacotes"><Input type="number" min={0} max={addonQuantityLimit(item,rights.projectedItems)} step={1} inputMode="numeric" value={Number.isFinite(qty(item))?qty(item):""}

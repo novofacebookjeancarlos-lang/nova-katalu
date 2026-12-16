@@ -37,9 +37,9 @@ export function MarketplaceChannelCard({row,onDetails}:{row:MarketplaceSummaryRo
   <ActionButton type="button" variant="secondary" onClick={event=>onDetails(event.currentTarget)} aria-label={"Ver detalhes de "+label}>Ver detalhes <ChevronRight size={16} aria-hidden="true"/></ActionButton>
  </Panel>;
 }
-export function MarketplaceChannelDetails({row,onClose}:{row:MarketplaceSummaryRow;onClose:()=>void;returnFocus:HTMLButtonElement|null}){
+export function MarketplaceChannelDetails({row,onClose,returnFocus}:{row:MarketplaceSummaryRow;onClose:()=>void;returnFocus:HTMLButtonElement|null}){
  const label=marketplaceLabels[row.channel];
- return <Dialog open title={label} description={information[row.channel].description} variant="sheet" onClose={onClose}>
+ return <Dialog open title={label} description={information[row.channel].description} variant="sheet" onClose={onClose} returnFocus={returnFocus}>
   <Stack>
    <InlineStatus tone="info">Ainda não é possível conectar esta conta. A liberação está sendo preparada pela Katáluu. Você não precisa configurar nada neste momento.</InlineStatus>
    <Panel title="Sua conta"><p>{connectionText[row.localConnection]}.</p><p>{information[row.channel].requirements}</p></Panel>

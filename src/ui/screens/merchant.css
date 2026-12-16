@@ -3,6 +3,8 @@
  .sc-merchant-feature { display:grid; gap:var(--ui-space-4); min-inline-size:0; }
  .pt-shell[data-kind="merchant"][data-immersive] .merchant-content,
  .sc-ai-page,.sc-ai-host { display:flex; flex:1; flex-direction:column; min-block-size:0; min-inline-size:0; }
+ .pt-shell[data-kind="merchant"][data-immersive] { block-size:100dvh; min-block-size:0; }
+ .pt-shell[data-kind="merchant"][data-immersive] .pt-shell-main,.pt-shell[data-kind="merchant"][data-immersive] .pt-shell-page { display:flex; flex-direction:column; min-block-size:0; }
  .sc-ai-host > [data-ui-island] { flex:1; min-block-size:0; display:flex; flex-direction:column; }
  .sc-ai-page .merchant-feedback:empty { display:none; }
  .pt-shell[data-kind="merchant"] .sc-merchant-content { min-inline-size:0; inline-size:100%; max-inline-size:var(--ui-dashboard-max); margin-inline:auto; padding:var(--ui-space-4); }
