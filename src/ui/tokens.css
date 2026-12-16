@@ -186,6 +186,16 @@
     --ui-shell-z-backdrop: 110;
     --ui-shell-z-skip: 130;
     --ui-shell-z-popover: 70;
+    --ui-feedback-z: 2147483000;
+    --ui-feedback-width: 400px;
+    --ui-feedback-mobile-height: min(36dvh,300px);
+    --ui-feedback-progress-size: 3px;
+    --ui-feedback-progress-width: 35%;
+    --ui-feedback-progress-duration: 900ms;
+    --ui-feedback-progress-from: translateX(-100%);
+    --ui-feedback-progress-to: translateX(300%);
+    --ui-support-icon: 28px;
+    --ui-support-layer: 30;
     --ui-shell-popover-max: 300px;
     --ui-shell-hidden-offset: -200px;
     --ui-shell-search-inset: 12px;

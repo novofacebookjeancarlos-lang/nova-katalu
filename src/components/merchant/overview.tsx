@@ -2,7 +2,7 @@ import {Link} from "@tanstack/react-router";
 import {ArrowRight,ArrowUpRight,CheckCircle2,Package,Plus,ShoppingBag,Tags} from "lucide-react";
 import {publicStoreDomain,storeAddress} from "../../lib/host-routing";
 import {money} from "../../lib/brand";
-import {ProductPhotoContent} from "../../ui/vitrina/product-thumbnail";
+import {ProductPhotoContent} from "../product-photo-content";
 import {UiIsland,CountValue,DashboardHero,DashboardPanel,DashboardRows,DashboardRow,Badge,State,Skeleton,Button,Notice,OrderProgress,CatalogBars} from "../../ui";
 import type {MerchantOverview} from "./use-merchant-overview";
 import {SalesSpotlight} from "./sales-spotlight";

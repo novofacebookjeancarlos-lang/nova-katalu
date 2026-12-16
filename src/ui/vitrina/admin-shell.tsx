@@ -78,7 +78,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
        <Dialog.Description className={merchant?"ui-sr-only":"sr-only"}>{kind==="control"?"Acesse as áreas administrativas e sua conta.":"Acesse sua operação, configurações e conta."}</Dialog.Description>
        <div className={skin("ka-nav","pt-shell-nav")} onClick={event=>{if((event.target as HTMLElement).closest("a"))setMobile(false);}}>{navigation}</div>
        <div className={skin("ka-account","pt-shell-account")}>{account}</div>
-       {mobileTabs&&<div className={merchant?"pt-shell-support":undefined} data-shell-mobile-support><PlatformSupportLink mobile className={merchant?"pt-shell-support-link":undefined}/></div>}
+       {mobileTabs&&<div className={merchant?"pt-shell-support":undefined} data-shell-mobile-support><PlatformSupportLink mobile foundation={merchant} className={merchant?"pt-shell-support-link":undefined}/></div>}
      </Dialog.Content>
    </Dialog.Portal>
  </Dialog.Root>}

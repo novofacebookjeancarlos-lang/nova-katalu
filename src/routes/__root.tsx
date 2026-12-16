@@ -1,6 +1,8 @@
 import { createRootRoute, HeadContent, Outlet, Scripts, useLocation } from "@tanstack/react-router";
 import css from "../styles.css?url";
 import pendingCss from "../components/page-pending.css?inline";
+import merchantShellCss from "../ui/patterns/admin-shell.css?url";
+import merchantSurfaceCss from "../ui/primitives/surface.css?url";
 import { useEffect,useState } from "react";
 import { RefreshCw,ArrowLeft,AlertCircle } from "lucide-react";
 import "./route-recovery.css";
@@ -16,14 +18,14 @@ function PlatformSupport() {
   const pathname = useLocation({ select: (location) => location.pathname });
   if (storefrontHostContext() || pathname.startsWith("/loja/")) return null;
 
-  return <nav aria-label="Suporte da plataforma"><PlatformSupportLink /></nav>;
+  return <nav className={pathname==="/painel"?"ui-root pt-support-region":undefined} aria-label="Suporte da plataforma"><PlatformSupportLink foundation={pathname==="/painel"}/></nav>;
 }
 
 function PlatformDocument(){
   const pathname=useLocation({select:location=>location.pathname});
   const platform=!storefrontHostContext()&&!/^\/(?:loja|l)(?:\/|$)/.test(pathname);
   const admin=platform&&["/painel","/control","/conta","/onboarding","/acesso","/confirmar-email","/recuperar-senha","/revenda","/revenda-entrada","/privacidade/solicitacoes"].includes(pathname);
-  return <html lang="pt-BR"><head><style data-page-pending-critical>{pendingCss}</style><HeadContent />{admin&&<AdminCriticalLinks/>}</head><body data-admin-document={admin?"":undefined} data-platform-controls={platform?"":undefined}><ActionFeedbackProvider><NavigationProgress/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
+  return <html lang="pt-BR"><head><style data-page-pending-critical>{pendingCss}</style><HeadContent />{admin&&<AdminCriticalLinks/>}{platform&&pathname==="/painel"&&<><link rel="stylesheet" blocking="render" href={merchantShellCss}/><link rel="stylesheet" blocking="render" href={merchantSurfaceCss}/></>}</head><body data-admin-document={admin?"":undefined} data-platform-controls={platform?"":undefined}><ActionFeedbackProvider merchant={platform&&pathname==="/painel"}><NavigationProgress merchant={platform&&pathname==="/painel"}/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
 }
 
 /** A deployment can retire an old browser chunk. Retry only known asset-load
