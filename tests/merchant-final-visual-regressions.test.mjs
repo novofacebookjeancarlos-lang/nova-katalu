@@ -42,7 +42,8 @@ test("stock and order items have real thumb with names and fallback",()=>{
  assert.match(stock,/productPhoto\(product, variant\)/);
  assert.match(stock,/variant\.productName/);
  assert.match(stock,/variant\.variantName/);
- assert.match(stock,/ProductThumbnailLabel/);
+ assert.match(stock,/EntityIdentity/);
+ assert.match(stock,/ResilientImage/);
  assert.match(details,/ProductThumbnail src=\{item\.photo\}/);
  assert.match(details,/order-line-summary/);
  assert.match(orders,/ProductThumbnail src=\{row\.original\.items/);
@@ -92,7 +93,7 @@ test("12 actual type pairings and column selector 1–5",()=>{
  assert.match(layout,/pt-editor-column-option/);
  assert.match(layout,/type="radio"/);
  assert.match(source("src/components/merchant/publish-action.tsx"),/PublishAction/);
- assert.match(source("src/components/merchant/publish-action.tsx"),/ActionButton/);
+ assert.match(source("src/components/merchant/publish-action.tsx"),/Button/);
  assert.doesNotMatch(source("src/components/merchant/settings.css"),/\.merchant-content \.ms-save-button\s*\{/);
 });
 

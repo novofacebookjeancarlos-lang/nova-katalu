@@ -18,9 +18,9 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 | Compras | compras/fornecedores | commerce/orders.jpg | pendente |
 | Pedidos | pedidos, catalogo-pedidos, loja-pedidos, detalhes | commerce/orders*.jpg | pendente |
 | Financeiro | faturamento, contas-pagar, relatórios | finance/billing.jpg, overview/charts.jpg | pendente |
-| Minha loja | configurar-loja, configuracao/configurar, catalogo-config, loja-config, loja-frete, loja-integracoes, marketing, dominio, previa | system/settings.jpg, apps/wizard.jpg, apps/forms.jpg | pendente |
+| Minha loja | configurar-loja, configuracao/configurar, catalogo-config, loja-config, loja-frete, loja-integracoes, marketing, dominio, previa | system/settings.jpg, apps/wizard.jpg, apps/forms.jpg | Dados/contatos e pagamento/entrega migrados; demais pendentes |
 | Recursos | marketplaces, ia, upgrades, bling, google_feed, bulk_ai, erp_export | system/settings.jpg | standby: não habilitar; inventariar componentes |
-| Conta | /conta, dados, email, senha, privacidade, suporte, /checkout redireciona ao painel | profile/profile.jpg, system/support.jpg | pendente |
+| Conta | /conta, dados, email, senha, privacidade, suporte, /checkout redireciona ao painel | profile/profile.jpg, system/support.jpg | conteúdo da conta migrado; validar |
 
 ## Progresso
 - Integração iniciada no SHA acima.
@@ -33,3 +33,5 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 - Estoque e movimentação, importação (ZIP/CSV/JSON) e lote: componentes oficiais, data lists responsivas, modais e campos; preservados processamento, locks, confirmação, retomada e limites. Validação dirigida ainda necessária.
 
 - Editor de produtos: seis etapas, validação nativa e foco, capa/fotos, variantes e seleção de atributos, estoque inicial, preços, frete, lançamento, prévia e envio com o mesmo RPC. Migrados para ilha e componentes oficiais. Testar os fluxos e revisar consumidores dos CSS removidos dos imports.
+
+- Dados e contatos, opções de pagamento e entrega e conteúdo de Minha Conta migrados à fundação, preservando configurações, publicação, email e recuperação. Mantida navegação de Aparência e RemoteSettingsShell para preservar consumidores. Corrigido teste estrutural de currentSection conforme mudança aprovada de carregamento e contrato visual de miniaturas.

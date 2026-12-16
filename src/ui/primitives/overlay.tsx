@@ -7,7 +7,8 @@ export function Dialog({title,open,onClose,busy=false,variant="dialog",descripti
     const dialog=ref.current;
     if(!dialog||!open)return;
     const root=dialog.getRootNode();
-    const prior=root instanceof ShadowRoot?root.activeElement:document.activeElement;
+    let prior=(root instanceof ShadowRoot?root.activeElement:null)??document.activeElement;
+    while(prior?.shadowRoot?.activeElement)prior=prior.shadowRoot.activeElement;
     if(!dialog.open)dialog.showModal();
     return ()=>{if(dialog.open)dialog.close();if(prior instanceof HTMLElement&&prior.isConnected)prior.focus();};
   },[open]);

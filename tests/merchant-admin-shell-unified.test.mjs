@@ -20,7 +20,7 @@ test("all merchant commercial and onboarding states use one AdminShell",()=>{
 test("commercial protection remains independent of layout decision",()=>{
  assert.match(merchant,/db\.rpc\("merchant_paid_access"/);
  assert.match(merchant,/const active = !store\?\.suspended_at && paidAccess/);
- assert.match(merchant,/const currentSection = ready \? section : "visao-geral"/);
+ assert.match(merchant,/const currentSection = ready \|\| loading \? section : "visao-geral"/);
  assert.doesNotMatch(merchant,/const showUpgrades = ready &&/);
  assert.match(merchant,/const showAIWorkspace = ready &&/);
  assert.match(workspace,/ready&&visibleGroups\(mode\)/);

@@ -2,19 +2,19 @@ import { AdminRoutePending } from "../components/merchant/navigation";
 import { userErrorMessage } from "../lib/user-errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { AtSign, ArrowRight, CircleCheck, KeyRound, Mail, ShieldCheck, UserRound } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
-import { LoadingState } from "../ui/vitrina/dashboard";
-import { RippleButton } from "../ui/vitrina/motion/ripple-button";
+import { UiIsland, Card, Stack, Input, Field, Button, Skeleton, InlineNotice } from "../ui";
+
+
 import { useState, type FormEvent } from "react";
 import { RemoteSettingsShell } from "../components/remote-settings-shell";
 import { useSession } from "../lib/session";
 import { brand } from "../lib/brand";
-import "../styles/settings-forms.css";
+
 
 export const Route = createFileRoute("/conta")({ component: Account, pendingComponent:AdminRoutePending, pendingMs:0, pendingMinMs:0, ssr:false });
 
 function Account() {
-  const reduce=useReducedMotion();
+
   const { db, session } = useSession();
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
@@ -49,55 +49,25 @@ function Account() {
   }
 
   return <RemoteSettingsShell title="Minha conta" subtitle="Seus dados, acesso e segurança em um só lugar.">
-    {db && session === undefined ? <LoadingState label="Carregando informações da conta"/> : !session || !db ?
-      <section className="settings-panel"><h2>Acesse suas configurações</h2>
-        <p>Entre na sua conta para gerenciar os dados e a segurança.</p>
-        <a className="settings-primary" href="/acesso">Entrar na minha conta <ArrowRight size={17} aria-hidden="true" /></a>
-      </section> :
+    <UiIsland><Stack>
+    {db && session === undefined ? <Card><Skeleton label="Carregando informações da conta"/></Card> : !session || !db ?
+      <Card title="Acesse suas configurações" description="Entre na sua conta para gerenciar os dados e a segurança."><a className="ui-button" data-variant="primary" href="/acesso">Entrar na minha conta <ArrowRight size={17} aria-hidden="true"/></a></Card> :
       <>
-        <motion.section className="settings-panel account-profile" aria-labelledby="settings-profile-title" initial={reduce?false:{opacity:0,y:10}} animate={{opacity:1,y:0}}> 
-          <div className="settings-panel-head">
-            <span className="settings-panel-icon"><UserRound size={20} aria-hidden="true" /></span>
-            <div><h2 id="settings-profile-title">Informações da conta</h2><p>Seus dados de identificação na {brand.name}.</p></div>
-          </div>
-          <dl className="settings-details">
-            <div><dt><Mail size={16} aria-hidden="true" /> E-mail de acesso</dt><dd>{session.user.email ?? "Não informado"}</dd></div>
-            <div><dt><ShieldCheck size={16} aria-hidden="true" /> Identificação da conta</dt><dd className="settings-id">{session.user.id}</dd></div>
-          </dl>
-        </motion.section>
-        <section className="settings-panel" aria-labelledby="settings-email-title">
-          <div className="settings-panel-head">
-            <span className="settings-panel-icon"><AtSign size={20} aria-hidden="true" /></span>
-            <div><h2 id="settings-email-title">Alterar endereço de e-mail</h2>
-              <p>Enviaremos uma confirmação antes de atualizar o acesso.</p></div>
-          </div>
-          <form onSubmit={submit} className="settings-form" aria-busy={busy}>
-            <label htmlFor="account-email">Novo endereço de e-mail
-              <input id="account-email" name="email" required type="email" autoComplete="email"
-                placeholder="seuemail@exemplo.com" disabled={busy} />
-            </label>
-            <RippleButton type="submit" className="settings-primary" disabled={busy}>
-              {busy ? "Enviando confirmação…" : "Solicitar alteração"} <ArrowRight size={17} aria-hidden="true" />
-            </RippleButton>
-            {message && <motion.p initial={reduce?false:{opacity:0,y:5}} animate={{opacity:1,y:0}} className="settings-notice" data-error={isError} role={isError ? "alert" : "status"}>
-              {!isError && <CircleCheck size={18} aria-hidden="true" />}{message}</motion.p>}
+        <Card title="Informações da conta" description={`Seus dados de identificação na ${brand.name}.`}>
+          <dl className="pt-form-grid"><div><dt className="ui-muted">E-mail de acesso</dt><dd>{session.user.email ?? "Não informado"}</dd></div><div><dt className="ui-muted">Identificação da conta</dt><dd className="pt-entity-copy">{session.user.id}</dd></div></dl>
+        </Card>
+        <Card title="Alterar endereço de e-mail" description="Enviaremos uma confirmação antes de atualizar o acesso.">
+          <form onSubmit={submit} className="pt-stack" aria-busy={busy}>
+            <Field label="Novo endereço de e-mail"><Input id="account-email" name="email" required type="email" autoComplete="email" placeholder="seuemail@exemplo.com" disabled={busy}/></Field>
+            <div className="pt-workspace-actions"><Button type="submit" variant="primary" busy={busy}>{busy?"Enviando confirmação…":"Solicitar alteração"} <ArrowRight size={17} aria-hidden="true"/></Button></div>
+            {message&&<InlineNotice tone={isError?"danger":"success"}>{message}</InlineNotice>}
           </form>
-        </section>
-        <section className="settings-panel settings-security" aria-labelledby="settings-security-title">
-          <div className="settings-panel-head">
-            <span className="settings-panel-icon"><KeyRound size={20} aria-hidden="true" /></span>
-            <div><h2 id="settings-security-title">Senha e segurança</h2>
-              <p>Você pode redefinir sua senha usando um link enviado ao seu e-mail.</p></div>
-          </div>
-          <a className="settings-outline" href="/acesso?modo=recuperar">
-            Redefinir senha por e-mail <ArrowRight size={17} aria-hidden="true" />
-          </a>
-        </section>
+        </Card>
+        <Card title="Senha e segurança" description="Você pode redefinir sua senha usando um link enviado ao seu e-mail.">
+          <a className="ui-button" href="/acesso?modo=recuperar">Redefinir senha por e-mail <ArrowRight size={17} aria-hidden="true"/></a>
+        </Card>
       </>}
-    <section className="settings-panel">
-      <h2>Privacidade</h2>
-      <p>Consulte seus direitos ou envie um pedido sobre os dados da conta.</p>
-      <a className="settings-outline" href="/privacidade/solicitacoes">Solicitações de privacidade</a>
-    </section>
+    <Card title="Privacidade" description="Consulte seus direitos ou envie um pedido sobre os dados da conta."><a className="ui-button" href="/privacidade/solicitacoes">Solicitações de privacidade</a></Card>
+    </Stack></UiIsland>
   </RemoteSettingsShell>;
 }
