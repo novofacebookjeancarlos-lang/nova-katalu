@@ -22,7 +22,7 @@ export function LayoutOptions({ theme, updateLayout, builderEnabled=false }: { t
   }
   const selectedColumns=Math.max(1,Math.min(5,saved?.columns??defaults.columns));
   const columnGroup=useId();
-  return <Card title="Configurações deste layout" description="Organize a quantidade de produtos por linha e a ordem das seções da página inicial.">
+  return <Card title="Configurações deste layout" description={builderEnabled?"Configurações de grade e produtos relacionados deste layout.":"Organize a quantidade de produtos por linha e a ordem das seções da página inicial."}>
     <fieldset className="pt-editor-fieldset">
       <legend className="pt-editor-legend">Produtos por linha no computador</legend>
       <div className="pt-editor-column-grid">

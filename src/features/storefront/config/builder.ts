@@ -65,7 +65,7 @@ export function savedHomeBlocks(theme:Theme,mode?:string):HomeBlock[]|undefined{
    if(!block||typeof block!=="object"||typeof block.id!=="string"||!allowed.includes(block.kind)||seen.has(block.id))return false;
    if(block.kind==="text"?!textBlockId.test(block.id):block.id!==block.kind)return false;
    seen.add(block.id);return true;
- }).slice(0,maxHomeBlocks);
+ }).slice(0,maxHomeBlocks).map(block=>({id:block.id,kind:block.kind,...(typeof block.title==="string"?{title:block.title.slice(0,120)}:{}),...(block.kind==="text"&&typeof block.text==="string"?{text:block.text.slice(0,2000)}:{})}));
 }
 export function sectionTitle(theme:Theme,kind:HomeKind,fallback:string,mode?:string):string{
  const value=savedHomeBlocks(theme,mode)?.find(block=>block.kind===kind)?.title;

@@ -54,7 +54,7 @@ const v2:Record<string,Targets>={
 const targets:Record<LayoutId,Record<string,Targets>>={classico:classic,colecoes:collections,vitrine2:v2};
 export function visualTargets(layout:LayoutId,area:string):Targets|undefined{
  if(textBlockId.test(area))return {root:['[data-builder-block="'+area+'"]'],text:['[data-builder-block="'+area+'"] h2','[data-builder-block="'+area+'"] p']};
- return targets[layout][area];
+ return Object.prototype.hasOwnProperty.call(targets[layout],area)?targets[layout][area]:undefined;
 }
 export function visualAreas(layout:LayoutId){return Object.keys(targets[layout]);}
 export function visualControls(layout:LayoutId,area:string){
@@ -96,4 +96,20 @@ export function catalogBuilderCSS(builder:CatalogBuilder|undefined,layout:Layout
    if(target.hide&&(m.hidden??d.hidden)===true)mobileVisibility+=rule(prefix,target.root,["display:none"]);
  }
  return desktop+(desktopVisibility?"@container "+instance+" (min-width:641px){"+desktopVisibility+"}":"")+(mobile||mobileVisibility?"@container "+instance+" (max-width:640px){"+mobile+mobileVisibility+"}":"");
+}
+
+/** Select the nearest real element in preview, not a parallel screenshot/mockup. */
+export function findVisualArea(layout:LayoutId,element:Element,boundary:Element):string|undefined{
+ let best:string|undefined,depth=Infinity;
+ for(const [area,t] of Object.entries(targets[layout])){
+  for(const selector of t.root){
+    const match=element.closest(selector);if(!match||!boundary.contains(match))continue;
+    let distance=0;for(let node:Element|null=element;node&&node!==match;node=node.parentElement)distance++;
+    if(distance<=depth){best=area;depth=distance;}
+  }
+ }
+ const text=element.closest("[data-builder-block]");
+ const id=text?.getAttribute("data-builder-block")??"";
+ if(text&&boundary.contains(text)&&textBlockId.test(id))return id;
+ return best;
 }
