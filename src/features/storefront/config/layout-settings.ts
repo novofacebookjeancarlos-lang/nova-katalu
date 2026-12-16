@@ -1,7 +1,9 @@
 import type { LayoutId } from "./defaults";
+import type { CatalogBuilder } from "./builder";
 
 export type SectionId = "banner" | "categories" | "products";
 export type LayoutSettings = {
+  builder?: CatalogBuilder;
   columns?: number;
   showRelated?: boolean;
   sections?: SectionId[];

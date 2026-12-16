@@ -6,7 +6,7 @@ import type { UpdateLayoutSettings } from "./layout-settings-patch";
 import { getThemeId } from "../../features/storefront/config/defaults";
 import { layoutSettings, sectionNames, type LayoutSettings, type SectionId } from "../../features/storefront/config/layout-settings";
 
-export function LayoutOptions({ theme, updateLayout }: { theme: Theme; updateLayout: UpdateLayoutSettings }) {
+export function LayoutOptions({ theme, updateLayout, builderEnabled=false }: { theme: Theme; updateLayout: UpdateLayoutSettings;builderEnabled?:boolean }) {
   const id = getThemeId(theme.layoutId);
   const defaults = layoutSettings[id];
   const saved = theme.settingsByLayout?.[id];
@@ -37,7 +37,7 @@ export function LayoutOptions({ theme, updateLayout }: { theme: Theme; updateLay
     </fieldset>
     <label className="ui-choice"><input className="ui-choice-input" type="checkbox" checked={saved?.showRelated !== false}
       onChange={event => save({ showRelated: event.target.checked })} /> Mostrar produtos relacionados</label>
-    <h3 className="pt-editor-legend">Seções da página inicial</h3>
+    {!builderEnabled&&<><h3 className="pt-editor-legend">Seções da página inicial</h3>
     <p className="ui-muted">Arraste as seções ou use os botões para mudar a ordem.</p>
     <ul className="pt-editor-list">
       {[...sections, ...defaults.sections.filter(item => !sections.includes(item))].map((section, index) => <li
@@ -56,6 +56,6 @@ export function LayoutOptions({ theme, updateLayout }: { theme: Theme; updateLay
         </div>}
       </li>)}
     </ul>
-    <p role="status" className="ui-sr-only">{status}</p>
+    <p role="status" className="ui-sr-only">{status}</p></>}
   </Card>;
 }

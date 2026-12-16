@@ -1,5 +1,7 @@
 import { PreviewImage } from "../../features/security-foundation/private-preview";
 import { LayoutOptions } from "./layout-options";
+import { CatalogBuilderEditor } from "./catalog-builder";
+import { builderTheme, type BuilderAppearance } from "../../features/storefront/config/builder";
 import { StorefrontTypePicker } from "./storefront-type-picker";
 import { StorefrontPreview } from "./storefront-preview";
 import { getStoreDemo } from "../../features/storefront/demo/catalogs";
@@ -36,6 +38,9 @@ export function Appearance({db,catalog,categories=[],refresh=async()=>{},update,
  revision?:string;saving?:boolean;categories?:Category[];refresh?:()=>Promise<void>;
 }){
  const {theme}=catalog;
+ const isCatalog=catalog.sales_mode!=="storefront";
+ const effectiveTheme=builderTheme(theme,catalog.sales_mode);
+ const updateAppearance=(values:Partial<Theme>)=>{if(!isCatalog){update(values);return;}const current=theme.settingsByLayout?.[theme.layoutId]?.builder??{};const patch:BuilderAppearance={...current.appearance};if(values.font!==undefined)patch.font=values.font;if(values.radius!==undefined)patch.radius=values.radius;if(values.buttonStyle!==undefined)patch.buttonStyle=values.buttonStyle;updateLayout(theme.layoutId,{builder:{...current,appearance:patch}});};
  const [loaded,setLoaded]=useState(false);
  useEffect(()=>{if(!loading&&!loadFailed)setLoaded(true);},[loading,loadFailed]);
  const waiting=loading&&!loaded,unavailable=loadFailed&&!loaded;
@@ -79,8 +84,8 @@ export function Appearance({db,catalog,categories=[],refresh=async()=>{},update,
     {panel("layout",<Card title="Layout da loja" description="Escolha como os produtos aparecem. As configurações de cada modelo são preservadas."><ThemePicker theme={theme} update={update}/><Button onClick={openPreview}><Eye aria-hidden="true"/>Ver prévia na minha vitrine</Button><Button onClick={()=>choose("structure")}>Configurar página inicial<ChevronRight aria-hidden="true"/></Button></Card>)}
     {panel("brand",<Card title="Logo e banners" description="Gerencie as imagens da identidade da sua loja."><div className="pt-editor-media"><div className="pt-editor-logo">{theme.logo?<PreviewImage src={theme.logo} alt="Logo atual" className="pt-editor-media-image"/>:<Image aria-hidden="true"/>}</div><MediaField foundation db={db} shop={catalog.id} area="logo" label={<><Upload aria-hidden="true"/>Enviar logo</>} onUploadChange={busy=>updateUpload("logo",busy)} onUploaded={([url])=>update({logo:url})}/>{theme.logo&&<Button onClick={()=>update({logo:undefined})}>Remover logo</Button>}</div>{theme.layoutId==="vitrine2"?<Notice title="Banners por dispositivo"><Button onClick={()=>choose("structure")}>Editar banners da Vitrine V2</Button></Notice>:<BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>}<Notice title="Envio não significa publicação">As imagens aparecem na prévia. Salve o rascunho ou publique para atualizar a loja pública.</Notice><Button variant="primary" disabled={blocked} onClick={()=>void perform("publish")}>Salvar e publicar imagens</Button></Card>)}
     {panel("colors",<Card title="Cores da vitrine" description="Escolha uma paleta pronta ou personalize cada cor da sua loja."><PaletteEditor theme={theme} update={update}/></Card>)}
-    {panel("fonts",<Card title="Tipografia e estilo" description="Veja a amostra real das fontes e ajuste os detalhes dos produtos."><StorefrontTypePicker theme={theme} update={update}/></Card>)}
-    {panel("structure",<><LayoutOptions theme={theme} updateLayout={updateLayout}/>{theme.layoutId==="classico"&&<ClassicoSectionsEditor db={db} catalog={catalog} categories={categories} updateLayout={updateLayout} refresh={refresh} overrides={categoryOverrides} onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))} onUploadChange={updateUpload}/>}
+    {panel("fonts",<Card title="Tipografia e estilo" description="Veja a amostra real das fontes e ajuste os detalhes dos produtos."><StorefrontTypePicker theme={effectiveTheme} update={updateAppearance}/></Card>)}
+    {panel("structure",<><LayoutOptions theme={theme} updateLayout={updateLayout} builderEnabled={isCatalog}/>{isCatalog&&<CatalogBuilderEditor key={theme.layoutId} theme={theme} updateLayout={updateLayout}/>}{theme.layoutId==="classico"&&<ClassicoSectionsEditor db={db} catalog={catalog} categories={categories} updateLayout={updateLayout} refresh={refresh} overrides={categoryOverrides} onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))} onUploadChange={updateUpload}/>}
     {theme.layoutId==="vitrine2"&&<Vitrine2SectionsEditor db={db} catalog={catalog} categories={categories} updateLayout={updateLayout} refresh={refresh} overrides={categoryOverrides} onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))} onUploadChange={updateUpload} publish={()=>perform("publish")} saving={saving||!!operation} uploading={uploading.length>0}/>}</>)}
     {panel("display",<StorefrontSettingsEditor mode={catalog.sales_mode} settings={theme.settings} onChange={settings=>update({settings})}/>)}
     {panel("identity",<Card title="Identificação da vitrine" description={catalog.sales_mode==="storefront"?"Loja Virtual":"Catálogo por WhatsApp"}><Field label="Nome"><Input value={theme.name} onChange={e=>update({name:e.target.value})}/></Field><Field label="Segmento"><Input value={theme.segment??""} onChange={e=>update({segment:e.target.value})}/></Field></Card>)}
