@@ -1,15 +1,19 @@
 @layer screens {
- .sc-editor { display:grid; gap:var(--ui-space-4); min-inline-size:0; }
- .sc-editor-grid { display:grid; gap:var(--ui-space-4); min-inline-size:0; align-items:start; }
+ .sc-editor { display:grid; gap:var(--ui-space-6); min-inline-size:0; container:appearance-workspace / inline-size; }
+ .sc-editor-grid { display:grid; gap:var(--ui-space-6); min-inline-size:0; align-items:start; }
  .sc-editor-sidebar { display:none; min-inline-size:0; }
- .sc-editor-controls,.sc-editor-preview { display:grid; align-content:start; gap:var(--ui-space-3); min-inline-size:0; }
+ .sc-editor-controls,.sc-editor-preview { display:grid; align-content:start; gap:var(--ui-space-4); min-inline-size:0; }
  .sc-editor-mobile-nav { display:flex; gap:var(--ui-space-2); min-inline-size:0; }
- .sc-editor-group { display:grid; gap:var(--ui-space-3); min-inline-size:0; }
- .sc-editor-group[hidden] { display:none; }
- @media (min-width:1024px) {
-  .sc-editor-grid { grid-template-columns:var(--ui-editor-nav-width) minmax(0,7fr) minmax(0,5fr); }
-  .sc-editor-sidebar { display:block; position:sticky; inset-block-start:var(--ui-editor-preview-offset); }
-  .sc-editor-preview { grid-column:3; position:sticky; inset-block-start:var(--ui-editor-preview-offset); }
+ .sc-editor-group { display:grid; gap:var(--ui-space-4); min-inline-size:0; }
+ .sc-editor-group[hidden],.sc-editor [hidden] { display:none; }
+ @container appearance-workspace (min-width: 880px) {
+  .sc-editor-grid { grid-template-columns:minmax(0,6fr) minmax(0,5fr); }
+  .sc-editor-sidebar { display:block; grid-column:1/-1; }
+  .sc-editor-sidebar .pt-editor-nav { display:flex; flex-wrap:wrap; gap:var(--ui-space-2); padding:var(--ui-space-2); background:var(--ui-color-surface); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); }
+  .sc-editor-sidebar .pt-editor-nav-item { flex:1 1 auto; justify-content:center; padding:var(--ui-space-2) var(--ui-space-3); }
+  .sc-editor-sidebar .pt-editor-nav-item small,.sc-editor-sidebar .pt-editor-chevron { display:none; }
+  .sc-editor-sidebar .pt-editor-nav-copy { flex:none; }
+  .sc-editor-preview { grid-column:2; position:sticky; inset-block-start:var(--ui-editor-preview-offset); }
   .sc-editor-mobile-nav { display:none; }
  }
 }

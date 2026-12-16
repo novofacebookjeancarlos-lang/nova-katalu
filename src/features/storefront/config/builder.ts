@@ -28,13 +28,13 @@ export const maxHomeBlocks=24;
 export const textBlockId=/^text-[0-9a-f-]{36}$/;
 export const colorPattern=/^#[a-f0-9]{6}$/i;
 export const visualAreaNames:Record<string,string>={
- page:"Fundo da página",announcement:"Barra de anúncios",header:"Cabeçalho",search:"Busca",
- navigation:"Navegação",banner:"Banner principal",categories:"Seção de categorias",
- categoryCard:"Imagem e cartão de categoria",products:"Seção de produtos",productCard:"Card de produto",
- buyButton:"Botões de compra",productDetail:"Página de produto",footer:"Rodapé",
- benefits:"Benefícios",middleBanner:"Banner intermediário",bottomBanner:"Banner final",
- categoryRows:"Prateleiras por categoria",shipping:"Informações de entrega",faq:"Perguntas frequentes",
- collectionTiles:"Cartões de coleções"
+ page:"Fundo da loja",announcement:"Mensagem no topo",header:"Topo da loja",search:"Campo de busca",
+ navigation:"Menu da loja",banner:"Banner principal",categories:"Lista de categorias",
+ categoryCard:"Foto da categoria",products:"Lista de produtos",productCard:"Cartão do produto",
+ buyButton:"Botão de comprar",productDetail:"Detalhes do produto",footer:"Rodapé da loja",
+ benefits:"Informações e benefícios",middleBanner:"Banner do meio",bottomBanner:"Banner do fim",
+ categoryRows:"Produtos por categoria",shipping:"Informações de entrega",faq:"Perguntas frequentes",
+ collectionTiles:"Fotos das coleções"
 };
 export function availableHomeKinds(id:LayoutId):HomeKind[]{
  return id==="vitrine2"?[...coreKinds,...extraKinds,"text"]:[...coreKinds,"text"];

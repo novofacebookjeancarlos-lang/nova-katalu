@@ -19,7 +19,7 @@ export function PaletteEditor({ theme, update }: { theme: Theme; update: (values
   }
   return <div className="pt-editor-stack">
     <fieldset className="pt-editor-fieldset">
-      <legend className="pt-editor-legend">Paletas prontas</legend>
+      <legend className="pt-editor-legend">Combinações prontas</legend>
       <div className="pt-editor-palette-grid">
         {storefrontPalettes.map(({ name, colors }) => <Button className="pt-editor-palette-option" key={name}
           aria-pressed={!!saved && paletteFields.every(({ key }) => saved[key] === colors[key])}
@@ -29,19 +29,19 @@ export function PaletteEditor({ theme, update }: { theme: Theme; update: (values
         </Button>)}
       </div>
     </fieldset>
-    <fieldset className="pt-editor-fieldset">
-      <legend className="pt-editor-legend">Personalizar cores</legend>
+    <details className="pt-editor-disclosure">
+      <summary>Escolher minhas próprias cores</summary>
       <div className="pt-editor-stack">
         {paletteFields.map(({ key, name, description }) => <div className="pt-editor-color-row" key={key}>
           <div><strong>{name}</strong><p className="pt-editor-note">{description}</p></div>
           <Input className="pt-editor-color-input" type="color" aria-label={`Escolher cor de ${name}`} value={palette[key]}
             onChange={event => apply({ ...palette, [key]: event.target.value })} />
-          <Input className="pt-editor-hex" type="text" aria-label={`Código HEX de ${name}`} value={draft[key] ?? palette[key]} maxLength={7}
+          <details><summary>Digitar código da cor</summary><Input className="pt-editor-hex" type="text" aria-label={`Código da cor de ${name}`} value={draft[key] ?? palette[key]} maxLength={7}
             spellCheck={false} autoComplete="off" onChange={event => editHex(key, event.target.value)}
-            onBlur={() => setDraft(current => ({ ...current, [key]: undefined }))} />
+            onBlur={() => setDraft(current => ({ ...current, [key]: undefined }))} /></details>
         </div>)}
       </div>
-      {!valid && <Notice announce tone="warning" title="Contraste baixo">O texto tem pouco contraste com o fundo ou os cards. Escolha um texto mais claro ou mais escuro.</Notice>}
-    </fieldset>
+      {!valid && <Notice announce tone="warning" title="Texto difícil de ler">Escolha letras mais claras ou mais escuras para facilitar a leitura.</Notice>}
+    </details>
   </div>;
 }
