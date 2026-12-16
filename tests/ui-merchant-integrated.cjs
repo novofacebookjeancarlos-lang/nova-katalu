@@ -8,6 +8,9 @@ const {productRequest,productDeleteRequest}=require("./fixtures/merchant-product
 const {productWriteJourney}=require("./merchant-product-write-journey.cjs");
 const {operationRequest}=require("./fixtures/merchant-operations-write-fixture.cjs");
 const {stockWriteJourney,orderWriteJourney}=require("./merchant-operations-write-journey.cjs");
+const {remainingRequest,remainingApi}=require("./fixtures/merchant-remaining-write-fixture.cjs");
+const remaining=require("./merchant-remaining-write-journey.cjs");
+const services=require("./merchant-services-write-journey.cjs");
 
 const port=4281;
 const origin="http://127.0.0.1:"+port;
@@ -88,6 +91,7 @@ async function fixtures(page,data,calls){
   const request=route.request(),url=new URL(request.url()),key=url.pathname.split("/").at(-1),method=request.method();
   if(await productRequest(route,data,calls,storeId,owner))return;
   if(await operationRequest(route,data,calls,storeId))return;
+  if(await remainingRequest(route,data,calls,storeId,owner))return;
   if(method==="POST"&&key==="commercial_category_mutation"){
    const p=request.postDataJSON();calls.push({key,p});if(p.mutation==="new")data.categories.push({id:"created-category",name:p.category_name});else if(p.mutation==="edit")data.categories=data.categories.map(x=>x.id===p.category_id?{...x,name:p.category_name}:x);else data.categories=data.categories.filter(x=>x.id!==p.category_id);return route.fulfill({json:true});
   }
@@ -102,7 +106,7 @@ async function fixtures(page,data,calls){
   if(key==="products"&&url.searchParams.get("id")?.startsWith("eq."))return route.fulfill({json:data.products.find(x=>x.id===url.searchParams.get("id").slice(3))??null});
   return route.fulfill({json:({user:owner,...data})[key]??[]});
  });
- await page.route("**/api/**",async r=>{if(await productDeleteRequest(r,data,calls,storeId,origin))return;return r.fulfill({status:503,json:{message:"Fixture isolada"}});});
+ await page.route("**/api/**",async r=>{if(await productDeleteRequest(r,data,calls,storeId,origin))return;if(await remainingApi(r,data,calls,storeId,origin))return;return r.fulfill({status:503,json:{message:"Fixture isolada"}});});
 }
 async function ready(page,section){
  await page.goto(origin+"/painel?secao="+section);await page.locator('[data-workspace-loading="false"]').waitFor({timeout:30000});
@@ -159,7 +163,7 @@ async function capture(page,width,section,stage){
  };
  for(const mode of ["catalog","storefront"])for(const width of widths){
   const context=await browser.newContext({viewport:{width,height:900},reducedMotion:"reduce",...(width===390?{recordVideo:{dir:path.join(output,"video",mode),size:{width,height:900}}}:{})});
-  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));await fixtures(page,makeFixtures(mode),[]);
+  const page=await context.newPage(),errors=[],data=makeFixtures(mode),calls=[];page.on("pageerror",e=>errors.push(e.message));await fixtures(page,data,calls);
   for(const [section,title] of [...destinations.common,...destinations[mode],["conta","Minha conta"]]){
    const row={width,mode,section,kind:"destino",ok:false,errors:[]};
    try{
@@ -173,6 +177,17 @@ async function capture(page,width,section,stage){
     if(section==="pedidos"){await page.getByRole("button",{name:"Ver pedido de Carla Teste"}).click();const dialog=page.getByRole("dialog",{name:"Pedido #1008"});await dialog.waitFor();await capture(page,width,mode+"-pedidos","detalhe");await dialog.getByRole("button",{name:"Fechar pedido",exact:true}).click();await dialog.waitFor({state:"hidden"});}
     if(section==="compras"){await page.getByRole("button",{name:"Fornecedores",exact:true}).click();await page.getByRole("button",{name:"Novo fornecedor"}).click();await page.getByRole("heading",{name:"Novo fornecedor",exact:true}).waitFor();await capture(page,width,mode+"-fornecedores","formulario");}
     if(section==="contas-pagar"||section==="faturamento"&&mode==="catalog"){await page.getByRole("button",{name:"Nova despesa"}).click();const dialog=page.getByRole("dialog",{name:"Nova despesa"});await dialog.waitFor();await capture(page,width,mode+"-"+section,"despesa");await dialog.getByRole("button",{name:"Fechar",exact:true}).click();await dialog.waitFor({state:"hidden"});}
+    // Existing destination assertions remain; extend them with real UI mutations.
+    const snap=stage=>capture(page,width,mode+"-"+section,stage);
+    if(section==="importar")row.writes=await remaining.imported(page,data,calls,ready,snap);
+    if(section==="compras"){await ready(page,section);row.writes=await remaining.purchases(page,data,calls,ready,snap);}
+    if(section==="contas-pagar"||section==="faturamento"&&mode==="catalog")row.writes=await remaining.finance(page,data,calls,ready,snap,section);
+    if(section==="configuracao"){await ready(page,section);row.writes=await services.settings(page,data,calls,ready,snap);}
+    if(section==="catalogo-config"||section==="loja-config")row.writes=await services.sales(page,data,calls,ready,snap,section);
+    if(section==="loja-frete")row.writes=await services.shipping(page,data,calls,ready,snap);
+    if(section==="loja-integracoes")row.writes=await services.integrations(page,data,calls,ready,snap);
+    if(section==="dominio")row.writes=await services.domain(page,data,calls,ready,snap);
+    if(section==="conta")row.writes=await services.account(page,data,calls,ready,snap,origin,owner);
     row.ok=true;
    }catch(e){row.error=String(e.stack||e);console.error("INTEGRATED_FAILURE",width,mode,section,row.error);await page.screenshot({path:path.join(output,width+"-"+mode+"-"+section+"-error.png")}).catch(()=>{});}
    finally{row.errors=errors.splice(0);if(row.errors.length)row.ok=false;report.push(row);fs.writeFileSync(path.join(output,"report.json"),JSON.stringify(report,null,2));}

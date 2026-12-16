@@ -1,3 +1,4 @@
+import {useActionLock} from "../ui/vitrina/primitives";
 import { AdminRoutePending } from "../components/merchant/navigation";
 import { userErrorMessage } from "../lib/user-errors";
 import { createFileRoute } from "@tanstack/react-router";
@@ -19,6 +20,7 @@ function Account() {
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const lock=useActionLock();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,6 +32,7 @@ function Account() {
       setMessage("Informe um endereço diferente do e-mail atual.");
       return;
     }
+    if(!lock.acquire())return;
     setBusy(true);
     setMessage("");
     setIsError(false);
@@ -44,7 +47,7 @@ function Account() {
       setIsError(true);
       setMessage(userErrorMessage(error, "Não foi possível alterar seu e-mail. Confira o endereço e tente novamente."));
     } finally {
-      setBusy(false);
+      lock.release();setBusy(false);
     }
   }
 

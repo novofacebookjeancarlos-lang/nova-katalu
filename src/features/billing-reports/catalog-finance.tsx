@@ -1,3 +1,4 @@
+import {useActionLock} from "../../ui/vitrina/primitives";
 import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect,useState,type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -24,6 +25,7 @@ export function CatalogFinance({db,shop}:{db:SupabaseClient;shop:string}){
  const [hasMore,setHasMore]=useState(false);
  const [error,setError]=useState("");
  const [busy,setBusy]=useState(false);
+ const lock=useActionLock();
  const [open,setOpen]=useState(false);
  const [editing,setEditing]=useState<Expense>();
  const [notice,setNotice]=useState("");
@@ -62,17 +64,17 @@ export function CatalogFinance({db,shop}:{db:SupabaseClient;shop:string}){
    const amount=Math.round(Number(data.get("amount"))*100);
    if(!String(data.get("description")??"").trim()){setError("Informe a descrição.");return;}
    if(!Number.isSafeInteger(amount)||amount<1){setError("Informe um valor válido.");return;}
-   setBusy(true);setError("");
+   if(!lock.acquire())return;setBusy(true);setError("");
    try{
      const values={description:String(data.get("description")).trim(),amount_cents:amount,due_date:String(data.get("due")),paid_date:data.get("paid")?String(data.get("paid_date")||today()):null};
      const result=editing?await db.from("catalog_expenses").update(values).eq("store_id",shop).eq("id",editing.id).select("id").single():await db.from("catalog_expenses").insert({...values,store_id:shop}).select("id").single();
      if(result.error){setError(userErrorMessage(result.error, "Não foi possível salvar a despesa. Confira os campos e tente novamente."));return;}
      setOpen(false);setEditing(undefined);setNotice("Despesa salva.");setPage(0);setRevision(value=>value+1);
-   }catch{setError("Não foi possível verificar se a despesa foi salva.");}finally{setBusy(false);}
+   }catch{setError("Não foi possível verificar se a despesa foi salva.");}finally{lock.release();setBusy(false);}
  }
  async function mark(row:Expense,paid:boolean){
-   if(busy)return;setBusy(true);setError("");
-   try{const {error}=await db.from("catalog_expenses").update({paid_date:paid?today():null}).eq("store_id",shop).eq("id",row.id).select("id").single();if(error){setError(userErrorMessage(error, "Não foi possível atualizar o pagamento da despesa. Tente novamente."));return;}setPendingPayment(undefined);setNotice(paid?"Conta marcada como paga.":"Conta reaberta.");setRevision(value=>value+1);}catch{setError("Não foi possível verificar se a conta foi atualizada.");}finally{setBusy(false);}
+   if(busy||!lock.acquire())return;setBusy(true);setError("");
+   try{const {error}=await db.from("catalog_expenses").update({paid_date:paid?today():null}).eq("store_id",shop).eq("id",row.id).select("id").single();if(error){setError(userErrorMessage(error, "Não foi possível atualizar o pagamento da despesa. Tente novamente."));return;}setPendingPayment(undefined);setNotice(paid?"Conta marcada como paga.":"Conta reaberta.");setRevision(value=>value+1);}catch{setError("Não foi possível verificar se a conta foi atualizada.");}finally{lock.release();setBusy(false);}
  }
  return <UiIsland><Stack><PageHeader title="Financeiro do catálogo" description="Somente vendas realizadas entram no faturamento." action={<Button variant="primary" onClick={()=>{setEditing(undefined);setError("");setOpen(true);}}>Nova despesa</Button>}/>
  <Card><div className="pt-form-grid"><Field label="Data inicial"><Input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></Field><Field label="Data final"><Input type="date" value={to} onChange={e=>setTo(e.target.value)}/></Field></div><WorkspaceActions><Button onClick={()=>{setFrom("2000-01-01");setTo(today());}}>Todo o período</Button></WorkspaceActions></Card>
