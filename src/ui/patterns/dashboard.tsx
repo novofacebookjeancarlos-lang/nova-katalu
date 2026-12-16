@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState,useId,type ReactNode} from "react";
 import {Button} from "../primitives/button";
+import {ArrowUpRight} from "lucide-react";
 export function CountValue({value,format}:{value:number;format:(n:number)=>string}){
  const [shown,setShown]=useState(value),last=useRef(value),element=useRef<HTMLSpanElement>(null);
  useEffect(()=>{
@@ -15,7 +16,7 @@ export function CountValue({value,format}:{value:number;format:(n:number)=>strin
 }
 type HeroMetric={label:string;value:ReactNode;detail:string;icon:ReactNode;action:(content:ReactNode)=>ReactNode};
 export function DashboardHero({title,description,metrics,action}:{title:string;description:string;metrics:readonly HeroMetric[];action?:ReactNode}){
- return <section className="pt-dashboard-hero"><div className="pt-dashboard-hero-head"><div className="pt-dashboard-copy"><h1 className="pt-dashboard-title">{title}</h1><p className="pt-dashboard-caption">{description}</p></div>{action}</div><div className="pt-dashboard-metrics">{metrics.map(m=>m.action(<><div className="pt-metric-label">{m.icon}<span>{m.label}</span></div><strong className="pt-metric-number">{m.value}</strong><div className="pt-metric-footer"><span>{m.detail}</span><span aria-hidden="true">↗</span></div></>))}</div></section>;
+ return <section className="pt-dashboard-hero"><div className="pt-dashboard-hero-head"><div className="pt-dashboard-copy"><h1 className="pt-dashboard-title">{title}</h1><p className="pt-dashboard-caption">{description}</p></div>{action}</div><div className="pt-dashboard-metrics">{metrics.map(m=>m.action(<><div className="pt-metric-label">{m.icon}<span>{m.label}</span></div><strong className="pt-metric-number">{m.value}</strong><div className="pt-metric-footer"><span>{m.detail}</span><ArrowUpRight className="pt-metric-icon" aria-hidden="true"/></div></>))}</div></section>;
 }
 export function DashboardPanel({title,description,action,children}:{title:string;description?:string;action?:ReactNode;children:ReactNode}){
  const id=useId();return <section className="pt-dashboard-panel" aria-labelledby={id}><header className="pt-panel-header"><div className="pt-panel-copy"><h2 className="pt-panel-title" id={id}>{title}</h2>{description&&<p className="pt-panel-caption">{description}</p>}</div>{action}</header>{children}</section>;
