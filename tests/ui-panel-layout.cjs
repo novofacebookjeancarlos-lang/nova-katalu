@@ -63,7 +63,7 @@ async function ready() {
       for (const section of sections) {
         await page.goto(origin + "/painel?secao=" + section);
         await page.locator(".merchant-content .ka-page, .ka-page .merchant-content").waitFor();
-        await page.waitForFunction(() => !document.body.textContent.includes("Carregando lojas"));
+        await page.waitForFunction(() => document.querySelector('[data-workspace-loading="false"]')!==null);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth),width,section);
         if(process.env.MIGUEL_SCREENSHOTS && ["visao-geral","produtos","categorias","pedidos","estoque","clientes","faturamento","marketing","loja-integracoes","configuracao","upgrades"].includes(section)){
           fs.mkdirSync(process.env.MIGUEL_SCREENSHOTS,{recursive:true});
