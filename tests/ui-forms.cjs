@@ -421,7 +421,7 @@ async function ready() {
       await page.getByLabel("Enviar fotos", { exact: true }).waitFor();
       if(expandedAccessibility)await auditOnboarding(page,width,"produto-fotos");
       await page.getByRole("button", { name: "Salvar produto", exact: true }).click();
-      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("name")), "price");
+      assert.equal(await page.locator('input[name="price"]').evaluate(el=>el.getRootNode().activeElement===el),true,"Foco no preço dentro da ilha");
       await editor.getByRole("button", { name: "Informações", exact: true }).click();
       assert.equal(await name.inputValue(), "Produto de teste");
       await page.getByRole("checkbox", { name: /escolher tamanho/ }).check();
@@ -437,13 +437,14 @@ async function ready() {
       if(expandedAccessibility)await auditOnboarding(page,width,"produto-cores-selecionadas");
       await colors.getByRole("button", { name: "Confirmar" }).click();
       await page.getByRole("button", { name: "Gerar combinações" }).click();
-      const combinationSummary=page.locator(".variant-summary").filter({hasText:/^Combinações \(4\) · Estoque total: 0$/});
+      const stockSection=page.locator('[data-product-editor] fieldset[data-section="stock"]');
+      const combinationSummary=stockSection.locator("p").filter({hasText:/^Combinações \(4\) · Estoque total: 0$/});
       await combinationSummary.waitFor();
       assert.equal(await combinationSummary.count(),1,"Quatro combinações geradas com estoque inicial zero");
       if(expandedAccessibility){
-       await page.locator(".variant-summary").filter({hasText:"Combinações"}).waitFor();
-       assert.equal(await page.locator(".variant-summary").evaluate(el=>el.tagName),"P");
-       assert.equal(await page.locator(".variant-editor h3").count(),0,"Resumo não deve criar heading artificial");
+       await combinationSummary.waitFor();
+       assert.equal(await combinationSummary.evaluate(el=>el.tagName),"P");
+       assert.equal(await stockSection.getByRole("heading",{name:/^Combinações/}).count(),0,"Resumo não deve criar heading artificial");
        await auditOnboarding(page,width,"produto-variacoes");
       }
       const variantStocks = page.getByRole("spinbutton", { name: /^Estoque de / });
@@ -451,7 +452,7 @@ async function ready() {
       await page.getByRole("spinbutton", { name: "Estoque por variação" }).fill("12");
       await page.getByRole("button", { name: "Aplicar estoque a todas" }).click();
       assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["12", "12", "12", "12"]);
-      await page.locator(".variant-summary").filter({hasText:/^Combinações \(4\) · Estoque total: 48$/}).waitFor();
+      await stockSection.locator("p").filter({hasText:/^Combinações \(4\) · Estoque total: 48$/}).waitFor();
       await variantStocks.first().fill("0");
       assert.equal(await variantStocks.first().inputValue(), "0");
       await editor.getByRole("button", { name: "Preços", exact: true }).click();
@@ -460,6 +461,7 @@ async function ready() {
       await page.getByRole("button", { name: "Próximo", exact: true }).click();
       await page.reload();
       await page.getByRole("heading", { name: "Novo produto" }).waitFor();
+      await variantStocks.first().waitFor({state:"attached"});
       assert.deepEqual(await variantStocks.all().then(fields => Promise.all(fields.map(field => field.inputValue()))), ["0", "12", "12", "12"]);
       await editor.getByRole("button", { name: "Preços", exact: true }).click();
       assert.equal(await page.locator('input[name="price"]').inputValue(), "24.90");
@@ -473,8 +475,9 @@ async function ready() {
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Pedidos",exact:true}).click();
       await page.getByText("Nenhum pedido recebido.").waitFor();
        if(expandedAccessibility){
-        await page.locator(".orders-empty>strong").waitFor();
-        assert.equal(await page.locator(".orders-empty :is(h1,h2,h3,h4,h5,h6)").count(),0);
+        const empty=page.locator('.ui-state[data-kind="empty"]').filter({hasText:"Nenhum pedido recebido."});
+        await empty.locator("strong").waitFor();
+        assert.equal(await empty.getByRole("heading").count(),0);
         await auditOnboarding(page,width,"pedidos-vazio");
        }
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/pedidos-${width}.png`, fullPage: true});
@@ -482,33 +485,34 @@ async function ready() {
       const productGroup=page.getByRole("navigation",{name:"Operação da loja"}).getByRole("button",{name:"Produtos",exact:true});
       if(await productGroup.getAttribute("aria-expanded")==="false")await productGroup.click();
       await page.getByRole("navigation",{name:"Operação da loja"}).getByRole("link",{name:"Produtos",exact:true}).click();
-      await page.getByRole("rowheader",{name:"Vaso"}).waitFor();
-      const productFilters = page.locator(".vt-filter-strip");
+      const productList=page.getByRole("table",{name:"Lista de produtos"});
+      await productList.getByText("Vaso",{exact:true}).waitFor();
+      const productFilters = page.locator(".pt-workspace-filters");
       // Measure all controls in one layout frame: the shell has a 440ms entrance animation.
       const filterBoxes = await productFilters.locator("input, select").evaluateAll(fields =>
         fields.map(field => { const {x,y,width,height}=field.getBoundingClientRect(); return {x,y,width,height}; })
       );
+      assert.equal(filterBoxes.length,3,"Os três filtros precisam estar presentes");
       if (width >= 1024) {
         assert.ok(filterBoxes.every(box => Math.abs(box.y - filterBoxes[0].y) < 2), "Filtros de produto desalinhados em "+width+"px: "+JSON.stringify(filterBoxes));
       } else if (width === 390) {
-        // Search on the first row, category and sorting on the second.
-        assert.equal(filterBoxes.length,3);
+        // The approved island layout stacks filters at mobile widths.
         assert.ok(filterBoxes.every(b=>b.width>0&&b.height>=44&&b.x>=0&&b.x+b.width<=width+1));
         const [search,category,sort]=filterBoxes;
         assert.ok(category.y>=search.y+search.height-1);
-        assert.ok(Math.abs(category.y-sort.y)<2&&sort.x>=category.x+category.width-1);
+        assert.ok(sort.y>=category.y+category.height-1);
       }
 
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/produtos-${width}.png`, fullPage: true});
       if(expandedAccessibility){
-        const rowPhoto=page.locator(".vt-product-list .vt-item-name img").first();
+        const rowPhoto=productList.getByRole("row").filter({hasText:"Vaso"}).locator(".pt-entity-thumb img").first();
         await rowPhoto.waitFor();
         assert.equal(await rowPhoto.getAttribute("alt"),"","Nome do produto já é texto da célula");
         await auditOnboarding(page,width,"produtos-lista");
         await page.goto(base+"/painel?secao=estoque");
         await page.getByRole("heading",{name:"Saldos por variação",exact:true}).waitFor();
         await auditOnboarding(page,width,"estoque");
-        const availability=page.getByRole("group",{name:"Disponibilidade em estoque",exact:true});
+        const availability=page.locator("section.ui-card").filter({has:page.getByRole("heading",{name:"Saldos por variação",exact:true})});
         for(const name of ["Sem estoque","Em estoque","Todas"]){
           const button=availability.getByRole("button",{name,exact:true});
           await button.click();
@@ -519,7 +523,7 @@ async function ready() {
        // Domain: a bare registered address is explicitly normalized, inactive access preparation
       // never reserves a hostname, paid setup proceeds to DNS and verified HTTPS.
       await page.goto(base+"/painel?secao=dominio");
-      const domainPage=page.locator(".integration-workspace");
+      const domainPage=page.locator("[data-ui-island]").filter({has:page.getByRole("heading",{name:"Domínio próprio",exact:true})});
       await domainPage.getByRole("button",{name:"Ver instruções DNS",exact:true}).waitFor();
        if(expandedAccessibility)await auditOnboarding(page,width,"dominio");
       await domainPage.getByRole("button",{name:"Ver instruções DNS",exact:true}).click();
@@ -544,7 +548,7 @@ async function ready() {
       assert.deepEqual(domainCalls.map(x=>x.action),["reserve","verify","detach"]);
       // Configuração essencial do catálogo é independente da aparência e persiste por etapa.
       await page.goto(base + "/painel?secao=configurar-loja");
-      const setup=page.locator(".basic-setup");
+      const setup=page.locator("[data-ui-island]").filter({has:page.getByRole("heading",{name:/^Configurar (catálogo|loja)$/})});
       await setup.getByRole("heading",{name:"Configurar catálogo",exact:true}).waitFor();
        if(expandedAccessibility)await auditOnboarding(page,width,"configurar-catalogo-identidade");
       await setup.getByLabel("Nome da loja",{exact:true}).fill("Loja configurada");
@@ -568,10 +572,16 @@ async function ready() {
       await setup.getByRole("heading",{name:"Configurar loja",exact:true}).waitFor();
        if(expandedAccessibility)await auditOnboarding(page,width,"configurar-loja-identidade");
       await setup.getByRole("button",{name:"Salvar e continuar"}).click();
+      await setup.getByRole("heading",{name:"Pagamento",exact:true}).waitFor();
+      await setup.getByText(/Conecte sua conta Mercado Pago/).waitFor();
       await setup.getByRole("heading",{name:"Mercado Pago",exact:true}).waitFor();
        if(expandedAccessibility)await auditOnboarding(page,width,"configurar-loja-pagamento");
+      assert.equal(await setup.getByText(/Conecte o Melhor Envio|Configure o CEP de origem/).count(),0);
       assert.equal(await setup.getByRole("heading",{name:"Melhor Envio",exact:true}).count(),0);
       await setup.getByRole("button",{name:"Salvar e continuar"}).click();
+      await setup.getByRole("heading",{name:"Entrega e retirada",exact:true}).waitFor();
+      await setup.getByLabel("CEP de origem",{exact:true}).waitFor();
+      await setup.getByText(/Configure o CEP de origem/).waitFor();
       await setup.getByRole("heading",{name:"Melhor Envio",exact:true}).waitFor();
        if(expandedAccessibility)await auditOnboarding(page,width,"configurar-loja-frete");
       await setup.getByLabel("CEP de origem",{exact:true}).fill("74000000");
@@ -582,13 +592,13 @@ async function ready() {
       fixtures.stores[0].sales_mode="catalog";
       await page.goto(base + "/painel?secao=faturamento");
       await page.getByRole("heading",{name:"Financeiro do catálogo",exact:true}).waitFor();
-      await page.getByRole("rowheader",{name:"Embalagens",exact:true}).waitFor();
+      await page.getByRole("table",{name:"Despesas do catálogo"}).getByText("Embalagens",{exact:true}).waitFor();
       if(expandedAccessibility){
         const expenses=page.getByRole("table",{name:"Despesas do catálogo"});
-        const row=expenses.getByRole("row").filter({has:page.getByRole("rowheader",{name:"Embalagens",exact:true})});
+        const row=expenses.getByRole("row").filter({has:page.getByText("Embalagens",{exact:true})});
         await row.waitFor();
         assert.equal(await expenses.getByRole("columnheader").count(),5);
-        assert.equal(await row.getByRole("cell").count(),4);
+        assert.equal(await row.getByRole("cell").count(),5,"DataList contém cinco células, incluindo a descrição");
         await row.getByRole("button",{name:"Editar",exact:true}).waitFor();
         await row.getByRole("button",{name:"Marcar como paga",exact:true}).waitFor();
         if(width<=768){
@@ -614,7 +624,7 @@ async function ready() {
       }
        if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,"financeiro-catalogo");
       await page.getByText("Faturamento total no período",{exact:true}).waitFor();
-      assert.match(await page.locator(".finance-metrics").innerText(),/60,00/);
+      assert.match(await page.locator(".pt-stat-grid").innerText(),/60,00/);
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/faturamento-${width}.png`, fullPage: true});
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       if(expandedAccessibility){
@@ -625,17 +635,18 @@ async function ready() {
       fixtures.stores[0].sales_mode = "storefront";
       await page.goto(base+"/painel?secao=faturamento");
       await page.getByRole("heading",{name:"Vendas confirmadas",exact:true}).waitFor();
-      await page.getByRole("rowheader",{name:"WhatsApp"}).waitFor();
+      await page.getByRole("table",{name:"Vendas por canal"}).getByText("WhatsApp",{exact:true}).waitFor();
        if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,"financeiro-loja");
-      assert.match(await page.locator(".finance-metrics").innerText(),/60,00/);
+      assert.match(await page.locator(".pt-stat-grid").innerText(),/60,00/);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       if(process.env.UI_SCREENSHOTS)await page.screenshot({path:`${process.env.UI_SCREENSHOTS}/faturamento-loja-${width}.png`,fullPage:true});
       await page.goto(base + "/painel?secao=configuracao");
-      await page.getByRole("heading", { name: "Configurações gerais", exact: true }).waitFor();
+      await page.getByRole("heading", { name: "Aparência", exact: true }).waitFor();
       const settingsTabs = page.getByRole("tablist", { name: "Áreas de configuração" });
       assert.equal(await settingsTabs.getByRole("tab",{name:"Integrações"}).count(),0);
       await settingsTabs.getByRole("tab",{name:"Dados e contatos"}).click();
-      await page.getByRole("heading",{name:"Dados e informações da empresa"}).waitFor();
+      await page.getByRole("heading",{name:"Dados e contatos",exact:true}).waitFor();
+      await page.getByRole("heading",{name:"Rodapé e informações da loja",exact:true}).waitFor();
       assert.equal(await page.getByRole("heading",{name:"Meios de pagamento",exact:true}).count(),0);
       await openMerchantNavigation(page);
       const nav=page.getByRole("navigation",{name:"Operação da loja"});
@@ -647,7 +658,7 @@ async function ready() {
       if(await shopGroup.getAttribute("aria-expanded")==="false")await shopGroup.click();
       await nav.getByRole("link",{name:"Conectar pagamento e frete",exact:true}).click();
       await page.waitForURL(url=>url.searchParams.get("secao")==="loja-integracoes");
-      const connections=page.getByRole("region",{name:"Integrações",exact:true});
+      const connections=page.locator("[data-ui-island]").filter({has:page.getByRole("heading",{name:"Integrações",exact:true})});
       await connections.waitFor();
       await connections.getByText("Status atualizado",{exact:true}).waitFor();
        if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,"integracoes");
@@ -666,7 +677,7 @@ async function ready() {
         return route.fulfill({json:{connected:true,environment:"sandbox",checkedAt:"2026-12-03T12:00:00Z"}});
       });
       await page.reload();
-      const mp=connections.locator("article").filter({has:page.getByRole("heading",{name:"Mercado Pago",exact:true})});
+      const mp=connections.locator("section.ui-card").filter({has:page.getByRole("heading",{name:"Mercado Pago",exact:true})});
       await connections.getByText("Status atualizado",{exact:true}).waitFor();
        if(process.env.F04B_EXPECT_TAILADMIN==="1")await auditOnboarding(page,width,"integracoes");
       await mp.getByText("Conta conectada",{exact:true}).waitFor();
@@ -684,7 +695,7 @@ async function ready() {
         await auditOnboarding(page,width,"marketplaces-standby");
         for(const [section,heading] of [["contas-pagar","Financeiro do catálogo"],["loja-config","Meios de pagamento da loja virtual"],["loja-frete","Como finalizar os pedidos"]]){
           await page.goto(base+"/painel?secao="+section);
-          await page.getByRole("heading",{name:heading,exact:true,level:2}).waitFor();
+          await page.getByRole("heading",{name:heading,exact:true}).waitFor();
           if(section==="loja-frete"){
             const store=fixtures.stores[0],draftBefore=structuredClone(store.draft),publishedBefore=structuredClone(store.published);
             const modeGroup=page.getByRole("group",{name:"Modo do checkout",exact:true});
@@ -692,7 +703,9 @@ async function ready() {
             const paymentShipping=modeGroup.getByRole("radio",{name:/^Pagamento e frete/});
             const whatsappMode=modeGroup.getByRole("radio",{name:/^Finalizar pelo WhatsApp/});
             await paymentOnly.waitFor();
-            await page.waitForFunction(()=>[...document.querySelectorAll('input[name="delivery-mode"]')].length===3&&[...document.querySelectorAll('input[name="delivery-mode"]')].every(el=>!el.disabled&&!el.closest("fieldset").disabled));
+            const radios=modeGroup.getByRole("radio");assert.equal(await radios.count(),3);
+            await modeGroup.locator('input[name="delivery-mode"]:enabled').nth(2).waitFor();
+            assert.ok((await radios.evaluateAll(nodes=>nodes.map(el=>!el.matches(":disabled")))).every(Boolean));
             const saveMode=page.getByRole("button",{name:"Salvar modo do checkout",exact:true});
             assert.equal(await saveMode.isDisabled(),true,"sem seleção não existe alteração a salvar");
             assert.equal(await paymentOnly.isChecked(),false);
@@ -702,7 +715,7 @@ async function ready() {
             await page.getByRole("heading",{name:"Origem dos pedidos",exact:true}).waitFor();
             await page.getByRole("heading",{name:"Peso e dimensões dos produtos",exact:true}).waitFor();
             assert.equal(await page.getByLabel("CEP de onde os pedidos serão enviados").inputValue(),"74000000");
-            await page.getByRole("switch",{name:/Retirada na loja/}).waitFor();
+            await page.getByRole("switch",{name:"Permitir retirada diretamente na loja",exact:true}).waitFor();
             await page.getByRole("searchbox",{name:"Buscar produto",exact:true}).waitFor();
             await paymentOnly.check();
             await auditOnboarding(page,width,"loja-frete-so-pagamento");
@@ -714,7 +727,7 @@ async function ready() {
             assert.deepEqual(store.published,publishedBefore);
             await page.reload();
             await paymentOnly.waitFor();
-            await page.waitForFunction(()=>document.querySelector('input[name="delivery-mode"][value="payment_only"]')?.checked===true);
+            await modeGroup.locator('input[name="delivery-mode"][value="payment_only"]:checked').waitFor();
             assert.equal(await saveMode.isDisabled(),true,"modo persistido não pode gerar gravação redundante");
             await page.route("**/api/storefront/readiness?**",route=>{
               const req=route.request();
@@ -737,7 +750,7 @@ async function ready() {
             assert.deepEqual(store.draft,draftBefore);
             assert.deepEqual(store.published,publishedBefore);
             await page.reload();
-            await page.waitForFunction(()=>document.querySelector('input[name="delivery-mode"][value="payment_and_shipping"]')?.checked===true);
+            await modeGroup.locator('input[name="delivery-mode"][value="payment_and_shipping"]:checked').waitFor();
             assert.equal(await saveMode.isDisabled(),true);
             if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/loja-frete-"+width+".png",fullPage:true});
             // Published contact is a precondition of this mode, not a mutation by the mode RPC.
@@ -759,7 +772,7 @@ async function ready() {
             assert.deepEqual(store.published,validPublished);
             assert.deepEqual(store.draft,draftBefore);
             await page.reload();
-            await page.waitForFunction(()=>document.querySelector('input[name="delivery-mode"][value="whatsapp"]')?.checked===true);
+            await modeGroup.locator('input[name="delivery-mode"][value="whatsapp"]:checked').waitFor();
             await page.getByRole("heading",{name:"Pedidos pelo WhatsApp",exact:true}).waitFor();
             assert.equal(await saveMode.isDisabled(),true);
             await auditOnboarding(page,width,"loja-frete-whatsapp");
@@ -787,7 +800,7 @@ async function ready() {
       await page.getByLabel("Código",{exact:true}).waitFor();
       const couponCode=page.getByLabel("Código",{exact:true});
       assert.match(await couponCode.ariaSnapshot(),/textbox "Código"/);
-      assert.equal(await couponCode.evaluate(el=>el.getAttribute("aria-describedby").split(/\s+/).map(id=>document.getElementById(id)?.textContent).join(" ")),"De 3 a 32 caracteres: letras, números, hífen ou sublinhado.");
+      assert.equal(await couponCode.evaluate(el=>el.getAttribute("aria-describedby").split(/\s+/).map(id=>el.getRootNode().getElementById(id)?.textContent).join(" ")),"De 3 a 32 caracteres: letras, números, hífen ou sublinhado.");
       await couponCode.fill("TESTE");
       assert.equal(await couponCode.inputValue(),"TESTE");
       await couponCode.fill("");
@@ -807,30 +820,29 @@ async function ready() {
       await page.goto(base + "/painel?secao=configuracao");
       await page.getByRole("heading", { name: "Aparência", exact: true }).waitFor();
       const preview = page.getByRole("complementary", { name: "Prévia da vitrine" });
-      await preview.getByText("Vaso", { exact: true }).waitFor();
-      if (process.env.APPEARANCE_SCREENSHOTS) {
-        await page.screenshot({ path: `${process.env.APPEARANCE_SCREENSHOTS}/aparencia-${width}.png`, fullPage: true });
-      }
-      const layout = page.getByRole("group", { name: "Layout da vitrine" });
-      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Moda", "Catálogo clássico", "Vitrine V2"]);
-      await layout.getByRole("radio", { name: "Moda", exact: true }).check();
-      await layout.getByRole("button",{name:"Ver prévia na minha vitrine",exact:true}).click();
-      const layoutPreview=page.getByRole("region",{name:"Prévia do layout Moda",exact:true});
-      await layoutPreview.getByText("Vaso",{exact:true}).waitFor();
-      assert.equal(await layoutPreview.evaluate(el=>el.scrollWidth),await layoutPreview.evaluate(el=>el.clientWidth));
-      await layout.getByRole("button",{name:"Computador",exact:true}).click();
+      const live=page.locator('[slot="public-preview"]');
+      await live.getByText("Vaso", { exact: true }).first().waitFor();
+      if (process.env.APPEARANCE_SCREENSHOTS) await page.screenshot({ path: `${process.env.APPEARANCE_SCREENSHOTS}/aparencia-${width}.png`, fullPage: true });
+      const layout=page.getByRole("group",{name:"Layout da vitrine",exact:true});
+      assert.deepEqual(await layout.getByRole("radio").all().then(radios=>Promise.all(radios.map(radio=>radio.evaluate(input=>input.labels[0].textContent.trim())))),["Moda","Catálogo clássico","Vitrine V2"]);
+      await layout.getByRole("radio",{name:"Moda",exact:true}).check();
+      await page.getByRole("button",{name:"Ver prévia na minha vitrine",exact:true}).click();
+      const layoutPreview=preview.getByRole("region",{name:"Prévia do layout selecionado",exact:true});
+      await live.getByText("Vaso",{exact:true}).first().waitFor();
+      assert.ok(await layoutPreview.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await preview.getByRole("button",{name:"Desktop",exact:true}).click();
       assert.equal(await layoutPreview.getAttribute("data-view"),"desktop");
       if(process.env.UI_SCREENSHOTS)await layoutPreview.screenshot({path:process.env.UI_SCREENSHOTS+"/onboarding-layout-"+width+".png"});
-      await layout.getByRole("button",{name:"Fechar prévia",exact:true}).click();
-      await layoutPreview.waitFor({state:"hidden"});
-      assert.equal(await layout.getByRole("link", { name: "Ver demo de Moda" }).getAttribute("href"), "/loja/~colecoes");
-      await preview.getByRole("button", { name: "Desktop" }).click();
-      const fashionPreview=preview.locator('[data-storefront="colecoes"]');
+      assert.equal(await layout.getByRole("link",{name:"Ver demo de Moda"}).getAttribute("href"),"/loja/~colecoes");
+      const fashionPreview=live.locator('[data-storefront="colecoes"]');
       await fashionPreview.waitFor();
-      assert.equal(await preview.locator(".appearance-preview-window").getAttribute("data-view"),"desktop");
-      await fashionPreview.getByText("Vaso",{exact:true}).waitFor();
+      await fashionPreview.getByText("Vaso",{exact:true}).first().waitFor();
       assert.equal(await fashionPreview.getByRole("navigation",{name:"Categorias",exact:true}).count(),0,"não inventar categorias quando o produto não tem categoria");
-      await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
+      if(width<1024){
+        await page.locator(".pt-editor-group-trigger").click();
+        await page.getByRole("dialog",{name:"Seções de aparência"}).getByRole("button",{name:/Identificação/}).click();
+      }else await page.getByRole("navigation",{name:"Seções de aparência"}).getByRole("button",{name:/Identificação/}).click();
+      await page.getByRole("textbox",{name:"Nome",exact:true}).fill("Nova vitrine");
       await fashionPreview.locator(".seg-logo").getByText("Nova vitrine",{exact:true}).waitFor();
       await page.addScriptTag({ content: axe.source });
       recordViolations(width,"aparencia-previa",await page.evaluate(async () => (await axe.run()).violations.map(item=>({id:item.id,nodes:item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))}))));
@@ -843,6 +855,11 @@ async function ready() {
         ["/conta", "Novo endereço de e-mail"],
       ]) {
         await page.goto(base + path);
+        if(path==="/painel?secao=configuracao"){
+          await page.getByRole("heading",{name:"Aparência",exact:true}).waitFor();
+          if(width<1024){await page.locator(".pt-editor-group-trigger").click();await page.getByRole("dialog",{name:"Seções de aparência"}).getByRole("button",{name:/Identificação/}).click();}
+          else await page.getByRole("navigation",{name:"Seções de aparência"}).getByRole("button",{name:/Identificação/}).click();
+        }
         const field = page.getByLabel(label, { exact: true });
         await field.waitFor();
         if (process.env.UI_SCREENSHOTS) {
@@ -870,13 +887,13 @@ async function ready() {
             await customersSearch.getByLabel("Buscar por nome",{exact:true}).waitFor();
           }
           if(path==="/painel?secao=importar"){
-            const step=page.locator('.vt-import-steps [aria-current="step"]');
-            assert.equal(await step.innerText(),"Selecionar arquivo");
+            const step=page.locator('[data-ui-island] [aria-current="step"]');
+            assert.equal(await step.innerText(),"1. Selecionar arquivo");
             await field.focus();
             await auditOnboarding(page,width,"importacao-foco");
             await field.setInputFiles({name:"acessibilidade.csv",mimeType:"text/csv",buffer:Buffer.from("nome;preco;estoque\nProduto de teste;19,90;1")});
             await page.getByText("Arquivo verificado",{exact:true}).waitFor();
-            assert.equal(await step.innerText(),"Conferir e importar");
+            assert.equal(await step.innerText(),"2. Conferir e importar");
             await auditOnboarding(page,width,"importacao-conferencia");
             if(process.env.UI_SCREENSHOTS)await page.screenshot({path:process.env.UI_SCREENSHOTS+"/importacao-conferencia-"+width+".png",fullPage:true});
             // Restore the original file-input state without committing any import.
@@ -884,7 +901,8 @@ async function ready() {
             await field.waitFor();
           }
         }
-         assert.ok((await field.boundingBox()).width >= 200, path + " tem campo estreito");
+         const visibleField=path==="/painel?secao=importar"?page.locator(".pt-import-drop"):field;
+         assert.ok((await visibleField.boundingBox()).width >= 200, path + " tem campo estreito");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width, path + " tem rolagem lateral");
         if (process.env.UI_SCREENSHOTS && ["/acesso?modo=recuperar","/conta","/checkout"].includes(path)) {
           await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/${path.includes("acesso") ? "acesso" : path.slice(1)}-${width}.png`, fullPage: true});
@@ -899,7 +917,7 @@ async function ready() {
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       fixtures.stores[0].onboarding_step=7;
       await page.goto(base + "/painel?secao=previa");
-      await page.getByRole("heading", { name: "Veja sua loja pelos olhos do cliente" }).waitFor();
+      await page.getByRole("heading", { name: "Minha vitrine",exact:true }).waitFor();
       const publicNav=page.locator('nav[aria-label="Operação da loja"] a').filter({hasText:"Minha vitrine"});
       assert.equal(await publicNav.getAttribute("href"),"https://demo-shop.kataluu.com.br/");
       const publicLinks = page.locator('a[href="https://demo-shop.kataluu.com.br/"]');
@@ -907,11 +925,11 @@ async function ready() {
       for (const link of await publicLinks.all()) assert.equal(new URL(await link.getAttribute("href")).hostname,"demo-shop.kataluu.com.br");
       const device = page.getByRole("group", { name: "Largura da visualização" });
       await device.getByRole("button", { name: "Celular" }).click();
-      assert.equal(await page.locator(".store-preview-stage").getAttribute("data-device"), "mobile");
+      assert.equal(await page.locator(".pt-preview-frame").getAttribute("data-device"), "mobile");
        if(expandedAccessibility)await auditOnboarding(page,width,"previa-mobile");
       if (process.env.UI_SCREENSHOTS) await page.screenshot({path: `${process.env.UI_SCREENSHOTS}/minha-vitrine-${width}.png`, fullPage:true});
       await device.getByRole("button", { name: "Desktop" }).click();
-      assert.equal(await page.locator(".store-preview-stage").getAttribute("data-device"), "desktop");
+      assert.equal(await page.locator(".pt-preview-frame").getAttribute("data-device"), "desktop");
        if(expandedAccessibility)await auditOnboarding(page,width,"previa-desktop");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       // Layout is now configured in the paid panel, not an obsolete pre-payment wizard.

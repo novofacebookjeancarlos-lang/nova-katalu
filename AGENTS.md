@@ -29,6 +29,10 @@ Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/`
 | Paridade funcional | migracao-katalu |
 | Planejamento, erros e entrega | writing-plans, systematic-debugging ao investigar falhas, requesting-code-review e verification-before-completion |
 
+## Emenda 12 — painel integrado do lojista
+
+A [Emenda nº 12](docs/reconstrucao/EMENDA-12-LOJISTA-INTEGRAL.md) substitui a aprovação/publicação por tela. Reconstruir todos os destinos e estados do lojista em uma branch integrada, preservando #332/#335 e os contratos da fundação. Inter 400/500/600, rail 240 px, shell único e as 117 referências Flux. Validar em 360, 390, 768, 1024, 1358, 1440 e 1920 px. Sem aprovação visual intermediária; somente entrega conjunta após gates críticos e autorização final expressa. Não habilitar recursos standby, alterar Control, vitrines, checkout público, autenticação externa ou plataforma antiga. Nenhum merge/deploy autorizado nesta missão.
+
 ## Reconstrução da apresentação — Emenda 11
 
 A autoridade visual da reconstrução é [o contrato da fundação integrada](docs/reconstrucao/F1-FUNDACAO-INTEGRADA.md), com valores exclusivamente em `src/ui/tokens.css`, componentes oficiais de `src/ui/index.ts` e skill `vitrina-design-system`. Esta branch contém proposta ainda sujeita à aprovação estética, homologação e autorização de publicação; não use a proposta para mudar telas de produção antes dessas decisões.
@@ -77,3 +81,7 @@ A árvore completa é revisada, inclusive código anterior à mudança. Execute 
 - O PR não pode ser integrado com gate crítico ou regressão nova. Para os cinco erros preexistentes formalmente aceitos pela Emenda 10, o parecer consolidado exige assinatura exata e preserva a reprovação original; mudanças relacionadas exigem nova reprodução direcionada. Não afirmar que todas as telas foram verificadas sem evidência de cada rota/estado. A empresa não deve precisar descobrir manualmente títulos colados a botões ou ícones duplicados depois de cada alteração.
 
 Referência técnica: [autoridade visual da Katáluu](docs/fundacao/eva/ui-css-authority.md).
+
+## Referência visual oficial — Dashboard Flux
+
+Desktop: reproduzir as regiões equivalentes de `overview/dashboard.jpg` (1358 × 1416; SHA-256 `693a2d32944b701c6ae57156e454c1c45ed32dbe51071163987f4b4c6c163c9b`). Índice oficial: https://github.com/novofacebookjeancarlos-lang/nova-katalu/blob/referencias/flux-dashboard/docs/referencias/flux/INDICE.md. Originais recebidos no ZIP do proprietário, fora do bundle; não substituir por mockup. Mobile: navegação flutuante e bottom sheet, ergonomia de aplicativo nativo. Usar apenas dados atuais da Katálu, sem funções fictícias. Comparação regional original/implementação e seis larguras obrigatórias antes de aprovação; sem publicar Dashboard sem autorização expressa.

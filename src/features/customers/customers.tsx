@@ -1,17 +1,15 @@
-import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../ui/vitrina/primitives";
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
-import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
+import { ResilientImage } from "../storefront/shared/resilient-image";
+import { UiIsland, Button, Card, DataList, Field, Input, PageHeader, State, Dialog, Stack, Skeleton } from "../../ui";
+import { EntityIdentity, WorkspaceActions, WorkspaceForm, ActionMenu } from "../../ui/patterns/layout";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Ellipsis, History, Pencil, Trash2, UsersRound, Search } from "lucide-react";
-import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
+import { History, Pencil, Trash2, Package } from "lucide-react";
 import { money } from "../../lib/brand";
 import { orderStatus, type Order } from "../orders/order-model";
-import "../../ui/vitrina/workspace-list.css";
 import { exportCustomers } from "./export-customers";
-import "./customers.css";
 
 type Customer = { id: string; name: string; phone: string | null; email: string | null };
 
@@ -88,57 +86,29 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
   }
 
   const customerOrders = history ? orders.filter(order => order.customer_id === history.id) : [];
-  return <section className="vt-management vt-customers" aria-label="Contatos da loja">
-    <header className="vt-management-heading"><div><h2>Contatos da loja</h2><p>Localize clientes, atualize contatos e consulte pedidos vinculados.</p></div><div className="vt-actions">
-      <ActionButton variant="secondary" type="button" busy={busy&&operation==="export"} disabled={busy} feedback={{busyLabel:"Exportando…",successLabel:"Exportado",confirmed:exported,errorLabel:"Tentar novamente",failed:operation==="export"&&!!error}} onClick={() => void download()}>Exportar CSV</ActionButton>
-      <button type="button" onClick={() => { setEditing(undefined); setError(""); setFormOpen(true); }}>Novo cliente</button>
-    </div></header>
-    <ActionFeedback kind="success" message={notice}/>
-    {!formOpen && !deletion && <ActionFeedback kind="error" message={error}/>}
-    <div className="vt-list">
-      <form className="vt-toolbar vt-customers-search" role="search" aria-label="Busca de clientes da loja" onSubmit={event => { event.preventDefault(); setFilter(search.trim()); }}>
-        <label>Buscar por nome<span className="vt-customers-search-input"><Search size={17} aria-hidden="true"/><input type="search" placeholder="Nome do cliente" value={search} onChange={event => setSearch(event.target.value)} maxLength={120}/></span></label>
-        <button type="submit" className="vt-secondary">Buscar</button>{filter&&<button type="button" className="vt-secondary" onClick={()=>{setSearch("");setFilter("");}}>Limpar busca</button>}
-      </form>
-      {!rows ? <div className="products-skeleton" role="status" aria-label="Carregando clientes">{Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}</div>
-        : !rows.length ? <div className="products-empty"><UsersRound size={22} aria-hidden="true" /><p>Nenhum cliente encontrado.</p></div> :
-        <div className="vt-scroll" role="region" aria-label="Tabela de clientes" tabIndex={0}><table className="vt-customers-table"><thead><tr><th scope="col">Nome</th><th scope="col">Telefone</th><th scope="col">E-mail</th><th scope="col" data-table-actions>Ações</th></tr></thead>
-          <tbody>{rows.map(customer => <tr key={customer.id}>
-            <th scope="row"><span className="vt-contact-identity"><span className="vt-contact-avatar" aria-hidden="true">{customer.name.trim().charAt(0).toLocaleUpperCase("pt-BR")||"?"}</span><strong>{customer.name}</strong></span></th><td><span className="vt-contact-detail">{customer.phone ?? "Não informado"}</span></td><td><span className="vt-contact-detail">{customer.email ?? "Não informado"}</span></td>
-            <td data-table-actions><Menu.Root>
-              <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${customer.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
-              <Menu.Portal><Menu.Content className="products-menu" data-admin-appearance="tailadmin" align="end" sideOffset={6}>
-                <Menu.Item onSelect={() => setHistory(customer)}><History size={15} aria-hidden="true" /> Histórico de pedidos</Menu.Item>
-                <Menu.Item disabled={busy} onSelect={() => { setEditing(customer); setError(""); setFormOpen(true); }}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
-                <Menu.Separator />
-                <Menu.Item className="vt-menu-danger" disabled={busy} onSelect={() => { setError(""); setDeletion(customer); }}><Trash2 size={15} aria-hidden="true" /> Excluir</Menu.Item>
-              </Menu.Content></Menu.Portal>
-            </Menu.Root></td>
-          </tr>)}</tbody></table></div>}
-    </div>
-    {formOpen && <WorkspaceDrawer description="Dados de contato deste cliente." title={editing ? "Editar cliente" : "Novo cliente"} busy={busy} onClose={() => setFormOpen(false)}>
-      <form onSubmit={save}>
-        <label>Nome<input name="name" required maxLength={120} defaultValue={editing?.name} /></label>
-        <label>Telefone<input name="phone" type="tel" maxLength={25} defaultValue={editing?.phone ?? ""} /></label>
-        <label>E-mail<input name="email" type="email" maxLength={254} defaultValue={editing?.email ?? ""} /></label>
-        <ActionFeedback kind="error" message={error}/>
-        <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setFormOpen(false)}>Cancelar</button>
-          <ActionButton type="submit" busy={busy&&operation==="save"} disabled={busy} feedback={{busyLabel:"Salvando…",errorLabel:"Tentar novamente",failed:!!error}}>Salvar cliente</ActionButton></footer>
-      </form>
-    </WorkspaceDrawer>}
-    {history && <WorkspaceDrawer title="Histórico de pedidos" description={history.name} busy={false} onClose={() => setHistory(undefined)}>
-      {customerOrders.length ? <ul className="customer-history">{customerOrders.map(order =>
-        <li key={order.id}><div><strong>{order.order_code ? "#" + order.order_code : "Pedido sem código"}</strong>
-          <small>{new Date(order.created_at).toLocaleDateString("pt-BR")} · {orderStatus(order)}</small>{order.items.map((item,index)=><div className="product-thumbnail-preview" key={item.variant+index}><ProductThumbnailLabel src={item.photo} size={32}>{item.name}{item.label!=="Padrão"?" · "+item.label:""}</ProductThumbnailLabel></div>)}</div>
-          <strong>{money(order.total_cents)}</strong></li>
-      )}</ul> : <p>Nenhum pedido vinculado ao contato foi carregado no painel.</p>}
-      <footer><button type="button" className="vt-secondary" onClick={() => setHistory(undefined)}>Voltar</button></footer>
-    </WorkspaceDrawer>}
-    {deletion && <WorkspaceDrawer title="Excluir cliente" description={deletion.name} busy={busy} onClose={() => setDeletion(undefined)}>
-      <p>Confirme a exclusão desse contato da lista da loja.</p>
-      <ActionFeedback kind="error" message={error}/>
-      <footer><button type="button" className="vt-secondary" disabled={busy} onClick={() => setDeletion(undefined)}>Cancelar</button>
-        <ActionButton variant="danger" type="button" busy={busy&&operation==="delete"} disabled={busy} feedback={{busyLabel:"Excluindo…",errorLabel:"Tentar novamente",failed:!!error}} onClick={() => void remove(deletion)}>Excluir contato</ActionButton></footer>
-    </WorkspaceDrawer>}
-  </section>;
+  return <UiIsland><Stack>
+    <PageHeader title="Clientes" description="Localize clientes, atualize contatos e consulte pedidos vinculados." action={<WorkspaceActions><Button busy={busy&&operation==="export"} disabled={busy} onClick={()=>void download()}>{exported?"Exportado":"Exportar CSV"}</Button><Button variant="primary" onClick={()=>{setEditing(undefined);setError("");setFormOpen(true);}}>Novo cliente</Button></WorkspaceActions>}/>
+    <ActionFeedback kind="success" className="ui-muted" message={notice}/>
+    {!formOpen&&!deletion&&<ActionFeedback kind="error" className="ui-field-error" message={error}/>}
+    <Card><WorkspaceForm role="search" aria-label="Busca de clientes da loja" onSubmit={event=>{event.preventDefault();setFilter(search.trim());}}><Field label="Buscar por nome"><Input type="search" placeholder="Nome do cliente" value={search} onChange={event=>setSearch(event.target.value)} maxLength={120}/></Field><WorkspaceActions><Button type="submit">Buscar</Button>{filter&&<Button onClick={()=>{setSearch("");setFilter("");}}>Limpar busca</Button>}</WorkspaceActions></WorkspaceForm>
+      {!rows?<Skeleton label="Carregando clientes"/>:!rows.length?<State kind="empty" title="Nenhum cliente encontrado." description="Cadastre um contato ou ajuste a busca."/>:<div role="region" aria-label="Tabela de clientes"><DataList caption="Clientes da loja" rows={rows} rowKey={customer=>customer.id} columns={[
+        {key:"name",label:"Nome",render:customer=><EntityIdentity image={customer.name.trim().charAt(0).toLocaleUpperCase("pt-BR")||"?"}>{customer.name}</EntityIdentity>},
+        {key:"phone",label:"Telefone",render:customer=>customer.phone??"Não informado"},
+        {key:"email",label:"E-mail",render:customer=>customer.email??"Não informado"},
+        {key:"actions",label:"Ações",render:customer=><ActionMenu label={"Gerenciar "+customer.name}><Button onClick={()=>setHistory(customer)}><History aria-hidden="true"/>Histórico de pedidos</Button><Button disabled={busy} onClick={()=>{setEditing(customer);setError("");setFormOpen(true);}}><Pencil aria-hidden="true"/>Editar</Button><Button variant="danger" disabled={busy} onClick={()=>{setError("");setDeletion(customer);}}><Trash2 aria-hidden="true"/>Excluir</Button></ActionMenu>}
+      ]}/></div>}
+    </Card>
+    {formOpen&&<Dialog open title={editing?"Editar cliente":"Novo cliente"} description="Dados de contato deste cliente." busy={busy} onClose={()=>setFormOpen(false)}><WorkspaceForm onSubmit={save}>
+      <Field label="Nome"><Input name="name" required maxLength={120} defaultValue={editing?.name}/></Field>
+      <Field label="Telefone"><Input name="phone" type="tel" maxLength={25} defaultValue={editing?.phone??""}/></Field>
+      <Field label="E-mail"><Input name="email" type="email" maxLength={254} defaultValue={editing?.email??""}/></Field>
+      <ActionFeedback kind="error" className="ui-field-error" message={error}/><WorkspaceActions><Button disabled={busy} onClick={()=>setFormOpen(false)}>Cancelar</Button><Button type="submit" variant="primary" busy={busy&&operation==="save"} disabled={busy}>{busy?"Salvando…":"Salvar cliente"}</Button></WorkspaceActions>
+    </WorkspaceForm></Dialog>}
+    {history&&<Dialog open title="Histórico de pedidos" description={history.name} onClose={()=>setHistory(undefined)}>
+      {customerOrders.length?<Stack>{customerOrders.map(order=><Card key={order.id} title={order.order_code?"#"+order.order_code:"Pedido sem código"} description={new Date(order.created_at).toLocaleDateString("pt-BR")+" · "+orderStatus(order)}>
+        {order.items.map((item,index)=><EntityIdentity key={item.variant+index} image={<ResilientImage sources={item.photo?[item.photo]:[]} alt="" loading="lazy" className="pt-entity-image" fallback={<Package aria-hidden="true"/>}/>}>{item.name}{item.label!=="Padrão"?" · "+item.label:""}</EntityIdentity>)}<strong>{money(order.total_cents)}</strong>
+      </Card>)}</Stack>:<p>Nenhum pedido vinculado ao contato foi carregado no painel.</p>}<Button onClick={()=>setHistory(undefined)}>Voltar</Button>
+    </Dialog>}
+    {deletion&&<Dialog open title="Excluir cliente" description={deletion.name} busy={busy} onClose={()=>setDeletion(undefined)}><p>Confirme a exclusão desse contato da lista da loja.</p><ActionFeedback kind="error" className="ui-field-error" message={error}/><WorkspaceActions><Button disabled={busy} onClick={()=>setDeletion(undefined)}>Cancelar</Button><Button variant="danger" busy={busy&&operation==="delete"} disabled={busy} onClick={()=>void remove(deletion)}>{busy?"Excluindo…":"Excluir contato"}</Button></WorkspaceActions></Dialog>}
+  </Stack></UiIsland>;
 }

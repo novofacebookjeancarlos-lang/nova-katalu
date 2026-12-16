@@ -8,6 +8,7 @@ import type { UpdateLayoutSettings } from "./layout-settings-patch";
 import { categoryImageSources } from "../../features/storefront/shared/resilient-image";
 import { PreviewImage } from "../../features/security-foundation/private-preview";
 import { MediaField } from "../media-field";
+import { Button, Input } from "../../ui";
 
 /** This editor is shown only for the selected classic layout.
  * Titles and optional banners are draft layout settings; category photos are
@@ -51,68 +52,68 @@ export function ClassicoSectionsEditor({
     }
   }
 
-  return <section className="appearance-card classic-section-editor" id="edit-classic-sections">
-    <h2><Image aria-hidden="true" /> Seções do Catálogo clássico</h2>
-    <p>Edite os títulos e as imagens desta vitrine sem alterar os outros layouts. Os banners do topo usam o gerenciador de Logo e banners.</p>
-    <div className="classic-section-inputs">
-      <label>Título dos departamentos
-        <input maxLength={80} value={current?.departmentTitle ?? ""} placeholder="Compre por departamento"
+  return <section className="pt-editor-panel" id="edit-classic-sections">
+    <h2 className="pt-editor-panel-title"><Image className="pt-editor-panel-icon" aria-hidden="true" /> Seções do Catálogo clássico</h2>
+    <p className="ui-muted">Edite os títulos e as imagens desta vitrine sem alterar os outros layouts. Os banners do topo usam o gerenciador de Logo e banners.</p>
+    <div className="pt-editor-form-grid">
+      <label className="pt-editor-label">Título dos departamentos
+        <Input maxLength={80} value={current?.departmentTitle ?? ""} placeholder="Compre por departamento"
           onChange={event => save({ departmentTitle: event.target.value })}/>
       </label>
-      <label>Título dos produtos
-        <input maxLength={80} value={current?.productsTitle ?? ""} placeholder="Compre na loja"
+      <label className="pt-editor-label">Título dos produtos
+        <Input maxLength={80} value={current?.productsTitle ?? ""} placeholder="Compre na loja"
           onChange={event => save({ productsTitle: event.target.value })}/>
       </label>
     </div>
-    <h3>Imagens das categorias</h3>
-    <p>As categorias com produtos aparecem aqui. Sem capa própria, a vitrine utiliza uma foto do produto da mesma categoria.</p>
-    {visible.length ? <div className="classic-category-covers">
+    <h3 className="pt-editor-legend">Imagens das categorias</h3>
+    <p className="ui-muted">As categorias com produtos aparecem aqui. Sem capa própria, a vitrine utiliza uma foto do produto da mesma categoria.</p>
+    {visible.length ? <div className="pt-editor-stack">
       {visible.map(category => {
         const hasOverride = Object.prototype.hasOwnProperty.call(overrides, category.name);
         const cover = hasOverride ? overrides[category.name] : category.photo ?? null;
         const firstSource = categoryImageSources(catalog.products, category.name, cover)[0];
         const pending = savingCategory === category.id;
-        return <div className="classic-category-cover-row" key={category.id} aria-busy={pending}>
-          <div className="classic-category-cover-preview">
-            {firstSource ? <PreviewImage src={firstSource} alt={"Capa de " + category.name}/> : <Image aria-hidden="true"/>}
+        return <div className="pt-editor-category" key={category.id} aria-busy={pending}>
+          <div className="pt-editor-category-image">
+            {firstSource ? <PreviewImage className="pt-editor-media-image" src={firstSource} alt={"Capa de " + category.name}/> : <Image aria-hidden="true"/>}
           </div>
-          <div className="classic-category-cover-controls">
+          <div className="pt-editor-stack">
             <strong>{category.name}</strong>
-            <small>{cover ? "Capa definida" : firstSource ? "Capa automática de produto" : "Sem imagem disponível"}</small>
-            <div className="classic-category-cover-actions">
-              <MediaField db={db} shop={catalog.id} area="product"
+            <small className="pt-editor-note">{cover ? "Capa definida" : firstSource ? "Capa automática de produto" : "Sem imagem disponível"}</small>
+            <div className="pt-editor-media-actions">
+              <MediaField foundation db={db} shop={catalog.id} area="product"
                 label={cover ? "Substituir imagem" : "Enviar imagem"}
                 onUploadChange={busy => onUploadChange("classic-cover-upload-" + category.id, busy)}
                 onUploaded={urls => { if (urls[0]) void saveCover(category, urls[0]); }}/>
-              {cover && <button type="button" className="appearance-quiet" disabled={pending}
+              {cover && <Button type="button" disabled={pending}
                 onClick={() => void saveCover(category, null)}>
                 <Trash2 size={16} aria-hidden="true"/> Remover capa
-              </button>}
+              </Button>}
             </div>
-            {errors[category.id] && <p role="alert">{errors[category.id]}</p>}
+            {errors[category.id] && <p className="ui-field-error" role="alert">{errors[category.id]}</p>}
           </div>
         </div>;
       })}
-    </div> : <p>Adicione produtos às categorias para configurar as imagens desta seção.</p>}
-    <h3>Banners entre as seções</h3>
-    <p>O banner principal continua no topo. Os dois banners abaixo são opcionais e aparecem somente neste layout.</p>
+    </div> : <p className="ui-muted">Adicione produtos às categorias para configurar as imagens desta seção.</p>}
+    <h3 className="pt-editor-legend">Banners entre as seções</h3>
+    <p className="ui-muted">O banner principal continua no topo. Os dois banners abaixo são opcionais e aparecem somente neste layout.</p>
     {([
       { key: "middleBanner" as const, title: "Banner entre coleções", description: "Depois da terceira coleção de produtos." },
       { key: "bottomBanner" as const, title: "Banner final", description: "Depois da última coleção de produtos." },
-    ]).map(({key,title,description}) => <div className="classic-inline-banner" key={key}>
+    ]).map(({key,title,description}) => <div className="pt-editor-media-card" key={key}>
       <strong>{title}</strong>
-      <small>{description}</small>
-      {current?.[key] && <div className="classic-inline-banner-preview">
-        <PreviewImage src={current[key]} alt={title}/>
+      <small className="pt-editor-note">{description}</small>
+      {current?.[key] && <div className="pt-editor-banner-thumb">
+        <PreviewImage className="pt-editor-media-image" src={current[key]} alt={title}/>
       </div>}
-      <div className="classic-inline-banner-actions">
-        <MediaField db={db} shop={catalog.id} area="product"
+      <div className="pt-editor-media-actions">
+        <MediaField foundation db={db} shop={catalog.id} area="product"
           label={current?.[key] ? "Trocar banner" : "Enviar banner"}
           onUploadChange={busy => onUploadChange("classic-" + key, busy)}
           onUploaded={urls => { if(urls[0]) save({[key]:urls[0]}); }}/>
-        {current?.[key] && <button type="button" className="appearance-quiet" onClick={()=>save({[key]:undefined})}>
+        {current?.[key] && <Button type="button" onClick={()=>save({[key]:undefined})}>
           <Trash2 size={16} aria-hidden="true"/> Remover banner
-        </button>}
+        </Button>}
       </div>
     </div>)}
   </section>;

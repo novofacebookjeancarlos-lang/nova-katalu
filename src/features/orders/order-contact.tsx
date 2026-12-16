@@ -1,3 +1,4 @@
+import { Button, Input, Stack, Field } from "../../ui";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -46,16 +47,16 @@ export function OrderContact({ db, shop, order, contact, onSaved }: {
     } finally { setBusy(false); }
   }
 
-  return <div>
+  return <Stack>
     <p>Contato vinculado: {current?.name ?? (contact ? "Carregando…" : "Nenhum")}</p>
-    {contact && <button type="button" disabled={busy} onClick={() => void save(null)}>Remover vínculo</button>}
-    <form className="row" onSubmit={event => { event.preventDefault(); void find(); }}>
-      <label>Buscar contato por nome <input type="search" value={query} onChange={event => setQuery(event.target.value)} maxLength={120} /></label>
-      <button disabled={busy}>Buscar</button>
+    {contact && <Button type="button" disabled={busy} onClick={() => void save(null)}>Remover vínculo</Button>}
+    <form className="pt-workspace-form" onSubmit={event => { event.preventDefault(); void find(); }}>
+      <Field label="Buscar contato por nome"><Input type="search" value={query} onChange={event => setQuery(event.target.value)} maxLength={120}/></Field>
+      <Button type="submit" disabled={busy}>Buscar</Button>
     </form>
-    {matches.map(item => <button key={item.id} type="button" disabled={busy} onClick={() => void save(item.id)}>
+    {matches.map(item => <Button key={item.id} type="button" disabled={busy} onClick={() => void save(item.id)}>
       Vincular {item.name}{item.phone ? ` · ${item.phone}` : ""}
-    </button>)}
+    </Button>)}
     <p role="status">{message}</p>
-  </div>;
+  </Stack>;
 }

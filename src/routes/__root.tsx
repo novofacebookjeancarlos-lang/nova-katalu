@@ -1,5 +1,6 @@
 import { createRootRoute, HeadContent, Outlet, Scripts, useLocation } from "@tanstack/react-router";
 import css from "../styles.css?url";
+import { AdminCriticalLinks } from "../ui/patterns/layout";
 import { NavigationProgress } from "../ui/vitrina/motion/progress";
 import { ActionFeedbackProvider } from "../ui/vitrina/action-feedback";
 import { BrandLink } from "../components/brand-link";
@@ -17,7 +18,8 @@ function PlatformSupport() {
 function PlatformDocument(){
   const pathname=useLocation({select:location=>location.pathname});
   const platform=!storefrontHostContext()&&!/^\/(?:loja|l)(?:\/|$)/.test(pathname);
-  return <html lang="pt-BR"><head><HeadContent /></head><body data-platform-controls={platform?"":undefined}><ActionFeedbackProvider><NavigationProgress/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
+  const admin=platform&&["/painel","/control","/conta","/onboarding","/acesso","/confirmar-email","/recuperar-senha","/revenda","/revenda-entrada","/privacidade/solicitacoes"].includes(pathname);
+  return <html lang="pt-BR"><head><HeadContent />{admin&&<AdminCriticalLinks/>}</head><body data-admin-document={admin?"":undefined} data-platform-controls={platform?"":undefined}><ActionFeedbackProvider><NavigationProgress/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
 }
 
 export const Route = createRootRoute({

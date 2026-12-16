@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "pr": 336,
+  "referenceSha": "f3c4ece148ab0aa368324ae3ce5e48ef384f6f68",
+  "historicalBaseSha": "ee077ba7560df471c2734cf214df4dfc05b74b33",
+  "prBaseSha": "9f4a9678ec035ead014461c31081f59a27574c92",
+  "evidence": {
+    "run": 49775334769,
+    "job": 153344583630,
+    "artifact": 16991196239,
+    "digest": "sha256:566474ee9d291d80f01d4deff4cb19afe855ed962201e931fef0149cb011f374"
+  },
+  "scenes": [
+    {
+      "file": "catalog-categorias-375.png",
+      "reason": "DataList responsiva substitui tabela com corte horizontal por cartões; Camisas, Blusas, fallback sem foto, contagens e ação Gerenciar preservados."
+    },
+    {
+      "file": "catalog-clientes-375.png",
+      "reason": "Cartões DataList exibem os mesmos contatos, telefone, e-mail e ação; exportação e cadastro preservados."
+    },
+    {
+      "file": "catalog-colunas-375.png",
+      "reason": "Aparência aprovada organiza Página inicial em seção dedicada; cinco escolhas, seleção 5, produtos relacionados, reordenação e prévia permanecem."
+    },
+    {
+      "file": "catalog-colunas-768.png",
+      "reason": "Aparência aprovada organiza Página inicial em seção dedicada; cinco escolhas, seleção 5, produtos relacionados, reordenação e prévia permanecem."
+    },
+    {
+      "file": "catalog-configuracao-375.png",
+      "reason": "Aparência aprovada separa navegação de seções, rascunho e publicação; mesmas opções de colunas e ordem, sem perda funcional."
+    },
+    {
+      "file": "catalog-configuracao-768.png",
+      "reason": "Aparência aprovada separa navegação de seções, rascunho e publicação; mesmas opções de colunas e ordem, sem perda funcional."
+    },
+    {
+      "file": "catalog-estoque-375.png",
+      "reason": "DataList mostra as mesmas três variações, fotos, saldos 7/0/3 e estado de disponibilidade; filtros e movimentação presentes."
+    },
+    {
+      "file": "catalog-faturamento-375.png",
+      "reason": "Métricas e filtros seguem a fundação Flux; valores monetários do cenário preservados. Geometria tablet da tabela de despesas corrigida e validada separadamente."
+    },
+    {
+      "file": "catalog-faturamento-768.png",
+      "reason": "Métricas e filtros seguem a fundação Flux; valores monetários do cenário preservados. Geometria tablet da tabela de despesas corrigida e validada separadamente."
+    },
+    {
+      "file": "catalog-fontes-1280.png",
+      "reason": "Aparência aprovada mostra Tipografia e estilo em seção própria (12 pares); o histórico capturava uma posição de scroll em cores/paletas. A nova cena é explícita."
+    },
+    {
+      "file": "catalog-fontes-375.png",
+      "reason": "Aparência aprovada mostra Tipografia e estilo em seção própria (12 pares); o histórico capturava uma posição de scroll em cores/paletas. A nova cena é explícita."
+    },
+    {
+      "file": "catalog-fontes-768.png",
+      "reason": "Aparência aprovada mostra Tipografia e estilo em seção própria (12 pares); o histórico capturava uma posição de scroll em cores/paletas. A nova cena é explícita."
+    },
+    {
+      "file": "catalog-pedido-itens-1280.png",
+      "reason": "Dialog sheet oficial substitui painel flutuante legado; pedido #1008, cliente Carla, item Camisa Linho Areia, quantidade 1, R$129,90, status e ambas as ações preservados."
+    },
+    {
+      "file": "catalog-pedido-itens-375.png",
+      "reason": "Dialog sheet oficial substitui painel flutuante legado; pedido #1008, cliente Carla, item Camisa Linho Areia, quantidade 1, R$129,90, status e ambas as ações preservados."
+    },
+    {
+      "file": "catalog-pedido-itens-768.png",
+      "reason": "Dialog sheet oficial substitui painel flutuante legado; pedido #1008, cliente Carla, item Camisa Linho Areia, quantidade 1, R$129,90, status e ambas as ações preservados."
+    },
+    {
+      "file": "catalog-pedidos-375.png",
+      "reason": "DataList responsiva e filtros/ordenação da fundação substituem tabela estreita; mesmos pedidos #1008/#1009, status, totais e acesso aos detalhes."
+    },
+    {
+      "file": "catalog-produtos-375.png",
+      "reason": "Filtros empilhados e cartões DataList substituem tabela compacta; seleção, busca, categoria, ordenação, produtos, preços e ações preservados."
+    },
+    {
+      "file": "storefront-categorias-375.png",
+      "reason": "DataList responsiva substitui tabela com corte horizontal por cartões; Camisas, Blusas, fallback sem foto, contagens e ação Gerenciar preservados."
+    },
+    {
+      "file": "storefront-clientes-375.png",
+      "reason": "Cartões DataList exibem os mesmos contatos, telefone, e-mail e ação; exportação e cadastro preservados."
+    },
+    {
+      "file": "storefront-colunas-375.png",
+      "reason": "Aparência aprovada organiza Página inicial em seção dedicada; cinco escolhas, seleção 5, produtos relacionados, reordenação e prévia permanecem."
+    },
+    {
+      "file": "storefront-colunas-768.png",
+      "reason": "Aparência aprovada organiza Página inicial em seção dedicada; cinco escolhas, seleção 5, produtos relacionados, reordenação e prévia permanecem."
+    },
+    {
+      "file": "storefront-configuracao-375.png",
+      "reason": "Aparência aprovada separa navegação de seções, rascunho e publicação; mesmas opções de colunas e ordem, sem perda funcional."
+    },
+    {
+      "file": "storefront-configuracao-768.png",
+      "reason": "Aparência aprovada separa navegação de seções, rascunho e publicação; mesmas opções de colunas e ordem, sem perda funcional."
+    },
+    {
+      "file": "storefront-estoque-375.png",
+      "reason": "DataList mostra as mesmas três variações, fotos, saldos 7/0/3 e estado de disponibilidade; filtros e movimentação presentes."
+    },
+    {
+      "file": "storefront-faturamento-375.png",
+      "reason": "Métricas e filtros seguem a fundação Flux; valores monetários do cenário preservados. Geometria tablet da tabela de despesas corrigida e validada separadamente."
+    },
+    {
+      "file": "storefront-fontes-1280.png",
+      "reason": "Aparência aprovada mostra Tipografia e estilo em seção própria (12 pares); o histórico capturava uma posição de scroll em cores/paletas. A nova cena é explícita."
+    },
+    {
+      "file": "storefront-fontes-375.png",
+      "reason": "Aparência aprovada mostra Tipografia e estilo em seção própria (12 pares); o histórico capturava uma posição de scroll em cores/paletas. A nova cena é explícita."
+    },
+    {
+      "file": "storefront-fontes-768.png",
+      "reason": "Aparência aprovada mostra Tipografia e estilo em seção própria (12 pares); o histórico capturava uma posição de scroll em cores/paletas. A nova cena é explícita."
+    },
+    {
+      "file": "storefront-pedido-itens-1280.png",
+      "reason": "Dialog sheet oficial substitui painel flutuante legado; pedido #1008, cliente Carla, item Camisa Linho Areia, quantidade 1, R$129,90, status e ambas as ações preservados."
+    },
+    {
+      "file": "storefront-pedido-itens-375.png",
+      "reason": "Dialog sheet oficial substitui painel flutuante legado; pedido #1008, cliente Carla, item Camisa Linho Areia, quantidade 1, R$129,90, status e ambas as ações preservados."
+    },
+    {
+      "file": "storefront-pedido-itens-768.png",
+      "reason": "Dialog sheet oficial substitui painel flutuante legado; pedido #1008, cliente Carla, item Camisa Linho Areia, quantidade 1, R$129,90, status e ambas as ações preservados."
+    },
+    {
+      "file": "storefront-pedidos-375.png",
+      "reason": "DataList responsiva e filtros/ordenação da fundação substituem tabela estreita; mesmos pedidos #1008/#1009, status, totais e acesso aos detalhes."
+    },
+    {
+      "file": "storefront-produtos-375.png",
+      "reason": "Filtros empilhados e cartões DataList substituem tabela compacta; seleção, busca, categoria, ordenação, produtos, preços e ações preservados."
+    }
+  ]
+}

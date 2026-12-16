@@ -20,7 +20,7 @@ test("all merchant commercial and onboarding states use one AdminShell",()=>{
 test("commercial protection remains independent of layout decision",()=>{
  assert.match(merchant,/db\.rpc\("merchant_paid_access"/);
  assert.match(merchant,/const active = !store\?\.suspended_at && paidAccess/);
- assert.match(merchant,/const currentSection = ready \? section : "visao-geral"/);
+ assert.match(merchant,/const currentSection = ready \|\| loading \? section : "visao-geral"/);
  assert.doesNotMatch(merchant,/const showUpgrades = ready &&/);
  assert.match(merchant,/const showAIWorkspace = ready &&/);
  assert.match(workspace,/ready&&visibleGroups\(mode\)/);
@@ -31,7 +31,8 @@ test("commercial protection remains independent of layout decision",()=>{
 test("legacy onboarding sidebar styling removed, editor/content styling preserved",()=>{
  assert.doesNotMatch(style,/\.(?:merchant-workspace|merchant-sidebar|merchant-mobile-nav|merchant-menu|remote-onboard-rail|remote-onboard-step)/);
  assert.doesNotMatch(style,/\[data-onboarding/);
- assert.match(style,/\.merchant-content \.merchant-content-inner/);
+ assert.match(style,/\.merchant-content:not\(\[data-dashboard-active\]\) \.merchant-content-inner\{[^}]*max-width:[^;]+;[^}]*padding:var\(--vt-page-gutter\);[^}]*min-width:0/);
+ assert.match(read("src/ui/screens/dashboard.css"),/\.sc-dashboard-frame\s*\{[^}]*inline-size:100%;[^}]*min-inline-size:0;[^}]*padding:var\(--ui-space-4\)/);
  assert.match(style,/\.variant-table-wrap/);
  assert.match(style,/\.variant-photo/);
  assert.match(style,/\.shop-settings/);

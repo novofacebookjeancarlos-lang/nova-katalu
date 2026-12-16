@@ -8,3 +8,8 @@
 @import "./primitives/navigation.css";
 @import "./primitives/data-list.css";
 @import "./patterns/layout.css";
+@import "./patterns/dashboard.css";
+@import "./patterns/appearance.css";
+@import "./screens/appearance.css";
+@import "./patterns/admin-shell.css";
+@import "./screens/dashboard.css";

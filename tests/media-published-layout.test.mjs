@@ -39,6 +39,7 @@ test("Shop refreshes public theme on return without background polling",()=>{
 test("Appearance explains the image upload and publish are separate operations",()=>{
  const view=read("src/components/merchant/appearance.tsx");
  assert.match(view,/Salvar e publicar imagens/);
- assert.match(view,/O envio sozinho não publica/);
+ assert.match(view,/Envio não significa publicação/);
  assert.match(view,/onUploadChange/);
+ assert.match(view,/Salve o rascunho ou publique para atualizar a loja pública/);
 });

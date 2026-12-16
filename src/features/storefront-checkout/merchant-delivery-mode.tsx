@@ -1,7 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CreditCard, Truck, MessageCircle } from "lucide-react";
-import { ActionButton, InlineStatus, Panel, useActionLock } from "../../ui/vitrina/primitives";
+import { useActionLock } from "../../ui/vitrina/primitives";
+import { Button, InlineNotice, Card, Choice } from "../../ui";
 import { useActionNotification } from "../../lib/action-feedback-state";
 
 import { saveDeliveryMode, type DeliveryMode } from "./delivery-mode-client";
@@ -73,23 +74,19 @@ export function MerchantDeliveryMode({ db, shop, onSavedMode }: { db: SupabaseCl
     }
   }
 
-  return <Panel title="Como finalizar os pedidos">
-    <form className="checkout-mode-form" onSubmit={save} aria-busy={busy || (!loaded && !failed)}>
-      <fieldset className="checkout-mode-options" aria-label="Modo do checkout" disabled={!loaded || busy}>
+  return <Card title="Como finalizar os pedidos">
+    <form className="pt-workspace-form" onSubmit={save} aria-busy={busy || (!loaded && !failed)}>
+      <fieldset className="pt-form-fieldset" aria-label="Modo do checkout" disabled={!loaded || busy}>
         {choices.map(({ value, title, description, Icon }) => (
-          <label key={value} className="checkout-mode-option">
-            <Icon size={20} aria-hidden="true" />
-            <span><strong>{title}</strong><small>{description}</small></span>
-            <input type="radio" name="delivery-mode" value={value} checked={mode === value} onChange={() => {setConfirmed(false);setMode(value);}} />
-          </label>
+          <Choice key={value} kind="radio" name="delivery-mode" value={value} checked={mode===value} onChange={()=>{setConfirmed(false);setMode(value);}} label={<span className="pt-entity-copy"><strong>{title}</strong><small className="ui-muted">{description}</small></span>}/>
         ))}
       </fieldset>
-      {failed && <InlineStatus tone="danger">Não foi possível carregar o modo. Atualize a página e tente novamente.</InlineStatus>}
-      <footer className="checkout-mode-actions">
-        <ActionButton type="submit" variant="primary" busy={busy} feedback={{busyLabel:"Salvando…",successLabel:"Salvo",confirmed:confirmed&&mode===expected}} disabled={!loaded || !mode || mode === expected}>
+      {failed && <InlineNotice tone="danger">Não foi possível carregar o modo. Atualize a página e tente novamente.</InlineNotice>}
+      <footer className="pt-workspace-actions">
+        <Button type="submit" variant="primary" busy={busy} feedback={{busyLabel:"Salvando…",successLabel:"Salvo",confirmed:confirmed&&mode===expected}} disabled={!loaded || !mode || mode === expected}>
           Salvar modo do checkout
-        </ActionButton>
+        </Button>
       </footer>
     </form>
-  </Panel>;
+  </Card>;
 }

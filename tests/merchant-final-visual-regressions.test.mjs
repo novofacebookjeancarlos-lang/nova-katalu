@@ -29,7 +29,7 @@ test("category uses its own photo first and actual related product alternatives"
  assert.match(body,/category\.photo/);
  assert.match(body,/productPhotoSources/);
  assert.match(body,/category_id/);
- assert.match(body,/kind="category"/);
+ assert.match(body,/ResilientImage sources=\{covers\.get\(category\.id\)/);
  assert.match(body,/Foto de produto relacionado/);
  assert.match(body,/commercial_category_mutation/);
  assert.match(body,/Gerenciar/);
@@ -42,10 +42,11 @@ test("stock and order items have real thumb with names and fallback",()=>{
  assert.match(stock,/productPhoto\(product, variant\)/);
  assert.match(stock,/variant\.productName/);
  assert.match(stock,/variant\.variantName/);
- assert.match(stock,/ProductThumbnailLabel/);
- assert.match(details,/ProductThumbnail src=\{item\.photo\}/);
- assert.match(details,/order-line-summary/);
- assert.match(orders,/ProductThumbnail src=\{row\.original\.items/);
+ assert.match(stock,/EntityIdentity/);
+ assert.match(stock,/ResilientImage/);
+ assert.match(details,/ResilientImage sources=\{item\.photo/);
+ assert.match(details,/EntityIdentity/);
+ assert.match(orders,/ResilientImage sources=\{row\.original\.items/);
 });
 
 test("customer and finance presentation use shared structures and semantic values",()=>{
@@ -53,7 +54,7 @@ test("customer and finance presentation use shared structures and semantic value
  const finance=source("src/features/billing-reports/catalog-finance.tsx");
  const sales=source("src/features/billing-reports/sales-report.tsx");
  const metric=source("src/features/billing-reports/finance-metrics.tsx");
- assert.match(customers,/vt-customers-table/);
+ assert.match(customers,/DataList caption="Clientes da loja"/);
  assert.match(customers,/Gerenciar/);
  assert.match(customers,/role="search"/);
  assert.match(metric,/label:string;value:ReactNode;detail:string/);
@@ -87,12 +88,12 @@ test("12 actual type pairings and column selector 1–5",()=>{
  assert.match(types,/font-family:"Instrument Sans"/);
  assert.match(types,/font-family:"DM Sans"/);
  assert.match(types,/font-family:"Playfair Display"/);
- assert.match(picker,/appearance-font-sample/);
+ assert.match(picker,/pt-editor-font-sample/);
  assert.match(layout,/\[1,2,3,4,5\]/);
- assert.match(layout,/appearance-column-choice/);
+ assert.match(layout,/pt-editor-column-option/);
  assert.match(layout,/type="radio"/);
  assert.match(source("src/components/merchant/publish-action.tsx"),/PublishAction/);
- assert.match(source("src/components/merchant/publish-action.tsx"),/ActionButton/);
+ assert.match(source("src/components/merchant/publish-action.tsx"),/Button/);
  assert.doesNotMatch(source("src/components/merchant/settings.css"),/\.merchant-content \.ms-save-button\s*\{/);
 });
 

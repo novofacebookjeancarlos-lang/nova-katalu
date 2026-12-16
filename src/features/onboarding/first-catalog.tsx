@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Navigate } from "@tanstack/react-router";
 import {motion,useReducedMotion} from "motion/react";
 import {RippleButton} from "../../ui/vitrina/motion/ripple-button";
-import {LoadingState} from "../../ui/vitrina/dashboard";
+import { AdminLoading } from "../../ui/patterns/layout";
 import { ArrowRight, Store, Globe, CheckCircle2, LoaderCircle } from "lucide-react";
 import { useSession } from "../../lib/session";
 import { normalizeStoreSlug, publicStoreDomain, provisionalStoreSlug, validChosenStoreSlug } from "../../lib/host-routing";
@@ -47,7 +47,7 @@ export function FirstCatalog() {
   catch(cause){setError(commercialError(cause));}finally{setBusy(false);}
  }
  if(!db)return <main className="ka-auth" data-admin-appearance="tailadmin"><p role="alert">Banco indisponível.</p></main>;
- if(session===undefined||(session&&!ready&&!error))return <main className="ka-auth onboarding-loading" data-admin-appearance="tailadmin"><LoadingState label="Preparando seu cadastro"/></main>;
+ if(session===undefined||(session&&!ready&&!error))return <AdminLoading full title="Configurar sua loja" label="Preparando seu cadastro"/>;
  if(!session)return <Navigate to="/acesso" search={{modo:"entrar"}} replace/>;
  if(existing&&selection&&!selection.required)return <Navigate to="/painel" replace/>;
  if(existing&&selection?.required)return <LifetimePlan db={db} name={name}/>;

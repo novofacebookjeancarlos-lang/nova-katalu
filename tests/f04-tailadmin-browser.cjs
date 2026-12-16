@@ -105,16 +105,16 @@ async function routePage(page,fixture){
 }
 async function capture(page,width,screen,mode){
  await page.evaluate(()=>document.fonts.ready);
- await page.waitForFunction(()=>document.fonts.check('500 14px Outfit'));
+ await page.waitForFunction(()=>Array.from(document.fonts).some(face=>face.family==='Inter'&&face.status==='loaded')&&document.fonts.check('500 14px Inter'));
  const measure=await page.evaluate(()=>{
   const shell=document.querySelector('[data-admin-appearance="tailadmin"]'),header=document.querySelector('[data-shell-header="merchant"]'),rail=document.querySelector('[data-shell-rail="merchant"]');
   if(!shell||!header||!rail)throw Error("AdminShell missing");
   const c=getComputedStyle(shell),h=header.getBoundingClientRect(),r=rail.getBoundingClientRect();
-  return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,font:c.fontFamily,loaded:document.fonts.check("500 14px Outfit"),canvas:c.backgroundColor,primary:c.getPropertyValue("--vt-blue").trim(),headerWidth:h.width,headerHeight:h.height,railWidth:r.width,railVisible:getComputedStyle(rail).display!=="none",headers:document.querySelectorAll('[data-shell-header="merchant"]').length,legacyHeader:document.querySelectorAll(".merchant-topbar").length};
+  return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,font:c.fontFamily,loaded:Array.from(document.fonts).some(face=>face.family==="Inter"&&face.status==="loaded")&&document.fonts.check("500 14px Inter"),canvas:c.backgroundColor,primary:c.getPropertyValue("--vt-blue").trim(),brand:c.getPropertyValue("--ui-color-brand").trim(),headerWidth:h.width,headerHeight:h.height,railWidth:r.width,railVisible:getComputedStyle(rail).display!=="none",headers:document.querySelectorAll('[data-shell-header="merchant"]').length,legacyHeader:document.querySelectorAll(".merchant-topbar").length};
  });
  assert.equal(measure.scrollWidth,width,screen+" document overflow");
- assert.match(measure.font,/Outfit/);assert.equal(measure.loaded,true);assert.equal(measure.primary,"#465fff");assert.equal(measure.headers,1);assert.equal(measure.legacyHeader,0);
- if(width>=1280){assert.equal(measure.railVisible,true);assert(Math.abs(measure.railWidth-290)<1);assert(measure.headerHeight>=72&&measure.headerHeight<=88)}else {assert.equal(measure.railVisible,false);assert(measure.headerHeight<=76,"mobile header exceeds reference geometry");}
+ assert.match(measure.font,/^"?Inter"?[, ]/);assert.equal(measure.loaded,true);assert.equal(measure.primary,"#465fff","legacy screen palette preserved");assert.equal(measure.brand,"#6441db","shared Flux brand token");assert.equal(measure.headers,1);assert.equal(measure.legacyHeader,0);
+ if(width>=1024){assert.equal(measure.railVisible,true);assert(Math.abs(measure.railWidth-240)<1,"Flux rail geometry");assert.equal(measure.headerHeight,64,"Flux header geometry")}else {assert.equal(measure.railVisible,false);assert.equal(measure.headerHeight,64,"compact mobile header geometry");}
  await page.screenshot({path:path.join(output,mode+"-"+screen+"-"+width+".png"),fullPage:true,animations:"disabled"});
  evidence.push({screen,mode,...measure});write();
 }
@@ -131,11 +131,13 @@ async function capture(page,width,screen,mode){
     await routePage(page,fixture);
     await page.goto(origin+"/painel",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
-    await page.locator(".kd-metric").nth(3).waitFor();
+    await page.getByRole("link",{name:/^Categorias 3/}).waitFor();
+    assert.equal(await page.locator("a.pt-dashboard-metric").count(),4,"four real overview metrics");
+    for(const name of [/^Faturamento confirmado R\$/, /^Pedidos recebidos 2/, /^Produtos 2/, /^Categorias 3/])assert.equal(await page.getByRole("link",{name}).count(),1,"unique metric "+name);
     await capture(page,width,"dashboard",mode);
-    if(width>=1280){
+    if(width>=1024){
      const search=page.getByRole("textbox",{name:"Buscar no painel"});await search.fill("Produtos");await search.press("Enter");
-     await page.locator(".vt-product-list tbody tr").filter({hasText:"Camisa Linho Areia"}).waitFor();
+     await page.getByRole("table",{name:"Lista de produtos"}).getByRole("row").filter({hasText:"Camisa Linho Areia"}).waitFor();
     }else{
      await page.getByRole("button",{name:"Menu",exact:true}).click();
      const menu=page.getByRole("dialog",{name:"Navegação da loja"});await menu.waitFor();
@@ -143,14 +145,16 @@ async function capture(page,width,screen,mode){
      await menu.getByRole("button",{name:"Produtos",exact:true}).click();
      await page.screenshot({path:path.join(output,mode+"-menu-"+width+".png"),animations:"disabled"});
      await menu.getByRole("link",{name:"Produtos",exact:true}).click();
-     await page.locator(".vt-product-list tbody tr").filter({hasText:"Camisa Linho Areia"}).waitFor();
+     await page.getByRole("table",{name:"Lista de produtos"}).getByRole("row").filter({hasText:"Camisa Linho Areia"}).waitFor();
     }
     await capture(page,width,"products",mode);
-    const filter=page.locator(".vt-product-list input[type=search]");await filter.fill("LINHO");
-    await page.waitForFunction(()=>document.querySelectorAll(".vt-product-list tbody tr").length===1&&document.querySelector(".vt-product-list tbody")?.textContent?.includes("Camisa Linho Areia"));
+    const table=page.getByRole("table",{name:"Lista de produtos"}),rows=table.locator("tbody tr");
+    const filter=page.getByRole("searchbox",{name:"Buscar produto"});await filter.fill("LINHO");
+    await table.getByRole("row").filter({hasText:"Camisa Linho Areia"}).waitFor();
+    await page.waitForFunction(t=>t.querySelectorAll("tbody tr").length===1&&t.querySelector("tbody")?.textContent?.includes("Camisa Linho Areia"),await table.elementHandle());
     await filter.fill("");
-    await page.locator(".vt-product-list tbody tr").nth(1).waitFor();
-    await page.getByRole("link",{name:"Novo produto",exact:true}).click();
+    await rows.nth(1).waitFor();
+    await page.getByRole("link",{name:"Novo produto",exact:true}).last().click();
     await page.getByRole("heading",{name:"Novo produto",exact:true}).waitFor();
     await capture(page,width,"add-product",mode);
     const field=page.locator('input[name="name"]');await field.fill("Produto F04 — somente fixture");
@@ -164,7 +168,7 @@ async function capture(page,width,screen,mode){
     await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).waitFor();
     await capture(page,width,"orders",mode);
     await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).click();
-    await page.locator(".order-line-items").waitFor();
+    const order=page.getByRole("dialog",{name:"Pedido #1008"});await order.getByRole("heading",{name:/Itens do pedido/}).waitFor();assert.ok(await order.getByText("Camisa Linho Areia",{exact:true}).isVisible());
     await page.screenshot({path:path.join(output,mode+"-order-detail-"+width+".png"),animations:"disabled"});
     assert.deepEqual(errors,[],"page errors at "+width);
     console.log("F04_APP_CAPTURE",width,"PASS");

@@ -33,11 +33,12 @@ test("merchant cards and storefront reference the same live font selection", () 
  const picker = file("src/components/merchant/storefront-type-picker.tsx");
  const storefront = file("src/features/storefront/storefront.tsx");
  const v2 = file("src/features/storefront/layouts/vitrine2/home.tsx");
- const css = file("src/components/merchant/appearance.css");
+ const css = file("src/ui/patterns/appearance.css");
  assert.match(picker, /style=\{\{fontFamily:pair\.heading\}\}/);
  assert.match(picker, /style=\{\{fontFamily:pair\.body\}\}/);
- assert.match(picker, /appearance-font-glyphs/);
- assert.match(css, /appearance-font-sample \.appearance-font-glyphs/);
+ assert.match(picker, /pt-editor-font-glyphs/);
+ assert.match(css, /\.pt-editor-font-glyphs\s*\{/);
+ assert.match(css, /\.pt-editor-font-sample\s*\{/);
  assert.match(storefront, /shared\/type\.css/);
  assert.match(v2, /typePair\(theme\.font\)/);
  assert.match(v2, /--v2-font-heading/);

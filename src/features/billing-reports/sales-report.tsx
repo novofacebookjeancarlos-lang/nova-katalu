@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import "./sales-report.css";
-import "../../ui/vitrina/management.css";
+import { UiIsland, Stack, PageHeader, Card, Field, Select, Skeleton, DataList, State, InlineNotice } from "../../ui";
+
 import { money } from "../../lib/brand";
 import { FinanceMetrics } from "./finance-metrics";
 
@@ -28,13 +28,8 @@ export function SalesReport({ db, shop }: { db: SupabaseClient; shop: string }) 
   const margin = rows?.reduce((sum, row) => sum + (row.gross_margin_cents ?? 0), 0) ?? 0;
   const missing = rows?.reduce((sum, row) => sum + row.missing_cost_count, 0) ?? 0;
 
-  return <section className="vt-management finance-report">
-    <header className="vt-management-heading finance-report-heading"><div><h2>Vendas confirmadas</h2><p>Pedidos pagos online e confirmados pelo WhatsApp.</p></div>
-      <label>Período <select value={days} onChange={event => setDays(Number(event.target.value))}>
-        {[7, 30, 90].map(period => <option key={period} value={period}>Últimos {period} dias</option>)}
-      </select></label>
-    </header>
-    {error ? <p role="alert">Não foi possível carregar o faturamento.</p> : !rows ? <p role="status">Carregando faturamento…</p> : <>
+  return <UiIsland><Stack><PageHeader title="Vendas confirmadas" description="Pedidos pagos online e confirmados pelo WhatsApp." action={<Field label="Período"><Select value={days} onChange={event=>setDays(Number(event.target.value))}>{[7,30,90].map(period=><option key={period} value={period}>Últimos {period} dias</option>)}</Select></Field>}/>
+    {error?<InlineNotice tone="danger">Não foi possível carregar o faturamento.</InlineNotice>:!rows?<Card><Skeleton label="Carregando faturamento"/></Card>:<>
       <FinanceMetrics items={[
         {label:"Valor bruto",value:money(total),detail:"Receita confirmada"},
         {label:"Pedidos confirmados",value:count,detail:"Quantidade no período"},
@@ -42,17 +37,8 @@ export function SalesReport({ db, shop }: { db: SupabaseClient; shop: string }) 
         {label:"Lucro bruto estimado",value:count>missing?money(margin):"—",detail:"Antes das despesas e tributos"}
       ]}/>
       {missing > 0 && <p>{missing} pedido(s) sem custo registrado ficaram fora do cálculo do lucro.</p>}
-      <div className="vt-list">
-        <div className="vt-toolbar"><h3>Vendas por canal</h3></div>
-        {rows.length ? <div className="vt-scroll"><table>
-          <thead><tr><th scope="col">Canal</th><th scope="col">Pedidos</th><th scope="col">Valor bruto</th></tr></thead>
-          <tbody>{rows.map(row => <tr key={row.channel}>
-            <th scope="row">{row.channel === "whatsapp" ? "WhatsApp" : "Loja virtual"}</th>
-            <td>{row.order_count}</td><td>{money(row.total_cents)}</td>
-          </tr>)}</tbody>
-        </table></div> : <p>Nenhuma venda confirmada neste período.</p>}
-      </div>
-      <p className="finance-note">O lucro bruto considera o custo dos produtos, antes de taxas, frete, tributos e despesas.</p>
+      <Card title="Vendas por canal">{rows.length?<DataList caption="Vendas por canal" rows={rows} rowKey={row=>row.channel} columns={[{key:"channel",label:"Canal",render:row=>row.channel==="whatsapp"?"WhatsApp":"Loja virtual"},{key:"count",label:"Pedidos",render:row=>row.order_count},{key:"total",label:"Valor bruto",render:row=>money(row.total_cents)}]}/>:<State kind="empty" title="Nenhuma venda confirmada" description="Não há vendas no período selecionado."/>}</Card>
+      <p className="ui-muted">O lucro bruto considera o custo dos produtos, antes de taxas, frete, tributos e despesas.</p>
     </>}
-  </section>;
+  </Stack></UiIsland>;
 }

@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ExternalLink, LockKeyhole, RefreshCw, Store } from "lucide-react";
 import { Navigate } from "@tanstack/react-router";
-import { LoadingState } from "../ui/vitrina/dashboard";
+import { AdminLoading } from "../ui/patterns/layout";
+import { sectionLabel } from "./merchant/navigation-model";
+import { OverviewLoading } from "./merchant/overview";
 import { Workspace, type Section } from "./merchant/navigation";
 import { readWorkspace } from "./merchant/workspace-read";
 import { ShopEditor, type Shop } from "./merchant/shop-editor";
@@ -77,7 +79,7 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
   const store = stores[0];
   const active = !store?.suspended_at && paidAccess;
   const ready = active;
-  const currentSection = ready ? section : "visao-geral";
+  const currentSection = ready || loading ? section : "visao-geral";
   const storefrontHref = ready && store?.onboarding_step === 7
     ? storeAddress(store.slug, import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim() || publicStoreDomain)
     : undefined;
@@ -100,9 +102,9 @@ export function Merchant({ db, user, section, newProduct, upgrade }: { db: Supab
 
   const showAIWorkspace = ready && currentSection === "ia";
 
-  return <Workspace section={currentSection} ready={ready} mode={store?.sales_mode??"catalog"} storefrontHref={storefrontHref} signOut={() => void db.auth.signOut()} headerContent={!showAIWorkspace&&<><div className="merchant-identity" data-shell-store-identity><span className="merchant-store-avatar"><Store aria-hidden="true" /></span><div><small>{store?.sales_mode==="storefront"?"Minha loja virtual":"Meu catálogo"}</small><strong>{store?.draft?.name || store?.slug || "Minha loja"}</strong>{active&&<small>Licença ativa</small>}</div></div>{storefrontHref&&<a className="kat-outline" data-shell-store-link href={storefrontHref}><ExternalLink size={16} aria-hidden="true"/> Abrir vitrine</a>}</>}>
-    <div className={showAIWorkspace ? "merchant-ai-page" : "merchant-content-inner"}>
-      {loading ? <LoadingState label="Carregando lojas"/> : <>
+  return <Workspace section={currentSection} ready={ready} mode={store?.sales_mode??"catalog"} storefrontHref={storefrontHref} signOut={() => void db.auth.signOut()} accountIdentity={!showAIWorkspace&&<div className="merchant-identity pt-shell-identity" data-shell-store-identity><span className="pt-shell-identity-icon"><Store className="pt-shell-icon" aria-hidden="true" /></span><div className="pt-shell-identity-copy"><small className="pt-shell-identity-label">{store?.sales_mode==="storefront"?"Minha loja virtual":"Meu catálogo"}</small><strong className="pt-shell-identity-name">{store?.draft?.name || store?.slug || "Minha loja"}</strong>{active&&<small className="pt-shell-identity-label">Licença ativa</small>}</div></div>} headerContent={!showAIWorkspace&&storefrontHref&&<a className="pt-shell-header-link" data-shell-store-link href={storefrontHref}><ExternalLink size={16} aria-hidden="true"/> Abrir vitrine</a>}>
+    <div data-workspace-loading={loading} className={showAIWorkspace ? "merchant-ai-page" : ready&&currentSection==="visao-geral" ? "merchant-content-inner sc-dashboard-frame" : "merchant-content-inner"}>
+      {loading ? (currentSection==="visao-geral"?<OverviewLoading/>:<AdminLoading title={currentSection==="configuracao"?"Aparência":sectionLabel(currentSection,store?.sales_mode??"catalog")} label="Carregando dados da loja"/>) : <>
         {active && store ? <ShopEditor key={store.id} db={db} store={store} section={currentSection} newProduct={newProduct} subscriptionActive={!!active} onSaved={(draft, onboarding_step) => {
           setStores(current => current.map(item => item.id === store.id ? { ...item, draft, onboarding_step } : item));
         }} /> : message ? null :

@@ -1,6 +1,6 @@
 @layer primitives {
   .ui-field { display:grid; gap:var(--ui-space-2); min-inline-size:0; }
-  .ui-label { font-weight:var(--ui-font-weight-semibold); }
+  .ui-label { font-size:var(--ui-font-size-sm); font-weight:var(--ui-font-weight-medium); }
   .ui-field-hint { color:var(--ui-color-muted); font-size:var(--ui-font-size-sm); }
   .ui-field-error { color:var(--ui-color-danger); font-size:var(--ui-font-size-sm); }
   .ui-input {

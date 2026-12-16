@@ -6,3 +6,6 @@ node_modules
 core
 
 .vercel/
+
+# Generated browser evidence is not a Tailwind source or a watched application file.
+/artifacts/

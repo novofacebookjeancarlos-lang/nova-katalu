@@ -1,5 +1,8 @@
-.katalu-admin{display:grid;grid-template-columns:var(--vt-shell-rail,234px) minmax(0,1fr);min-height:100dvh;min-width:0;background:var(--vt-canvas);color:var(--vt-ink);font:14px/1.5 var(--vt-font)}
-.katalu-admin[data-collapsed=true]{grid-template-columns:var(--vt-shell-compact-rail,72px) minmax(0,1fr)}
+/* Control compatibility only. Merchant chrome belongs to the new foundation. */
+.katalu-admin[data-kind="control"]{display:grid;grid-template-columns:var(--vt-shell-rail,234px) minmax(0,1fr);min-height:100dvh;min-width:0;background:var(--vt-canvas);color:var(--vt-ink);font:14px/1.5 var(--vt-font)}
+.katalu-admin[data-kind="control"][data-collapsed=true]{grid-template-columns:var(--vt-shell-compact-rail,72px) minmax(0,1fr)}
+[data-kind="control"][data-admin-appearance="tailadmin"]:has(>[data-shell-header]){grid-template-areas:"rail header" "rail main";grid-template-rows:auto minmax(0,1fr)}
+@scope ([data-kind="control"]) {
 .ka-rail{position:sticky;top:0;height:100dvh;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:var(--vt-space-3);min-width:0;background:#fff;border-right:1px solid var(--vt-line);padding:var(--vt-space-4) var(--vt-shell-rail-padding,var(--vt-space-3))}
 .ka-rail-head{height:48px;display:flex;align-items:center;justify-content:space-between;gap:var(--vt-space-2);padding:0 var(--vt-space-2)}.ka-rail-head .katalu-brand img{width:var(--vt-shell-logo-width,109px);max-width:100%}
 .ka-mobile button{display:inline-flex;align-items:center;justify-content:center;gap:var(--vt-space-2);flex:none;width:37px;min-height:37px;border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);background:#fff;color:var(--vt-muted);padding:0}
@@ -25,7 +28,6 @@
 @media(prefers-reduced-motion:reduce){.ka-nav :is(a,button),.ka-account :is(a,button){transition:none}}
 
 /* One TailAdmin responsive header for merchant and Control. */
-[data-kind][data-admin-appearance="tailadmin"]:has(>[data-shell-header]){grid-template-areas:"rail header" "rail main";grid-template-rows:auto minmax(0,1fr)}
 [data-shell-rail]{grid-area:rail;z-index:60}
 [data-shell-main]{grid-area:main}
 [data-shell-header]{grid-area:header;position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:var(--vt-space-4);min-width:0;min-height:76px;padding:var(--vt-space-3) var(--vt-page-gutter);background:var(--vt-surface);border-bottom:1px solid var(--vt-line)}
@@ -35,23 +37,17 @@
 [data-shell-search-slot]{flex:1;min-width:0;max-width:430px}
 [data-shell-header-content]{display:flex;align-items:center;justify-content:flex-end;gap:var(--vt-space-3);margin-inline-start:auto;min-width:0}
 [data-shell-account-link]{display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid var(--vt-line);border-radius:var(--vt-radius-pill);background:var(--vt-blue-tint);color:var(--vt-blue-hover);font-weight:600;text-decoration:none}
-[data-admin-search]{position:relative;min-width:0}
-[data-admin-search]>svg{position:absolute;top:50%;left:12px;transform:translateY(-50%);color:var(--vt-muted);pointer-events:none}
-[data-admin-search]>input{width:100%;min-height:44px;padding-inline:var(--vt-space-8) var(--vt-space-12);border-color:var(--vt-line-strong);border-radius:var(--vt-radius-md);background:transparent;color:var(--vt-ink);font:400 var(--vt-text-sm)/1.4 var(--vt-font)}
-[data-admin-search]>kbd{position:absolute;top:50%;right:12px;transform:translateY(-50%);padding:var(--vt-space-1);border:1px solid var(--vt-line);border-radius:var(--vt-radius-sm);background:var(--vt-canvas);font:400 var(--vt-text-xs)/1.2 var(--vt-font);color:var(--vt-muted);pointer-events:none}
-[data-admin-search-results]{position:absolute;top:calc(100% + var(--vt-space-2));left:0;right:0;z-index:70;max-height:300px;overflow:auto;display:grid;padding:var(--vt-space-2);background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);box-shadow:var(--vt-shadow-floating)}
-[data-admin-search-results] a{display:block;padding:var(--vt-space-3);border-radius:var(--vt-radius-sm);text-decoration:none;font-weight:500;color:var(--vt-ink)}
-[data-admin-search-results] a:hover,[data-admin-search-results] a:focus-visible{background:var(--vt-blue-tint);color:var(--vt-blue-hover)}
-[data-admin-search-results] p{padding:var(--vt-space-3);color:var(--vt-muted)}
-@media(max-width:1279px){[data-kind][data-admin-appearance="tailadmin"]:has(>[data-shell-header]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "main"}[data-shell-rail],[data-shell-header]>[data-shell-desktop-toggle],[data-shell-search-slot]{display:none}[data-shell-header]>[data-shell-mobile-toggle],[data-shell-mobile-brand]{display:inline-flex}[data-shell-header]{min-height:65px;gap:var(--vt-space-2);padding:var(--vt-space-2) var(--vt-space-4)}[data-shell-mobile-brand]{margin-inline:auto}[data-shell-header-content]{margin:0;flex:none}}
-[data-shell-header] [data-shell-mobile-actions]{display:none}
-@media(max-width:600px){[data-shell-header]{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--vt-space-2)}[data-shell-mobile-brand]{justify-self:center}[data-shell-header-content]{display:none}[data-shell-header] [data-shell-mobile-actions]{display:block;position:relative}[data-shell-mobile-actions]>summary{list-style:none;display:grid;place-items:center;width:44px;height:44px;border:1px solid var(--vt-line);border-radius:var(--vt-radius-md);cursor:pointer;color:var(--vt-ink)}[data-shell-mobile-actions]>summary::-webkit-details-marker{display:none}[data-shell-mobile-actions]>div{position:absolute;right:0;top:calc(100% + var(--vt-space-2));display:grid;gap:var(--vt-space-3);width:min(300px,calc(100vw - 32px));padding:var(--vt-space-4);background:var(--vt-surface);border:1px solid var(--vt-line);border-radius:var(--vt-radius);box-shadow:var(--vt-shadow-floating)}[data-shell-mobile-actions] [data-shell-store-link]{white-space:nowrap}[data-shell-mobile-actions] [data-shell-account-link]{width:100%;border-radius:var(--vt-radius-md);font-size:var(--vt-text-sm)}}
+@media(max-width:1279px){[data-shell-rail],[data-shell-header]>[data-shell-desktop-toggle],[data-shell-search-slot]{display:none}[data-shell-header]>[data-shell-mobile-toggle],[data-shell-mobile-brand]{display:inline-flex}[data-shell-header]{min-height:65px;gap:var(--vt-space-2);padding:var(--vt-space-2) var(--vt-space-4)}[data-shell-mobile-brand]{margin-inline:auto}[data-shell-header-content]{margin:0;flex:none}}
+@media(max-width:600px){[data-shell-header]{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--vt-space-2)}[data-shell-mobile-brand]{justify-self:center}[data-shell-header-content]{display:none}}
 
 
 /* Shared mobile application chrome. The document remains the normal scroll owner;
    only immersive workspaces own their internal scroll. Desktop rail is unchanged. */
 [data-shell-bottom],[data-shell-mobile-support]{display:none}
+}
 @media(max-width:1279px){
+ [data-kind="control"][data-admin-appearance="tailadmin"]:has(>[data-shell-header]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"header" "main"}
+ @scope ([data-kind="control"]) {
  [data-kind][data-admin-appearance]:has(>[data-shell-bottom]){
    --vt-mobile-nav-height:var(--vt-space-16);
    --vt-mobile-header-height:calc(var(--vt-control-min-height) + var(--vt-space-8));
@@ -92,7 +88,9 @@
  }
  [data-shell-mobile-support]{display:block}
  [data-shell-mobile-support] a{display:flex;align-items:center;gap:var(--vt-space-2);position:static;min-height:var(--vt-control-min-height);flex-direction:row;justify-content:flex-start}
- body:has([data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}
+
  [data-shell-main] :is(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),textarea,select):not([data-layout-boundary] *){font-size:var(--vt-text-base)}
  [data-shell-main] :is(button,a,input,textarea,select):focus-visible{scroll-margin-block:calc(var(--vt-mobile-header-height) + env(safe-area-inset-top,0px)) calc(var(--vt-mobile-nav-space) + var(--vt-space-4))}
+ }
+ body:has([data-kind="control"] [data-shell-bottom],[data-kind="merchant"][data-shell-compact=true] [data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}
 }

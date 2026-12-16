@@ -1,0 +1,89 @@
+name: Lojista integral — validação dirigida
+on:
+  push:
+    branches: [reconstrucao-visual/lojista-integral]
+permissions:
+  contents: read
+concurrency:
+  group: lojista-integral-development
+  cancel-in-progress: true
+jobs:
+  legacy-consumers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Inventory actual consumers before deleting CSS
+        shell: bash
+        run: |
+          mkdir -p artifacts/legacy-consumers
+          for name in bulk-selection.css catalog-operations.css inventory-movement.css products.css store-preview.css customers.css merchant-orders.css merchant-integrations.css merchant-shipping.css setup.css sales-report.css variant-picker.css; do
+            echo "=== $name" | tee -a artifacts/legacy-consumers/references.txt
+            (git grep -n -F "$name" -- src tests scripts .github || true) | tee -a artifacts/legacy-consumers/references.txt
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: merchant-css-consumers
+          path: artifacts/legacy-consumers
+  typecheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+  merchant:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [360, 390, 768, 1024, 1358, 1440, 1920]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Typecheck
+        run: npm run check
+      - name: Foundation and CSS
+        if: ${{ !cancelled() }}
+        run: |
+          node --test tests/ui-foundation-policy.test.mjs
+          node scripts/check-ui-foundation.mjs
+          node scripts/check-ui-css.mjs
+          node scripts/check-css-ratchet.mjs
+      - name: Functional contracts
+        if: ${{ !cancelled() }}
+        run: node --test tests/merchant-final-visual-regressions.test.mjs tests/merchant-admin-shell-unified.test.mjs tests/merchant-overview-summary.test.mjs tests/design-system-authority.test.mjs tests/f04b-admin-accessibility.test.mjs
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Chromium
+        if: ${{ !cancelled() }}
+        run: npx playwright install --with-deps chromium
+      - name: Real application, isolated merchant journeys
+        if: ${{ !cancelled() }}
+        env:
+          MERCHANT_TEST_WIDTH: ${{ matrix.width }}
+        run: node tests/ui-merchant-integrated.cjs
+      - name: Evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: lojista-integral-${{ github.sha }}-${{ matrix.width }}
+          path: artifacts/lojista-integral/
+          retention-days: 14

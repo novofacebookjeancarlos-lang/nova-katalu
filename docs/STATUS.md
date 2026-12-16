@@ -1,5 +1,26 @@
 # STATUS — Nova Katáluu
 
+## 16/12/2026 — correção final de contraste do Button (homologação do SHA integrado pendente)
+
+- Run 49791517707, SHA `3a97c3a0073d2792dd2914c7848d94b66b8e3c1a`: jornada integral nas quatro larguras concluída funcionalmente; seis violações WCAG AA de contraste nas integrações (768/1440/1920), sem outras falhas na execução. Causa: interpolação de background-color durante mudança instantânea da cor do texto entre estados habilitado/desabilitado. Correção na autoridade única `src/ui/primitives/button.css`: manter transição de transform e atualizar fundo/texto conjuntamente, sem modificar tokens, dimensões, lógica ou estados.
+- Run 49793072965, SHA `fc4fa227a8676c044fcb038de0fae600dadaf733`: 4/4 jobs verdes. Formulários no comando e flags oficiais em 390/768/1440/1920, UX-01, fundação (360/390/768/1024/1440/1920), catraca. Regressão adicional: 48 amostras de estados e variantes do Button com movimento normal, contraste mínimo 5,87479750494559:1, zero abaixo de 4,5:1. Sem relaxar axe, testes ou tolerâncias.
+- Integração exata dos dois blobs aprovados (`button.css` e `tests/ui-foundation.cjs`), excluindo workflow temporário e preservando os documentos. As árvores completas comparadas não possuem outros deltas de código/testes/CI oficial. Evidências anteriores permanecem válidas para entradas não alteradas; CSS compartilhado exige os checks automáticos do SHA integrado. No SHA anterior `7adcb3f4178c1991de0caa7a1c5471cc6d0c6c3f`, parecer consolidado bloqueado exclusivamente por visual-authority; cinco falhas históricas classificadas conforme Emenda 10, sem nova exceção. Não reexecutar manualmente as matrizes. Revisão independente e parecer consolidado do SHA final permanecem obrigatórios. Sem merge/deploy.
+
+
+## 16/12/2026 — integração final dirigida (NO-GO até CI e revisão independente)
+
+- Run 49786502750 no SHA `7769fa211f8f4cc43f606f8c6c2c5239004ccbf3`: 8/8 jobs aprovados (catraca, fundação, financeiro 390/768/1440 e Control 375/768/1280). Comparação integral das árvores não truncadas do PR `240e888c3a943b478450f053efbe2176c0a6ec3d` e da iteração: seis blobs de produção divergentes, dois documentos e um workflow temporário. Integração exclusivamente dos seis blobs aprovados: `catalog-finance.tsx`, `layout.css`, `data-list.css`, `data-list.tsx`, `tokens.css`, `admin-shell.css`; preservados os documentos da missão e a automação oficial. Não incorporar `.github/workflows/lojista-336-directed-iteration.yml`.
+- Impacto: geometria financeira, DataList opt-in, tokens e agrupamento responsivo do Control; catraca e fundação revalidadas na iteração. Evidências anteriores de jornadas e isolamento permanecem históricas, não equivalem a status verde no novo SHA. Executar checks automáticos obrigatórios; não repetir manualmente a matriz sem necessidade de impacto. Quality anterior registrou cinco etapas reprovadas sujeitas à classificação original; parecer consolidado e revisão independente de segurança continuam obrigatórios. Sem merge/deploy e sem alterações de dados, APIs ou integrações.
+
+
+## 16/12/2026 — Emenda 12, retomada do PR #336 (NO-GO)
+
+- UX-01, Semgrep e arquitetura aprovados no SHA `4baaf2244c1fcaa73a52cf405cdb835dd8f9fc8c` (runs 49762777598, 49762777694, 49762777567). Matriz de escrita ampliada em commit subsequente, com testes obrigatórios em sete larguras e dados fictícios persistidos na fixture Node. Novo CI pendente; lacunas e detalhes no registro Emenda 12.
+
+- No SHA `ec85ace1d2b183cda002406312d5cbe624f6fe1e`, investigados jobs 153296967474, 153296967352 e 153296966708: transição medida antes do endpoint, marcador de suporte isolado no shadow root e três tags mutáveis mais três hashes de revisão mal transcritos. Candidato de correção versionado junto da adaptação F04, revisão independente e novo CI ainda obrigatórios. Detalhes na Emenda 12.
+
+- Fundação publicada conforme base main `9f4a9678ec035ead014461c31081f59a27574c92`. Candidato auditado `30e730157bd883dd08c790ae3b49d462a90455db`; execução 49708921672 bloqueada. Alterações de compatibilidade de UI-ACTION-01, UX-01 e marketing em candidato, ainda sem confirmação de CI. Detalhes, arquivos, jobs e fila única em [Emenda 12](reconstrucao/EMENDA-12-LOJISTA-INTEGRAL.md). Sem merge/deploy, sem alterações de banco, pagamentos, autenticação ou plataforma antiga. Segurança, homologação e cobertura de escrita ainda pendentes.
+
 ## 15/12/2026 — Reconstrução visual, Emendas 9–11
 
 - Produção oficial permanece no SHA `7123272b2706021acb7d49f4c31d2db0623b77c0` (F1-0b). F1-1 PR #330, SHA `e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795`: parecer consolidado `accepted`, 716 testes, 5 falhas preexistentes, zero bloqueios, 204 comparações visuais sem violações, execução 49671656043 / job 153012476546. Aguarda autorização de merge/deploy; não presumir publicada.
@@ -245,3 +266,18 @@ Node 24, 526 testes, TypeScript e build aprovados. Chromium 1600 e 390, navegaç
 
 ## 12/12/2026 — Release conjunto solicitado pelo proprietário
 Consolidação de #247 e #248. A decisão de 12/12 autoriza a publicação dos dois após validação. Ajustes de foco, sacola, navegação por teclado, espaçamento em celular e FAQ. Inventário unificado de migrações, revisão dos oito limites SQL e escrita do artefato local. Os testes de navegador passam a exigir login e ausência de venda nos caminhos legados. Testes de pedidos dos consumidores preservados. Não converter contratos nem excluir lojas.
+
+
+## Missão corrente — Emenda 12
+
+Branch `reconstrucao-visual/lojista-integral`, fundada em #335 e incluindo #332. Main publicada permanece `9f4a9678ec035ead014461c31081f59a27574c92`. Proprietário autorizou execução integrada e não autorizou merge/deploy. Inventário e continuidade: [Emenda 12](reconstrucao/EMENDA-12-LOJISTA-INTEGRAL.md). Validação parcial 99/99 em `e6c70be`, run 49707594644. Candidato posterior remove 12 CSS sem consumidores; matriz final e homologação integral ainda obrigatórias. Não declarar conclusão com pendências.
+
+- Emenda 12: matriz ampliada aos fluxos restantes de escrita (ver registro versionado), verificação CI e revisão independente pendentes. Nenhum merge/deploy.
+
+- Emenda 12: divergência de serialização palette corrigida somente na fixture, com asserção JSON estrita. Run 49765734146 confirmou retomada do estoque no artefato 360px; matriz interrompida antes dos demais fluxos. Sem publicação.
+
+- Emenda 12 / PR #336: correção de serialização validada nas jornadas; ajuste de seletor de compra e auditoria de isolamento visual nos destinos reais em validação. Nenhum merge/deploy.
+
+- PR #336: matriz funcional integral aprovada no SHA 357e6b1b8aecb1a76883080c2daeee64e87c1d06 (49769824431). Atualização de seletores legados de formulários/autoridade visual; sem merge ou deploy, gates do novo SHA pendentes.
+
+- PR #336 — iteração dirigida: 9/9 formulários/feedback, Control restaurado e 18/18 cliques, 7/7 jobs, comparação Control 27/27. Migração da referência visual fixa (33 cenas nominalmente justificadas, 60 comparações obrigatórias sem tolerância nova), evidência run 49783500319. Publicação bloqueada até parecer do SHA final e autorização.

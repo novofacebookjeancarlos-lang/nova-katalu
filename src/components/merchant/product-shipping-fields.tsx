@@ -1,3 +1,4 @@
+import { Field, Input } from "../../ui";
 export const measureFields=[["weight_kg","Peso com embalagem (kg)","0.001","0.001"],["height_cm","Altura (cm)","1","0.01"],["width_cm","Largura (cm)","1","0.01"],["length_cm","Comprimento (cm)","1","0.01"]] as const;
 export type MeasureField=typeof measureFields[number][0];
 export type MeasureDraft=Record<MeasureField,string>;
@@ -20,5 +21,5 @@ export function readShippingMeasures(draft:MeasureDraft):ShippingMeasures|null{
  return result;
 }
 export function ShippingMeasureFields({values,change,disabled=false}:{values:MeasureDraft;change:(key:MeasureField,value:string)=>void;disabled?:boolean}){
- return <div className="form-grid">{measureFields.map(([key,label,min,step])=><label key={key}>{label}<input name={key} type="number" inputMode="decimal" min={min} max="1000" step={step} placeholder={key==="weight_kg"?"0,500":"20"} value={values[key]} disabled={disabled} onChange={e=>change(key,e.target.value)}/></label>)}</div>;
+ return <div className="pt-form-grid">{measureFields.map(([key,label,min,step])=><Field key={key} label={label}><Input name={key} type="number" inputMode="decimal" min={min} max="1000" step={step} placeholder={key==="weight_kg"?"0,500":"20"} value={values[key]} disabled={disabled} onChange={e=>change(key,e.target.value)}/></Field>)}</div>;
 }
