@@ -4631,7 +4631,7 @@
   },
   {
     "path": "scripts/classify-visual-homologation.mjs",
-    "blob": "1791d5f824fdaca7ea9a43393bed0f93b9173",
+    "blob": "1791d5f824fdaca7ea75a9a43393bed0f93b9173",
     "line": 105,
     "reason": "Persistência local do status de processo Playwright no runner, não exposta ao servidor.",
     "evidence": "runOriginal é chamado com diretório formado por output/candidate ou output/baseline e id validado pelo registro aprovado da base; status.json é literal e contém código/sinal/erro. HOMOLOGATION_DIR é configuração local do runner, não dado do usuário. Scanner 49703394543.",
@@ -4641,7 +4641,7 @@
   },
   {
     "path": "scripts/classify-visual-homologation.mjs",
-    "blob": "1791d5f824fdaca7ea9a43393bed0f93b9173",
+    "blob": "1791d5f824fdaca7ea75a9a43393bed0f93b9173",
     "line": 127,
     "reason": "Relatório JSON local do classificador com nome proveniente exclusivamente de chamadas internas fixas.",
     "evidence": "writeReport chamado apenas com quality-classification ou homologacao-consolidada; output vem de configuração local do runner ou artifacts/homologation; dados do relatório são serializados, nunca usados como nome de arquivo. Scanner 49703394543.",
@@ -4651,7 +4651,7 @@
   },
   {
     "path": "scripts/classify-visual-homologation.mjs",
-    "blob": "1791d5f824fdaca7ea9a43393bed0f93b9173",
+    "blob": "1791d5f824fdaca7ea75a9a43393bed0f93b9173",
     "line": 132,
     "reason": "Relatório Markdown local, mesma fronteira de CLI e mesmos nomes fixos da escrita JSON.",
     "evidence": "writeReport usa nome interno fixo; conteúdo md composto por resultados e bloqueios do teste. Sem request HTTP, sem dado de tenant, sem execução; scanner 49703394543.",

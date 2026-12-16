@@ -137,7 +137,7 @@ async function capture(page,width,screen,mode){
     await capture(page,width,"dashboard",mode);
     if(width>=1024){
      const search=page.getByRole("textbox",{name:"Buscar no painel"});await search.fill("Produtos");await search.press("Enter");
-     await page.locator(".vt-product-list tbody tr").filter({hasText:"Camisa Linho Areia"}).waitFor();
+     await page.getByRole("table",{name:"Lista de produtos"}).getByRole("row").filter({hasText:"Camisa Linho Areia"}).waitFor();
     }else{
      await page.getByRole("button",{name:"Menu",exact:true}).click();
      const menu=page.getByRole("dialog",{name:"Navegação da loja"});await menu.waitFor();
@@ -145,14 +145,16 @@ async function capture(page,width,screen,mode){
      await menu.getByRole("button",{name:"Produtos",exact:true}).click();
      await page.screenshot({path:path.join(output,mode+"-menu-"+width+".png"),animations:"disabled"});
      await menu.getByRole("link",{name:"Produtos",exact:true}).click();
-     await page.locator(".vt-product-list tbody tr").filter({hasText:"Camisa Linho Areia"}).waitFor();
+     await page.getByRole("table",{name:"Lista de produtos"}).getByRole("row").filter({hasText:"Camisa Linho Areia"}).waitFor();
     }
     await capture(page,width,"products",mode);
-    const filter=page.locator(".vt-product-list input[type=search]");await filter.fill("LINHO");
-    await page.waitForFunction(()=>document.querySelectorAll(".vt-product-list tbody tr").length===1&&document.querySelector(".vt-product-list tbody")?.textContent?.includes("Camisa Linho Areia"));
+    const table=page.getByRole("table",{name:"Lista de produtos"}),rows=table.locator("tbody tr");
+    const filter=page.getByRole("searchbox",{name:"Buscar produto"});await filter.fill("LINHO");
+    await table.getByRole("row").filter({hasText:"Camisa Linho Areia"}).waitFor();
+    await page.waitForFunction(t=>t.querySelectorAll("tbody tr").length===1&&t.querySelector("tbody")?.textContent?.includes("Camisa Linho Areia"),await table.elementHandle());
     await filter.fill("");
-    await page.locator(".vt-product-list tbody tr").nth(1).waitFor();
-    await page.getByRole("link",{name:"Novo produto",exact:true}).click();
+    await rows.nth(1).waitFor();
+    await page.getByRole("link",{name:"Novo produto",exact:true}).last().click();
     await page.getByRole("heading",{name:"Novo produto",exact:true}).waitFor();
     await capture(page,width,"add-product",mode);
     const field=page.locator('input[name="name"]');await field.fill("Produto F04 — somente fixture");
@@ -166,7 +168,7 @@ async function capture(page,width,screen,mode){
     await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).waitFor();
     await capture(page,width,"orders",mode);
     await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).click();
-    await page.locator(".order-line-items").waitFor();
+    const order=page.getByRole("dialog",{name:"Pedido #1008"});await order.getByRole("heading",{name:/Itens do pedido/}).waitFor();assert.ok(await order.getByText("Camisa Linho Areia",{exact:true}).isVisible());
     await page.screenshot({path:path.join(output,mode+"-order-detail-"+width+".png"),animations:"disabled"});
     assert.deepEqual(errors,[],"page errors at "+width);
     console.log("F04_APP_CAPTURE",width,"PASS");
