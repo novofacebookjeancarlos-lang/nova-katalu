@@ -17,11 +17,14 @@ import "./segments.css";
 import { FashionCollections } from "./fashion-collections";
 import { BannerCarousel } from "./banner-carousel";
 import { getBanners } from "../../config/banners";
+import { savedHomeBlocks,sectionTitle } from "../../config/builder";
+import "./builder.css";
 import { useSegmentNavigation } from "./use-segment-navigation";
 type Props={catalog:Catalog;productId?:string;onAdd?:AddProduct;onAddMany?:AddVariants;onOpenBag?:()=>void;cartCount?:number;preview?:boolean;listing?:PublicListingControls};
 const preset={search:"Buscar peças e coleções",title:"Descubra a coleção"};
 export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag,cartCount=0,preview,listing:remoteListing}:Props){
   const {theme,slug}=catalog;
+  const composed=savedHomeBlocks(theme,catalog.sales_mode);
   const {model,currentId,query,setQuery,favorites,onlyFavorites,
     setOnlyFavorites,previewProduct,setPreviewProduct,notice,setNotice,category,
     setCategory,results,browsing,enabled,backToListing,chooseCategory,toggle}=
@@ -42,12 +45,12 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   const logo=<ResilientImage sources={theme.logo?[theme.logo]:[]} alt={theme.name} fallback={<strong>{theme.name}</strong>}/>;
   const links=<>{model.categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>chooseCategory(name)}>{name}</button>)}</>;
   const search=settings?.showSearch!==false&&<form className="seg-search" onSubmit={event=>{event.preventDefault();backToListing();}}><Search size={20}/><input type="search" aria-label="Buscar produtos" placeholder={preset.search} value={query} onChange={e=>setQuery(e.target.value)}/></form>;
-  const categories=enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&!browsing&&<FashionCollections categories={model.categories} products={model.products} covers={catalog.categoryPhotos} onSelect={chooseCategory}/>;
+  const categories=enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&!browsing&&<FashionCollections title={sectionTitle(theme,"categories","Explore as coleções",catalog.sales_mode)} categories={model.categories} products={model.products} covers={catalog.categoryPhotos} onSelect={chooseCategory}/>;
   const banner=enabled("banner")&&!browsing&&<section className="seg-banner" data-store-banner>
     {Array.isArray(theme.banners) && getBanners(theme).length ? <BannerCarousel urls={getBanners(theme)} title={theme.headline||theme.name} onCampaignClick={()=>{if(!enabled("products"))setQuery(" ");}}/> : theme.banner?<a href="#produtos" aria-label="Ver produtos da campanha" onClick={()=>{if(!enabled("products"))setQuery(" ");}}><ResilientImage sources={[theme.banner]} alt={theme.headline||theme.name} fetchPriority="high" fallback={<div className="seg-banner-fallback"><h2>{theme.headline||theme.name}</h2><span>Ver produtos <ArrowRight size={18} aria-hidden="true"/></span></div>}/></a>:<div className="seg-banner-fallback"><h2>{theme.headline||theme.name}</h2>{theme.segment&&<p>{theme.segment}</p>}<a href="#produtos">Ver produtos <ArrowRight size={18}/></a></div>}
   </section>;
   const listing=(enabled("products")||browsing)&&<section className="seg-listing" id="produtos">
-    <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":category||preset.title}</h2><span role="status" data-store-count>{results.length} produtos</span></div>
+    <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":category||sectionTitle(theme,"products",preset.title,catalog.sales_mode)}</h2><span role="status" data-store-count>{results.length} produtos</span></div>
     {results.length?<div className="seg-grid">{results.map(card)}</div>:remoteListing?.loading?null:<p className="seg-empty">Nenhum produto encontrado.</p>}
     {<>{remoteListing?.loading && <p role="status">Carregando produtos…</p>}
       {remoteListing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={remoteListing.retry}>Tentar novamente</button></p>}
@@ -75,7 +78,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
     {currentId?<div className="seg-content">{selected?<nav className="fashion-breadcrumb" aria-label="Localização do produto">{preview?<button type="button" onClick={()=>setPreviewProduct(undefined)}>Início</button>:<Link to="/loja/$slug" params={{slug}}>Início</Link>}{selected.category&&<><span aria-hidden="true">›</span><button type="button" onClick={()=>chooseCategory(selected.category||"")}>{selected.category}</button></>}<span aria-hidden="true">›</span><strong>{selected.name}</strong></nav>:<Back slug={slug} preview={preview} goBack={()=>setPreviewProduct(undefined)}/>}
       {selected?<SegmentDetail key={selected.id} slug={slug} product={selected} settings={pricing} footer={settings?.footer} segment="colecoes" demo={demo} onAdd={add} onAddMany={add?onAddMany:undefined} phone={phone} favorite={favorites.includes(selected.id)} toggleFavorite={()=>toggle(selected.id)} onDemoContact={demo&&model.purchase.showWhatsappButton?()=>setNotice("Demonstração de contato para "+selected.name+"."):undefined}/>:<h1>Produto indisponível</h1>}
       {selected&&model.showRelated&&model.products.some(p=>p.id!==selected.id&&p.category===selected.category)&&<section className="seg-listing"><div className="seg-list-head"><h2>Você também pode gostar</h2></div><div className="seg-grid">{model.products.filter(p=>p.id!==selected.id&&p.category===selected.category).slice(0,4).map(card)}</div></section>}
-    </div>:<>{order.map(id=><div key={id}>{sections[id]}</div>)}{browsing&&!order.includes("products")&&listing}</>}
+    </div>:<>{!browsing&&composed?composed.map(block=>block.kind==="text"?<section key={block.id} data-builder-block={block.id} className="collections-builder-copy">{block.title&&<h2>{block.title}</h2>}{block.text&&<p>{block.text}</p>}</section>:block.kind==="banner"||block.kind==="categories"||block.kind==="products"?<div key={block.id}>{sections[block.kind]}</div>:null):order.map(id=><div key={id}>{sections[id]}</div>)}{browsing&&!order.includes("products")&&listing}</>}
   </section><FloatingContact catalog={catalog} preview={preview}/></>;
 }
 

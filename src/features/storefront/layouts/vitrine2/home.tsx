@@ -16,6 +16,8 @@ import { money } from "../../../../lib/brand";
 import { productPhotoSources } from "../../../../lib/product-photo";
 import { getVitrine2SectionBanners, type V2BannerSection } from "../../config/banners";
 import { typePair } from "../../config/identity";
+import { savedHomeBlocks,sectionTitle } from "../../config/builder";
+import "./builder.css";
 import { storefrontPaletteStyle } from "../../config/palette";
 import { resolveStorefront } from "../../config/resolve";
 import { useStorefrontCategory } from "../../shared/category-navigation";
@@ -170,8 +172,9 @@ export function VitrineHome(props: StorefrontProps) {
     sectionOrder,
   } = resolveStorefront(catalog, listing ? "" : query, category);
   const order = sectionOrder ?? ["banner", "products", "categories"];
+  const composed=savedHomeBlocks(theme,catalog.sales_mode);
   const groups =
-    settings?.showCategories === false || !order.includes("categories")
+    settings?.showCategories === false || (!order.includes("categories") && !composed?.some(block=>block.kind==="categoryRows"))
       ? []
       : categories;
   const v2 = theme.settingsByLayout?.vitrine2;
@@ -278,7 +281,7 @@ export function VitrineHome(props: StorefrontProps) {
     const desktop=getVitrine2SectionBanners(theme,section,"desktop");
     const mobile=getVitrine2SectionBanners(theme,section,"mobile");
     if(!desktop.length&&!mobile.length)return null;
-    return <div className="v2-device-banners">
+    return <div className="v2-device-banners" data-builder-block={section==="hero"?undefined:section+"Banner"}>
       {desktop.length>0&&<div className="v2-device-banner-desktop"><BannerCarousel urls={desktop} title={theme.headline||theme.name} lazy priority={section==="hero"}/></div>}
       {mobile.length>0&&<div className="v2-device-banner-mobile"><BannerCarousel urls={mobile} title={theme.headline||theme.name} lazy priority={section==="hero"}/></div>}
     </div>;
@@ -294,17 +297,17 @@ export function VitrineHome(props: StorefrontProps) {
     </a>
   ) : responsiveBanner("hero");
   const sections = {
-    banner: <div key="banner">{hero}</div>,
+    banner: <div key="banner" data-builder-block="banner">{hero}</div>,
     products: (
       <div id="produtos" key="products">
-        {launches.length > 0 && <Rail title={title(v2?.launchTitle,"Lançamentos")} subtitle={v2?.launchSubtitle??theme.headline??undefined}>
+        {launches.length > 0 && <Rail title={sectionTitle(theme,"products",title(v2?.launchTitle,"Lançamentos"),catalog.sales_mode)} subtitle={v2?.launchSubtitle??theme.headline??undefined}>
           {launches.map(card)}
         </Rail>}
       </div>
     ),
     categories: groups.length > 0 && (
       <div key="categories" className="v2-collections">
-        <h2>{title(v2?.categoryTitle,"Compre por categoria")}</h2>
+        <h2>{sectionTitle(theme,"categories",title(v2?.categoryTitle,"Compre por categoria"),catalog.sales_mode)}</h2>
         <HorizontalRail label="Compre por categoria" className="v2-icons">
           {groups.map((name) => (
             <button type="button" key={name} onClick={() => choose(name)}>
@@ -431,13 +434,27 @@ export function VitrineHome(props: StorefrontProps) {
       {listing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={listing.retry}>Tentar novamente</button></p>}
       {!listing?.loading && !listing?.failed && listing?.hasMore && <button className="button" data-layout-control="vitrine2" data-control-kind="button" data-variant="primary" type="button" onClick={listing.loadMore}>Carregar mais produtos</button>}</>}
           </section>
+        ) : composed ? (
+          <>{composed.map(block=>{
+            switch(block.kind){
+              case "banner": return <div key={block.id}>{sections.banner}</div>;
+              case "categories": return <div key={block.id}>{sections.categories}</div>;
+              case "products": return <div key={block.id}>{sections.products}<button className="v2-more" onClick={()=>choose("",true)}>Ver todos os produtos</button></div>;
+              case "categoryRows": return <div key={block.id} data-builder-block="categoryRows">{groups.filter(name=>products.some(product=>product.category===name)).map(name=><Rail key={name} title={name} more={()=>choose(name)}>{products.filter(p=>p.category===name).slice(0,16).map(card)}</Rail>)}</div>;
+              case "middleBanner": return <div key={block.id}>{responsiveBanner("middle")}</div>;
+              case "bottomBanner": return <div key={block.id}>{responsiveBanner("bottom")}</div>;
+              case "shipping": return info?.shipping?<section key={block.id} className="v2-delivery"><h2>{block.title||"Como você recebe"}</h2><p>{info.shipping}</p></section>:null;
+              case "faq": return faqs.length?<section key={block.id} className="v2-faq"><h2>{block.title||"Perguntas frequentes"}</h2>{faqs.map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}</section>:null;
+              case "text": return <section key={block.id} data-builder-block={block.id} className="v2-builder-copy">{block.title&&<h2>{block.title}</h2>}{block.text&&<p>{block.text}</p>}</section>;
+            }
+          })}</>
         ) : (
           <>
             {order.map((id) => sections[id])}
             {order.includes("products") && (
               <>
                 {v2?.showCategoryRows!==false && groups.filter(name=>products.some(product=>product.category===name)).map((name, i) => (
-                  <div key={name}>
+                  <div key={name} data-builder-block="categoryRows">
                     {i === 3 &&
                       order.includes("banner") &&
                       (demo ? (

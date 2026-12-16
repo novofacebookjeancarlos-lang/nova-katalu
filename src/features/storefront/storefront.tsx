@@ -19,5 +19,5 @@ export function Storefront(props: StorefrontProps) {
     <StoreFooter catalog={catalog} preview={props.preview}/>
   </div>;
   const css=catalogBuilderCSS(builder,layout,instance);
-  return <Suspense fallback={<p role="status">Carregando vitrine…</p>}>{css?<div data-builder-instance={instance} style={{containerType:"inline-size",containerName:instance,minWidth:0,width:"100%"}}><style>{css}</style>{content}</div>:content}</Suspense>;
+  return <Suspense fallback={<p role="status">Carregando vitrine…</p>}>{builder?<div data-builder-instance={instance} style={{containerType:"inline-size",containerName:instance,minWidth:0,width:"100%"}}><style>{css}</style>{content}</div>:content}</Suspense>;
 }

@@ -83,13 +83,17 @@ function emit(prefix:string,t:Targets,style:VisualProperties,allowColumns:boolea
 /** Only constant selectors, bounded integers and validated colors/font IDs enter CSS. */
 export function catalogBuilderCSS(builder:CatalogBuilder|undefined,layout:LayoutId,instance:string):string{
  if(!builder?.styles||!/^[a-zA-Z0-9_-]+$/.test(instance))return "";
- const prefix='[data-builder-instance="'+instance+'"]';
- let desktop="",mobile="";
+ // Specific to this rendered catalog, with precedence over the theme's base selectors.
+ const prefix='[data-builder-instance="'+instance+'"][data-builder-instance][data-builder-instance]';
+ let desktop="",mobile="",desktopVisibility="",mobileVisibility="";
  for(const [area,devices] of Object.entries(builder.styles)){
    const target=visualTargets(layout,area);if(!target||!devices||typeof devices!=="object")continue;
    const controls=visualControls(layout,area);
-   desktop+=emit(prefix,target,safeVisualProperties(devices.desktop),controls.columns);
-   mobile+=emit(prefix,target,safeVisualProperties(devices.mobile),controls.columns);
+   const d=safeVisualProperties(devices.desktop),m=safeVisualProperties(devices.mobile);
+   desktop+=emit(prefix,target,{...d,hidden:undefined},controls.columns);
+   mobile+=emit(prefix,target,{...m,hidden:undefined},controls.columns);
+   if(target.hide&&d.hidden===true)desktopVisibility+=rule(prefix,target.root,["display:none"]);
+   if(target.hide&&(m.hidden??d.hidden)===true)mobileVisibility+=rule(prefix,target.root,["display:none"]);
  }
- return desktop+(mobile?"@container "+instance+" (max-width:640px){"+mobile+"}":"");
+ return desktop+(desktopVisibility?"@container "+instance+" (min-width:641px){"+desktopVisibility+"}":"")+(mobile||mobileVisibility?"@container "+instance+" (max-width:640px){"+mobile+mobileVisibility+"}":"");
 }
