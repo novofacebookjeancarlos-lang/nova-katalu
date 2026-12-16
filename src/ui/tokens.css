@@ -104,6 +104,9 @@
     --ui-dashboard-radius: 20px;
     --ui-dashboard-chart-height: 280px;
     --ui-dashboard-metric-size: 24px;
+    --ui-dashboard-metric-mobile-size: 18px;
+    --ui-shell-tab-font: 11px;
+    --ui-shell-tab-padding: 2px;
     --ui-dashboard-chart-line: 2.5;
     --ui-dashboard-nav-shadow: 0 8px 28px rgb(23 23 31 / 0.12);
     --ui-dashboard-nav-bg: rgb(255 255 255 / 0.94);
