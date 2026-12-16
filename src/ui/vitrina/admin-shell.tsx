@@ -21,14 +21,14 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  useEffect(()=>{try{setCollapsed(localStorage.getItem("katalu:rail:"+kind)==="compact");}catch{}},[kind]);
  useEffect(()=>{
    
-   const query=matchMedia("(max-width: 1279px)");
+   const query=matchMedia(kind==="merchant"?"(max-width: 1023px)":"(max-width: 1279px)");
    const dismiss=()=>{if(!query.matches)setMobile(false);};
    query.addEventListener("change",dismiss);
    return()=>query.removeEventListener("change",dismiss);
  },[kind]);
  useEffect(()=>{
    const viewport=window.visualViewport;
-   const compact=matchMedia("(max-width: 1279px)");
+   const compact=matchMedia(kind==="merchant"?"(max-width: 1023px)":"(max-width: 1279px)");
    const touch=matchMedia("(pointer: coarse)");
    const update=()=>{
      const el=document.activeElement;

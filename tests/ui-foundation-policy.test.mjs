@@ -21,7 +21,7 @@ test("only exact foundation paths are admitted",()=>{assert(isFoundationPath("sr
 test("contrast positive and negative",()=>{
  const original=readFileSync(new URL("../src/ui/tokens.css",import.meta.url),"utf8");
  const good=lintPalette(original);assert.deepEqual(good.errors,[]);
- assert(lintPalette(original.replace("--ui-color-brand: #1f57cc","--ui-color-brand: #eeeeee")).errors.some(x=>x.includes("contrast")));
+ assert(lintPalette(original.replace(/--ui-color-brand: #[0-9a-f]{6}/i,"--ui-color-brand: #eeeeee")).errors.some(x=>x.includes("contrast")));
  assert.equal(contrast("#ffffff","#000000"),21);
 });
 

@@ -1,17 +1,17 @@
 import {useEffect,useRef,useState,useId,type ReactNode} from "react";
 import {Button} from "../primitives/button";
 export function CountValue({value,format}:{value:number;format:(n:number)=>string}){
- const [shown,setShown]=useState(value),last=useRef(value);
+ const [shown,setShown]=useState(value),last=useRef(value),element=useRef<HTMLSpanElement>(null);
  useEffect(()=>{
    const from=last.current;if(from===value)return;
    if(matchMedia("(prefers-reduced-motion: reduce)").matches){last.current=value;setShown(value);return;}
-   const root=document.querySelector("[data-ui-island]")?.shadowRoot?.querySelector(".ui-root");
-   const duration=Number.parseFloat(root?getComputedStyle(root).getPropertyValue("--ui-duration-number"):"")||420;
+   const duration=Number.parseFloat(element.current?getComputedStyle(element.current).getPropertyValue("--ui-duration-number"):"");
+   if(!Number.isFinite(duration)||duration<=0){last.current=value;setShown(value);return;}
    const start=performance.now();let frame=0;
    function tick(t:number){const p=Math.min(1,(t-start)/duration);const n=Math.round(from+(value-from)*(1-(1-p)**3));last.current=n;setShown(n);if(p<1)frame=requestAnimationFrame(tick);}
    frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
  },[value]);
- return <><span className="ui-sr-only">{format(value)}</span><span aria-hidden="true">{format(shown)}</span></>;
+ return <><span className="ui-sr-only">{format(value)}</span><span ref={element} aria-hidden="true">{format(shown)}</span></>;
 }
 type HeroMetric={label:string;value:ReactNode;detail:string;icon:ReactNode;action:ReactNode};
 export function DashboardHero({title,description,metrics,action}:{title:string;description:string;metrics:readonly HeroMetric[];action?:ReactNode}){

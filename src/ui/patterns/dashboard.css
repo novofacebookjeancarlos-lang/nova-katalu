@@ -33,6 +33,7 @@
  .pt-chart-current { color:var(--ui-color-muted); font-size:var(--ui-font-size-sm); font-variant-numeric:tabular-nums; }
  .pt-chart-fill { stop-color:var(--ui-chart-fill); }
  .pt-chart-fade { stop-color:transparent; }
+ .pt-row-icon .pt-catalog-photo { max-inline-size:100%; }
  .pt-chart-grid { stroke:var(--ui-chart-grid); }
  .pt-chart-axis { fill:var(--ui-color-muted); font-size:var(--ui-font-size-xs); }
  .pt-chart-line { fill:none; stroke:var(--ui-chart-stroke); stroke-width:var(--ui-dashboard-chart-line); stroke-linejoin:round; stroke-linecap:round; }

@@ -1,0 +1,46 @@
+const {chromium}=require("playwright");
+const assert=require("node:assert/strict");
+const {spawn}=require("node:child_process");
+const fs=require("node:fs/promises");
+const path=require("node:path");
+const axe=require("axe-core");
+const out=process.env.DASHBOARD_EVIDENCE||"artifacts/dashboard-flux";
+const origin="http://127.0.0.1:4273";
+const owner={id:"dashboard-flux-owner",aud:"authenticated",email:"dashboard-fixture@example.test",email_confirmed_at:"2026-12-01T10:00:00Z"};
+const store={id:"00000000-0000-4000-8000-000000000031",slug:"teste-flux",owner_id:owner.id,onboarding_step:7,sales_mode:"storefront",suspended_at:null,draft:{name:"Loja Katálu"}};
+const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const date=new Date(today+"T12:00:00Z");
+const daily=Array.from({length:30},(_,i)=>({day:new Date(date.getTime()-(29-i)*86400000).toISOString().slice(0,10),value:10000+i*800,count:1}));
+const summary={orders:38,pending:8,sold:30,revenue:daily.reduce((n,d)=>n+d.value,0),products:42,visible:36,categories:6,daily,recent:Array.from({length:6},(_,i)=>({id:"fixture-"+i,order_code:"104"+i,status:i<4?"paid":"requested",buyer:["Marina Alves","Pedro Lima","Ana Souza","Julia Gomes","Carlos Silva","João Lima"][i],total_cents:15990+i*2000,created_at:date.toISOString(),confirmed_at:null})),featured:[]};
+let server,browser;const rows=[];
+async function ready(){for(let i=0;i<150;i++){if(await fetch(origin).then(r=>r.ok,()=>false))return;await new Promise(r=>setTimeout(r,200));}throw Error("Servidor não iniciou");}
+(async()=>{
+ await fs.mkdir(out,{recursive:true});server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port","4273","--strictPort"],{stdio:"inherit",env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"}});await ready();browser=await chromium.launch({headless:true});
+ for(const width of [360,390,768,1024,1358,1440,1920]){
+  const ctx=await browser.newContext({viewport:{width,height:width===1358?1416:900},reducedMotion:width===390?"no-preference":"reduce",...(width===390?{recordVideo:{dir:path.resolve(out,"video"),size:{width:390,height:900}}}:{})});
+  const page=await ctx.newPage();let overviewCalls=0;const errors=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.addInitScript(user=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({access_token:"test-token",token_type:"bearer",refresh_token:"test",expires_at:Math.floor(Date.now()/1000)+3600,user})),owner);
+  await page.route("https://vitrina-test.supabase.co/**",route=>{
+   const key=new URL(route.request().url()).pathname.split("/").at(-1);
+   if(key==="merchant_overview_summary")overviewCalls++;
+   return route.fulfill({json:({user:owner,stores:[store],subscriptions:[{store_id:store.id,status:"active",paid_until:"2099-01-01"}],control_account_allowed:true,merchant_paid_access:true,merchant_overview_summary:summary,merchant_plan_limits:{maxProducts:100,maxPhotos:6,productCount:42},products:[],orders:[],categories:[]})[key]??[]});
+  });
+  await page.route("**/api/**",r=>r.fulfill({status:503,json:{message:"Fixture sem backend real"}}));
+  const row={width,errors,ok:false};
+  try{
+   const start=Date.now();await page.goto(origin+"/painel?secao=visao-geral");const hero=page.locator(".pt-dashboard-hero");await hero.waitFor({timeout:30000});row.renderMs=Date.now()-start;
+   await page.evaluate(()=>document.fonts.ready);await page.screenshot({path:path.join(out,"dashboard-"+width+".png"),fullPage:true});await page.screenshot({path:path.join(out,"viewport-"+width+".png")});
+   const layout=await page.evaluate(()=>{const host=document.querySelector("[data-ui-island]"),root=host?.shadowRoot?.querySelector(".ui-root"),rect=s=>{const e=root?.querySelector(s)||document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width,height:r.height}};return {viewport:innerWidth,document:document.documentElement.scrollWidth,root:root?.clientWidth,scroll:root?.scrollWidth,rail:rect(".ka-rail"),header:rect(".ka-mobile"),hero:rect(".pt-dashboard-hero"),chart:rect(".pt-revenue-chart"),bottom:rect("[data-shell-bottom]")};});
+   row.layout=layout;assert(layout.document<=width+1,"document overflow");assert(layout.scroll<=layout.root+1,"dashboard overflow");assert.match(await hero.evaluate(e=>getComputedStyle(e).backgroundImage),/linear-gradient/);
+   await page.addScriptTag({content:axe.source});row.axe=await page.evaluate(async()=>{const r=await axe.run({runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}});return r.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}));});assert.deepEqual(row.axe,[]);
+   const before=overviewCalls;await page.getByRole("button",{name:"30 dias",exact:true}).click();await page.getByText(/nos últimos 30 dias/).waitFor();await page.getByRole("button",{name:"Próximo dia",exact:true}).click();assert.equal(overviewCalls,before,"filtro gerou consulta adicional");
+   await page.getByRole("button",{name:"7 dias",exact:true}).click();await page.getByText(/nos últimos 7 dias/).waitFor();
+   if(width<1024){await page.getByRole("button",{name:"Mais opções"}).click();await page.getByRole("dialog",{name:"Navegação da loja"}).waitFor();await page.screenshot({path:path.join(out,"sheet-"+width+".png")});await page.keyboard.press("Escape");await page.getByRole("dialog",{name:"Navegação da loja"}).waitFor({state:"hidden"});}
+   await page.getByRole("link",{name:"Ver Produtos",exact:true}).click();await page.getByRole("heading",{name:"Produtos",exact:true}).first().waitFor();assert.equal(await page.locator(".pt-dashboard-hero").count(),0);
+   await page.goBack();await hero.waitFor();assert.equal(await page.locator(".katalu-admin[data-kind=merchant]").count(),1);assert.deepEqual(errors,[]);
+   row.overviewCalls=overviewCalls;row.ok=true;
+  }catch(e){row.error=String(e.stack||e);console.error("DASHBOARD_FAILURE",width,row.error);}finally{rows.push(row);await fs.writeFile(path.join(out,"report.json"),JSON.stringify(rows,null,2));await ctx.close();}
+ }
+ console.log("DASHBOARD_REPORT",JSON.stringify(rows));if(rows.some(r=>!r.ok)||rows.length!==7)process.exitCode=1;
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{if(browser)await browser.close();server?.kill();});
