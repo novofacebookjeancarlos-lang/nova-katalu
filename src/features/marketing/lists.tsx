@@ -34,13 +34,13 @@ export function MarketingLists(p:Props){
    {key:"conditions",label:"Condições",render:c=><span className="pt-entity-copy"><span>Mín. {money(Number(c.minimum_cents))}</span><small>{c.max_uses??"Sem limite"} usos{c.first_purchase_only?" · Primeira compra":""}</small></span>},
    {key:"validity",label:"Validade",render:c=><span className="pt-entity-copy">{formatDate(c.ends_at)}<small>Desde {formatDate(c.starts_at)}</small></span>},
    {key:"status",label:"Status",render:c=><Status active={c.active}/>},
-   {key:"actions",label:"Ações",render:c=><ActionButton disabled={p.busy} onClick={()=>p.editCoupon(c)} aria-label={"Editar cupom "+c.code}><Pencil size={16} aria-hidden="true"/>Editar</ActionButton>}
+   {key:"actions",label:"Ações",render:c=><ActionButton data-nowrap="true" disabled={p.busy} onClick={()=>p.editCoupon(c)} aria-label={"Editar cupom "+c.code}><Pencil size={16} aria-hidden="true"/>Editar</ActionButton>}
   ]}/>:<DataList caption="Campanhas cadastradas" rows={campaigns.slice(first,first+pageSize)} rowKey={c=>c.id} columns={[
    {key:"campaign",label:"Campanha",render:c=><span className="pt-entity-copy"><strong>{c.name}</strong>{c.message&&<small className="ui-muted">{c.message}</small>}</span>},
    {key:"coupons",label:"Cupons",render:c=>p.coupons.filter(x=>x.campaign_id===c.id).length},
    {key:"validity",label:"Validade",render:c=><span className="pt-entity-copy">{formatDate(c.ends_at)}<small>Desde {formatDate(c.starts_at)}</small></span>},
    {key:"status",label:"Status",render:c=><Status active={c.active}/>},
-   {key:"actions",label:"Ações",render:c=><WorkspaceActions><ActionButton disabled={p.busy} onClick={()=>p.editCampaign(c)} aria-label={"Editar campanha "+c.name}><Pencil size={16} aria-hidden="true"/>Editar</ActionButton><ActionButton busy={p.busy&&p.operation==="share:"+c.id} disabled={p.busy} feedback={{busyLabel:"Copiando…",successLabel:"Copiado",confirmed:p.copied===c.id,errorLabel:"Tentar novamente",failed:p.operation==="share:"+c.id&&!!p.error}} onClick={()=>p.share(c)}><Copy size={16} aria-hidden="true"/>Copiar divulgação</ActionButton></WorkspaceActions>}
+   {key:"actions",label:"Ações",render:c=><WorkspaceActions><ActionButton data-nowrap="true" disabled={p.busy} onClick={()=>p.editCampaign(c)} aria-label={"Editar campanha "+c.name}><Pencil size={16} aria-hidden="true"/>Editar</ActionButton><ActionButton data-nowrap="true" busy={p.busy&&p.operation==="share:"+c.id} disabled={p.busy} feedback={{busyLabel:"Copiando…",successLabel:"Copiado",confirmed:p.copied===c.id,errorLabel:"Tentar novamente",failed:p.operation==="share:"+c.id&&!!p.error}} onClick={()=>p.share(c)}><Copy size={16} aria-hidden="true"/>Copiar divulgação</ActionButton></WorkspaceActions>}
   ]}/>}
   </>}
 

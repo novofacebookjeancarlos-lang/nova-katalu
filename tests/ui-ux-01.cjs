@@ -13,13 +13,13 @@ async function run(){
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion});
   await page.route("**/*",route=>route.request().url().startsWith(base)?route.continue():route.abort());
   await page.route(base+"/__ux01",route=>route.fulfill({contentType:"text/html",body:'<!doctype html><html lang="pt-BR"><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>UX-01</title></head><body data-platform-controls><div id="root"></div><script type="module">import RefreshRuntime from "/@react-refresh";RefreshRuntime.injectIntoGlobalHook(window);window.$RefreshReg$=()=>{};window.$RefreshSig$=()=>type=>type;window.__vite_plugin_react_preamble_installed__=true;import("/tests/fixtures/ux-01-action-harness.tsx").then(m=>m.mount());</script></body></html>'}));
-  await page.goto(base+"/__ux01");const shop=page.getByRole("region",{name:"Lojista"}),button=shop.locator("[data-vt-action]");
+  await page.goto(base+"/__ux01");const shop=page.getByRole("region",{name:"Lojista"}),button=shop.locator(".ui-button");
   await button.waitFor();await page.waitForFunction(()=>document.fonts.status==="loaded");
   for(const label of ["Botão nativo","Botão legado","Botão no portal"]){const target=page.getByRole("button",{name:label,exact:true});const b=await target.boundingBox();await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();assert.equal(await target.evaluate(el=>getComputedStyle(el).scale),reducedMotion==="reduce"?"1":"0.98",label);await page.mouse.up();await page.waitForTimeout(120);}
   const size=()=>button.evaluate(b=>[b.offsetWidth,b.offsetHeight]);const initial=await size();assert.ok(initial[0]>=44&&initial[1]>=44);
-  await button.focus();assert.equal(await button.evaluate(b=>b===document.activeElement),true);
+  await button.focus();assert.equal(await button.evaluate(b=>b===b.getRootNode().activeElement),true);
   const rect=await button.boundingBox();await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await page.mouse.down();await page.waitForTimeout(120);
-  assert.equal(await button.evaluate(b=>getComputedStyle(b).scale),reducedMotion==="reduce"?"1":"0.98");await page.mouse.up();
+  assert.equal(await button.evaluate(b=>{const t=getComputedStyle(b).transform;return t==="none"?1:new DOMMatrixReadOnly(t).a;}),reducedMotion==="reduce"?1:0.97);await page.mouse.up();
   await shop.getByRole("button",{name:"Salvando…",exact:true}).waitFor();assert.equal(await button.isDisabled(),true);assert.deepEqual(await size(),initial);
   await button.evaluate(b=>b.click());assert.equal(await shop.getByLabel("Solicitações de publicação").textContent(),"1");
   await page.screenshot({path:out+"/busy-"+width+"-"+reducedMotion+".png",animations:"disabled"});

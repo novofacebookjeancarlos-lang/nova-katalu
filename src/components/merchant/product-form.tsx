@@ -251,7 +251,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       </fieldset>
       <fieldset className="pt-product-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>
         <legend className="pt-editor-legend">Visibilidade no catálogo</legend>
-        <div className="pt-editor-panel" data-visible={!editingExisting || !!product?.visible}>
+        <div className="pt-editor-panel" role="status" data-visible={!editingExisting || !!product?.visible}>
           <span className="pt-editor-panel-icon">{editingExisting && !product?.visible ? <EyeOff size={22} aria-hidden="true"/> : <Eye size={22} aria-hidden="true"/>}</span>
           <div className="pt-editor-stack">
             <strong>{editingExisting ? product?.visible ? "Visível no catálogo" : "Oculto no catálogo" : "Visível após salvar"}</strong>

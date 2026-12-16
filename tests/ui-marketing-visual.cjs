@@ -30,7 +30,7 @@ async function run(){
  const exactCode=dialog.getByLabel("Código",{exact:true});
  await exactCode.waitFor();
  assert.match(await exactCode.ariaSnapshot(),/textbox "Código"/);
- assert.equal(await exactCode.evaluate(el=>el.getAttribute("aria-describedby").split(/\s+/).map(id=>document.getElementById(id)?.textContent).join(" ")),"De 3 a 32 caracteres: letras, números, hífen ou sublinhado.");
+ assert.equal(await exactCode.evaluate(el=>el.getAttribute("aria-describedby").split(/\s+/).map(id=>el.getRootNode().getElementById(id)?.textContent).join(" ")),"De 3 a 32 caracteres: letras, números, hífen ou sublinhado.");
  if([390,768,1440,1920].includes(width))await verifyFieldAccessibility(browser,width,base,out);
  await dialog.getByLabel("Código").fill("NOVO10");await dialog.getByLabel("Desconto (%)").fill("10");await dialog.getByLabel("Exclusivo para primeira compra").check();
  const box=await dialog.getByRole("checkbox",{name:/Exclusivo/}).boundingBox();assert.ok(box.width<=24&&box.height<=24);

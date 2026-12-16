@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 16/12/2026 — Emenda 12, retomada do PR #336 (NO-GO)
+
+- Fundação publicada conforme base main `9f4a9678ec035ead014461c31081f59a27574c92`. Candidato auditado `30e730157bd883dd08c790ae3b49d462a90455db`; execução 49708921672 bloqueada. Alterações de compatibilidade de UI-ACTION-01, UX-01 e marketing em candidato, ainda sem confirmação de CI. Detalhes, arquivos, jobs e fila única em [Emenda 12](reconstrucao/EMENDA-12-LOJISTA-INTEGRAL.md). Sem merge/deploy, sem alterações de banco, pagamentos, autenticação ou plataforma antiga. Segurança, homologação e cobertura de escrita ainda pendentes.
+
 ## 15/12/2026 — Reconstrução visual, Emendas 9–11
 
 - Produção oficial permanece no SHA `7123272b2706021acb7d49f4c31d2db0623b77c0` (F1-0b). F1-1 PR #330, SHA `e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795`: parecer consolidado `accepted`, 716 testes, 5 falhas preexistentes, zero bloqueios, 204 comparações visuais sem violações, execução 49671656043 / job 153012476546. Aguarda autorização de merge/deploy; não presumir publicada.
