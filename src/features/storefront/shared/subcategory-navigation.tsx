@@ -1,11 +1,8 @@
 import type { Catalog } from "../../../lib/catalog";
 import "./subcategory-navigation.css";
 
-export const subcategoryKey=(id:string)=>"~sub:"+id;
-export function categoryTitle(catalog:Catalog,key:string){
- const selected=catalog.subcategories?.find(item=>subcategoryKey(item.id)===key);
- return selected?selected.name:key.startsWith("~sub:")?"Subcategoria":key;
-}
+import { subcategoryKey } from "./subcategory-key";
+export { categoryTitle } from "./subcategory-key";
 export function SubcategoryNavigation({catalog,category,onSelect}:{catalog:Catalog;category:string;onSelect:(name:string)=>void}){
  if(!category)return null;
  const selected=catalog.subcategories?.find(item=>subcategoryKey(item.id)===category);

@@ -1,3 +1,4 @@
+import { useActionLock } from "../../ui/vitrina/primitives";
 import { useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Button, Card, DataList, Dialog, Field, Input, Select, State } from "../../ui";
@@ -10,6 +11,7 @@ export function Subcategories({db,shop,categories,refresh,notify}:{db:SupabaseCl
  const [parent,setParent]=useState("");
  const [name,setName]=useState("");
  const [busy,setBusy]=useState(false);
+ const lock=useActionLock();
  const [error,setError]=useState("");
  const rows=categories.flatMap(category=>category.subcategories??[]).sort((a,b)=>a.name.localeCompare(b.name,"pt-BR"));
  function open(next:Action){
@@ -17,13 +19,13 @@ export function Subcategories({db,shop,categories,refresh,notify}:{db:SupabaseCl
   setName(next.kind==="new"?"":next.item.name);
  }
  async function submit(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();if(!action||busy||!parent)return;
+  event.preventDefault();if(!action||busy||!parent||!lock.acquire())return;
   setBusy(true);setError("");
   try{
    const {error}=await db.rpc("commercial_subcategory_mutation",{shop,mutation:action.kind,category_id:parent,subcategory_id:action.kind==="new"?null:action.item.id,subcategory_name:action.kind==="delete"?null:name.trim()});
    if(error){setError(error.code==="23505"?"Já existe uma subcategoria com esse nome nesta categoria.":"Não foi possível concluir. Confira os dados e tente novamente.");return;}
    setAction(undefined);notify(action.kind==="delete"?"Subcategoria excluída. Os produtos permanecem na categoria principal.":"Subcategoria salva.");await refresh();
-  }catch{setError("Não foi possível concluir. Tente novamente.");}finally{setBusy(false);}
+  }catch{setError("Não foi possível concluir. Tente novamente.");}finally{lock.release();setBusy(false);}
  }
  return <Card title="Subcategorias" description="Organize os produtos dentro de cada categoria principal.">
   <WorkspaceActions><Button variant="primary" disabled={!categories.length} onClick={()=>open({kind:"new"})}>Nova subcategoria</Button></WorkspaceActions>

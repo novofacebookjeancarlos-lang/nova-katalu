@@ -1,4 +1,4 @@
-import { subcategoryKey } from "../shared/subcategory-navigation";
+import { subcategoryKey } from "../shared/subcategory-key";
 import type { Catalog } from "../../../lib/catalog";
 import { storefrontSettings } from "./schema";
 import { layoutSettings } from "./layout-settings";
