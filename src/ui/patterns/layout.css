@@ -162,4 +162,18 @@
   .pt-feature-heading > div { flex:1; min-inline-size:0; display:grid; gap:var(--ui-space-1); overflow-wrap:anywhere; }
   .pt-feature-heading > .ui-badge { flex:none; }
   .pt-feature-toolbar { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--ui-space-2); min-inline-size:0; }
+
+  .pt-account-heading { font-size:var(--ui-font-size-base); font-weight:var(--ui-font-weight-semibold); }
+  .pt-account-summary { display:grid; gap:var(--ui-space-2); min-inline-size:0; grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--ui-feature-image-width)),1fr)); }
+  .pt-account-summary > div { display:grid; gap:var(--ui-space-1); padding:var(--ui-space-3); background:var(--ui-color-surface-alt); border-radius:var(--ui-radius-sm); min-inline-size:0; overflow-wrap:anywhere; }
+  .pt-account-summary span,.pt-account-price span { font-size:var(--ui-font-size-xs); color:var(--ui-color-muted); }
+  .pt-account-summary strong { font-size:var(--ui-font-size-lg); font-weight:var(--ui-font-weight-semibold); }
+  .pt-account-lines { list-style:none; padding:0; display:grid; gap:var(--ui-space-2); min-inline-size:0; }
+  .pt-account-lines li { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:var(--ui-space-2); padding-block:var(--ui-space-2); border-block-end:var(--ui-border-width) solid var(--ui-color-border); overflow-wrap:anywhere; }
+  .pt-account-copy,.pt-account-price { display:grid; gap:var(--ui-space-1); min-inline-size:0; overflow-wrap:anywhere; }
+  .pt-account-price { background:var(--ui-color-surface-alt); border-radius:var(--ui-radius-sm); padding:var(--ui-space-3); }
+  .pt-account-price[data-configured="false"] { background:var(--ui-color-warning-bg); color:var(--ui-color-warning); }
+  .pt-payment-qr { inline-size:auto; max-inline-size:100%; block-size:auto; justify-self:center; }
+  .pt-feature-toolbar .commercial-resource-visual { display:grid; place-items:center; inline-size:var(--ui-control-lg); block-size:var(--ui-control-lg); background:var(--ui-color-brand-soft); color:var(--ui-color-brand); border-radius:var(--ui-radius-sm); }
+  .pt-feature-toolbar .commercial-resource-visual img { max-inline-size:var(--ui-space-8); max-block-size:var(--ui-space-8); object-fit:contain; }
 }
