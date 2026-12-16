@@ -82,8 +82,18 @@
   @media (min-width:768px) { .pt-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .pt-stat-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 
   .pt-product-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--ui-space-4); min-inline-size:0; align-items:start; }
-  .pt-product-nav { display:flex; flex-wrap:wrap; gap:var(--ui-space-2); min-inline-size:0; }
-  .pt-product-step { justify-content:flex-start; text-align:start; }
+  .pt-product-nav { display:flex; flex-wrap:nowrap; gap:var(--ui-space-2); min-inline-size:0; max-inline-size:100%; overflow-x:auto; overscroll-behavior-inline:contain; padding-block-end:var(--ui-space-2); }
+  .pt-product-step { justify-content:flex-start; text-align:start; flex:none; white-space:nowrap; }
+  [data-product-editor-actions] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:stretch; }
+  [data-product-editor-actions] > button[type="submit"] { grid-column:1/-1; }
+  [data-product-editor-actions] > button:only-child { grid-column:1/-1; }
+  [data-product-editor-actions] > button[data-variant="danger"]:not(:disabled) { background:var(--ui-color-danger-bg); color:var(--ui-color-danger); border-color:var(--ui-color-border); }
+  @container product-editor (min-width: 720px) {
+    [data-product-editor-actions] { display:flex; flex-wrap:wrap; justify-content:flex-end; }
+    [data-product-editor-actions] > button[data-variant="danger"]:not(:disabled) { background:var(--ui-color-danger); color:var(--ui-color-on-danger); border-color:var(--ui-color-danger); }
+    .pt-product-nav { overflow:visible; padding-block-end:0; }
+    .pt-product-step { white-space:normal; }
+  }
   .pt-product-form { display:grid; align-content:start; gap:var(--ui-space-4); min-inline-size:0; }
   .pt-product-fields[hidden],.pt-form-fieldset[hidden] { display:none; }
   .pt-product-fields { display:grid; align-content:start; gap:var(--ui-space-4); min-inline-size:0; max-inline-size:100%; margin:0; padding:var(--ui-space-4); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); background:var(--ui-color-surface); box-shadow:var(--ui-shadow-card); }
