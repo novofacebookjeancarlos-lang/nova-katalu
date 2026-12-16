@@ -188,7 +188,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     </nav>
     <form id={`editor-${id}`} className="pt-product-form" noValidate onSubmit={save}>
       <fieldset className="pt-product-fields" data-section="identity" hidden={section !== "identity"} id={`product-${id}-identity`} disabled={busy}>
-        <legend className="pt-editor-legend">Informações do produto</legend>
+        <legend className="ui-sr-only">Informações do produto</legend><h2 className="pt-editor-legend" aria-hidden="true">Informações do produto</h2>
         <label className="pt-form-label"><span>Nome<span className="ui-required" aria-hidden="true">*</span></span><Input name="name" required maxLength={120} value={name} onChange={event => change("name", event.target.value)} /></label>
         <label className="pt-form-label">Descrição <Textarea name="description" rows={5} value={draft.description} onChange={event => change("description", event.target.value)} /></label>
         <label className="pt-form-label">Categoria <Select name="category" value={category} onChange={event => change("category", event.target.value)}>
@@ -201,7 +201,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         {hasSavedOptions && <InlineStatus>Este produto já tem variações cadastradas. Edite suas combinações na seção Variações.</InlineStatus>}
       </fieldset>
       <fieldset className="pt-product-fields" data-section="photos" hidden={section !== "photos"} id={`product-${id}-photos`} disabled={busy}>
-        <legend className="pt-editor-legend">Fotos do produto</legend>
+        <legend className="ui-sr-only">Fotos do produto</legend><h2 className="pt-editor-legend" aria-hidden="true">Fotos do produto</h2>
         <InlineStatus>A primeira foto é a capa. {photoCount} / {currentPhotoLimit} fotos utilizadas, incluindo variações.</InlineStatus>
         <div className="pt-product-photos"><AnimatePresence initial={false}>{photos.map((url, index) => <motion.div layout={!reduce&&photos.length<=30} initial={reduce?false:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0}} className="pt-editor-media" key={url}>
           <PreviewImage className="pt-editor-media-image" src={url} width={160} height={140} alt={index === 0 ? "Capa do produto" : `Foto ${index + 1}`} />
@@ -218,7 +218,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         </div>
       </fieldset>
       <fieldset className="pt-product-fields" data-section="prices" hidden={section !== "prices"} id={`product-${id}-prices`} disabled={busy}>
-        <legend className="pt-editor-legend">Preços</legend>
+        <legend className="ui-sr-only">Preços</legend><h2 className="pt-editor-legend" aria-hidden="true">Preços</h2>
         <div className="pt-form-grid">
           <label className="pt-form-label"><span>Preço (R$)<span className="ui-required" aria-hidden="true">*</span></span><Input name="price" type="number" min="0" max="21474836.47" step="0.01" required
             value={price} onChange={event => change("price", event.target.value)} /></label>
@@ -229,7 +229,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         </div>
       </fieldset>
       <fieldset className="pt-product-fields" data-section="stock" hidden={section !== "stock"} id={`product-${id}-stock`} disabled={busy}>
-        <legend className="pt-editor-legend">{withOptions ? "Tamanhos, cores e opções" : "Estoque do produto"}</legend>
+        <legend className="ui-sr-only">{withOptions ? "Tamanhos, cores e opções" : "Estoque do produto"}</legend><h2 className="pt-editor-legend" aria-hidden="true">{withOptions ? "Tamanhos, cores e opções" : "Estoque do produto"}</h2>
         <div hidden={withOptions}><label className="pt-form-label"><span>{editingExisting ? "Saldo atual (somente leitura)" : "Estoque inicial"}{!editingExisting&&!withOptions&&<span className="ui-required" aria-hidden="true">*</span>}</span><Input name="stock" type="number" min="0" max="2147483647" step="1"
           disabled={withOptions || editingExisting} required={!editingExisting && !withOptions} value={draft.stock} onChange={event => change("stock", event.target.value)} /></label></div>
         <div className="pt-form-grid">
@@ -239,18 +239,18 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         {editingExisting && <InlineStatus>A edição de nome, preço, descrição e fotos não altera o estoque. Movimente os saldos na página Estoque para registrar o histórico.</InlineStatus>}
         {product?.variants.some(variant=>variant.bulk_regular_price_cents!=null)&&<InlineStatus>As variações com preço próprio podem estar em promoção em massa. O preço exibido abaixo é o preço atual; para restaurar todos os preços normais, use Remover promoções na edição em massa.</InlineStatus>}
         <fieldset className="pt-form-fieldset" hidden={!withOptions} disabled={!withOptions}>
-          <legend className="pt-editor-legend">Combinações</legend>
+          <legend className="ui-sr-only">Combinações</legend><h2 className="pt-editor-legend" aria-hidden="true">Combinações</h2>
           <VariantEditor basePhotos={photos} photoLimit={currentPhotoLimit} cover={photos[0]} db={db} shop={shop} options={options} stockEditable={!editingExisting} onChange={value => change("options", value)} onUploadChange={updateUploads} />
         </fieldset>
       </fieldset>
       <fieldset className="pt-product-fields" data-section="shipping" hidden={section !== "shipping"} id={`product-${id}-shipping`} disabled={busy||measuresLoading||!!measuresError}>
-        <legend className="pt-editor-legend">Peso e dimensões para frete</legend>
+        <legend className="ui-sr-only">Peso e dimensões para frete</legend><h2 className="pt-editor-legend" aria-hidden="true">Peso e dimensões para frete</h2>
         <p>Informe o peso em kg e as dimensões em cm do produto com a embalagem. Essas informações são usadas pelo Melhor Envio no cálculo do frete.</p>
         {measuresLoading?<InlineStatus>Carregando medidas…</InlineStatus>:measuresError?<InlineStatus tone="danger">{measuresError}</InlineStatus>:<ShippingMeasureFields values={measures} change={(key,value)=>setMeasures(old=>({...old,[key]:value}))}/>}
         <p>Opcional para cadastrar o produto. Preencha as quatro medidas antes de oferecer entrega pelo Melhor Envio.</p>
       </fieldset>
       <fieldset className="pt-product-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>
-        <legend className="pt-editor-legend">Visibilidade no catálogo</legend>
+        <legend className="ui-sr-only">Visibilidade no catálogo</legend><h2 className="pt-editor-legend" aria-hidden="true">Visibilidade no catálogo</h2>
         <div className="pt-editor-panel" role="status" data-visible={!editingExisting || !!product?.visible}>
           <span className="pt-editor-panel-icon">{editingExisting && !product?.visible ? <EyeOff size={22} aria-hidden="true"/> : <Eye size={22} aria-hidden="true"/>}</span>
           <div className="pt-editor-stack">

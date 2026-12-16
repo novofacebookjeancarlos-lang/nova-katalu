@@ -7,8 +7,9 @@
     display:block; inline-size:100%; min-inline-size:0; min-block-size:var(--ui-touch);
     border:var(--ui-border-width) solid var(--ui-color-control-border);
     border-radius:var(--ui-radius-sm); padding:var(--ui-space-2) var(--ui-space-3);
-    background:var(--ui-color-surface); color:var(--ui-color-text); font-size:var(--ui-font-size-base);
+    background:var(--ui-color-surface-alt); color:var(--ui-color-text); font-size:var(--ui-font-size-sm); line-height:var(--ui-leading);
   }
+  .ui-input:focus { border-color:var(--ui-color-focus); background:var(--ui-color-surface); }
   .ui-input::placeholder { color:var(--ui-color-muted); opacity:1; }
   .ui-input[aria-invalid="true"] { border-color:var(--ui-color-danger); }
   .ui-input:disabled { background:var(--ui-color-disabled-bg); color:var(--ui-color-disabled-text); }
