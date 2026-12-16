@@ -10,9 +10,9 @@ export {sections,type Section} from "./navigation-model";
 
 function SectionLink({id,section,previewHref,onClick,label}:{id:Section;section:Section;previewHref:string;onClick?:()=>void;label?:string}){
  const item=sections.find(s=>s.id===id)!;const Icon=item.icon;const caption=label??item.label;
- if(id==="previa")return <a className="pt-shell-link" href={previewHref} target="_blank" rel="noopener noreferrer" title={caption} aria-label={caption} onClick={onClick}><Icon className="pt-shell-icon" aria-hidden="true"/><span className="ka-text pt-shell-text">{caption}</span></a>;
+ if(id==="previa")return <a className="pt-shell-link" href={previewHref} target="_blank" rel="noopener noreferrer" title={caption} aria-label={caption} onClick={onClick}><Icon className="pt-shell-icon" aria-hidden="true"/><span className="pt-shell-text">{caption}</span></a>;
  return <Link className="pt-shell-link" to="/painel" search={id==="visao-geral"?{}:{secao:id}} activeOptions={{exact:true}}
-  aria-current={section===id?"page":undefined} title={caption} aria-label={caption} onClick={onClick}><Icon className="pt-shell-icon" aria-hidden="true"/><span className="ka-text pt-shell-text">{caption}</span></Link>;
+  aria-current={section===id?"page":undefined} title={caption} aria-label={caption} onClick={onClick}><Icon className="pt-shell-icon" aria-hidden="true"/><span className="pt-shell-text">{caption}</span></Link>;
 }
 function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Section;ready?:boolean;previewHref:string;mode:SalesMode;onClick?:()=>void}){
  const prefix=useId(),selected=groupFor(section,mode),current=primaryNavigationSection(section,mode);
@@ -20,13 +20,13 @@ function MerchantNavigation({section,ready,previewHref,mode,onClick}:{section:Se
  useEffect(()=>{setOpen(selected?[selected]:[]);},[selected]);
  function toggle(id:string){setOpen(current=>current.includes(id)?current.filter(x=>x!==id):[id]);}
  return <nav aria-label="Operação da loja" className="merchant-topic-nav pt-shell-nav-list">
-  <div className="ka-group merchant-nav-group pt-shell-group"><span className="ka-label merchant-nav-label pt-shell-label">Início</span>
+  <div className="pt-shell-group"><span className="pt-shell-label">Início</span>
    <SectionLink id="visao-geral" section={current} previewHref={previewHref} onClick={onClick}/></div>
   {ready&&visibleGroups(mode).map(group=>{const Icon=group.icon,expanded=open.includes(group.id);
-   return <div className="ka-group merchant-nav-group merchant-topic pt-shell-group" key={group.id}>
+   return <div className="pt-shell-group" key={group.id}>
     <button type="button" className="merchant-topic-toggle pt-shell-link pt-shell-group-toggle" aria-expanded={expanded} aria-label={group.label} title={group.label}
      aria-controls={prefix+"-"+group.id} data-active={selected===group.id} onClick={()=>toggle(group.id)}>
-     <Icon className="pt-shell-icon" aria-hidden="true"/><span className="ka-text pt-shell-text">{group.label}</span><ChevronDown className="merchant-topic-chevron pt-shell-chevron" aria-hidden="true"/>
+     <Icon className="pt-shell-icon" aria-hidden="true"/><span className="pt-shell-text">{group.label}</span><ChevronDown className="merchant-topic-chevron pt-shell-chevron" aria-hidden="true"/>
     </button>
     <div className="merchant-topic-items pt-shell-items" id={prefix+"-"+group.id} hidden={!expanded}>{group.items.map(id=><SectionLink key={id} id={id} label={id==="configurar-loja"?sectionLabel(id,mode):undefined} section={current} previewHref={previewHref} onClick={onClick}/>)}</div>
    </div>;
@@ -61,7 +61,7 @@ export function Workspace({section,ready,storefrontHref,signOut,children,mode="c
  });
  return <AdminShell kind="merchant" mobileTabs={mobileTabs} moreActive={!tabs.some(id=>id===current)} immersive={ready&&section==="ia"} title={sectionLabel(section,mode)} headerContent={headerContent} accountIdentity={accountIdentity} headerAction={ready&&section==="visao-geral"?<Link className="pt-shell-header-action" to="/painel" search={{secao:"produtos",novo:true}}><Plus className="pt-shell-icon" aria-hidden="true"/>Novo produto</Link>:undefined} quickSearch={<MerchantQuickSearch mode={mode} ready={ready}/>}
   navigation={<MerchantNavigation section={section} ready={ready} mode={mode} previewHref={previewHref}/>}
-  account={<nav className="pt-shell-nav-list" aria-label="Conta"><a className="pt-shell-link" href="/conta"><UserRound className="pt-shell-icon" aria-hidden="true"/><span className="ka-text pt-shell-text">Minha conta</span></a>{signOut&&<button className="pt-shell-link" type="button" onClick={signOut}><LogOut className="pt-shell-icon" aria-hidden="true"/><span className="ka-text pt-shell-text">Sair da conta</span></button>}</nav>}>
+  account={<nav className="pt-shell-nav-list" aria-label="Conta"><a className="pt-shell-link" href="/conta"><UserRound className="pt-shell-icon" aria-hidden="true"/><span className="pt-shell-text">Minha conta</span></a>{signOut&&<button className="pt-shell-link" type="button" onClick={signOut}><LogOut className="pt-shell-icon" aria-hidden="true"/><span className="pt-shell-text">Sair da conta</span></button>}</nav>}>
   <div className="merchant-content" data-dashboard-active={ready&&section==="visao-geral"?true:undefined}>{children}</div>
  </AdminShell>;
 }
