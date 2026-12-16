@@ -37,8 +37,14 @@ export function exactSignature(test,status,raw) {
   if(stack<3||!lines[stack].endsWith('/'+test.script+':'+test.location+' {')||!/^    at \//.test(lines[stack]))return false;
   const calls=lines.slice(2,stack).filter(s=>s!=='');
   const nav=JSON.stringify(test.navigation);
-  const allowed=['    - waiting for '+nav+' navigation to finish...','    - navigated to '+nav];
-  if(calls.length>3||calls.slice(1).some(s=>!allowed.includes(s))||new Set(calls).size!==calls.length)return false;
+  const namedWait='    - waiting for '+nav+' navigation to finish...';
+  const genericWait='    - waiting for navigation to finish...';
+  const arrived='    - navigated to '+nav;
+  // Playwright can emit a URL-less wait while navigation is in flight.
+  // Accept it only when the next diagnostic proves the exact approved destination.
+  const diagnostics=calls.slice(1);
+  const allowed=[[],[namedWait],[arrived],[namedWait,arrived],[genericWait,arrived]];
+  if(!allowed.some(sequence=>JSON.stringify(sequence)===JSON.stringify(diagnostics)))return false;
   const array=calls.map((s,i)=>'    '+inspect(s)+(i<calls.length-1?',':''));
   const tail=['  log: [',...array,'  ],',"  name: 'TimeoutError'",'}'];
   return JSON.stringify(lines.slice(stack+1))===JSON.stringify(tail);
