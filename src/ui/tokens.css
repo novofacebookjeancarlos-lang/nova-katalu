@@ -77,13 +77,13 @@
     --ui-mobile-nav-space: 88px;
     --ui-dense-metric: 18px;
     --ui-color-rail: #fbfaff;
-    --ui-color-hero-start: #633ae5;
+    --ui-color-hero-start: #6a43eb;
     --ui-color-hero-end: #006db8;
     --ui-color-hero-text: #ffffff;
     --ui-color-hero-muted: #ffffff;
-    --ui-color-hero-tile: rgb(255 255 255 / 0.09);
-    --ui-hero-gradient: linear-gradient(155deg,var(--ui-color-hero-start),var(--ui-color-hero-start) 36%,var(--ui-color-hero-end));
-    --ui-hero-background: radial-gradient(circle,rgb(255 255 255 / .10) 0.65px,transparent 0.8px) 0 0 / 18px 18px,var(--ui-hero-gradient);
+    --ui-color-hero-tile: rgb(255 255 255 / 0.06);
+    --ui-hero-gradient: linear-gradient(155deg,var(--ui-color-hero-start),var(--ui-color-hero-start) 52%,var(--ui-color-hero-end));
+    --ui-hero-background: radial-gradient(circle,rgb(255 255 255 / .06) 0.65px,transparent 0.8px) 0 0 / 18px 18px,var(--ui-hero-gradient);
     --ui-dashboard-hero-min: 256px;
     --ui-chart-bar-height: 36px;
     --ui-chart-color-other: #c07819;
