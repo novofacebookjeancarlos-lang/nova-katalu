@@ -1,11 +1,13 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,existsSync} from "node:fs";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 const workspace=read("src/components/merchant/navigation.tsx");
 const merchant=read("src/components/merchant.tsx");
-const style=read("src/components/merchant/workspace.css");
+const style=read("src/ui/screens/merchant.css");
+const layout=read("src/ui/patterns/layout.css");
+const appearance=read("src/ui/patterns/appearance.css");
 const shell=read("src/ui/vitrina/admin-shell.tsx");
 
 test("all merchant commercial and onboarding states use one AdminShell",()=>{
@@ -31,9 +33,13 @@ test("commercial protection remains independent of layout decision",()=>{
 test("legacy onboarding sidebar styling removed, editor/content styling preserved",()=>{
  assert.doesNotMatch(style,/\.(?:merchant-workspace|merchant-sidebar|merchant-mobile-nav|merchant-menu|remote-onboard-rail|remote-onboard-step)/);
  assert.doesNotMatch(style,/\[data-onboarding/);
- assert.match(style,/\.merchant-content:not\(\[data-dashboard-active\]\) \.merchant-content-inner\{[^}]*max-width:[^;]+;[^}]*padding:var\(--vt-page-gutter\);[^}]*min-width:0/);
+ assert.equal(existsSync(new URL("../src/components/merchant/workspace.css",import.meta.url)),false);
+ assert.match(style,/\.sc-merchant-content\s*\{[^}]*min-inline-size:0;[^}]*max-inline-size:var\(--ui-dashboard-max\);[^}]*padding:var\(--ui-space-4\)/);
  assert.match(read("src/ui/screens/dashboard.css"),/\.sc-dashboard-frame\s*\{[^}]*inline-size:100%;[^}]*min-inline-size:0;[^}]*padding:var\(--ui-space-4\)/);
- assert.match(style,/\.variant-table-wrap/);
- assert.match(style,/\.variant-photo/);
- assert.match(style,/\.shop-settings/);
+ assert.match(layout,/\.pt-variant-grid/);
+ assert.match(layout,/\.pt-entity-thumb/);
+ assert.match(style,/\.sc-merchant-settings/);
+ assert.match(read("src/components/variant-editor.tsx"),/MediaField foundation/);
+ assert.match(shell,/merchant\?modern:legacy/);
+ assert.doesNotMatch(workspace,/className="(?:ka-|vt-|merchant-topic-)/);
 });

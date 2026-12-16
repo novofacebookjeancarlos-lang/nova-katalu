@@ -62,14 +62,14 @@ async function run(){
       await addFixtures(page,mode,scenario);
       await page.route("**/api/**",route=>route.fulfill({status:503,json:{message:"Backend financeiro não simulado neste teste visual."}}));
       await page.goto(origin+"/painel?secao=visao-geral");
-      await page.locator('.katalu-admin[data-kind="merchant"] .ka-main').waitFor();
+      await page.locator('.pt-shell[data-kind="merchant"] .pt-shell-main').waitFor();
       await page.waitForFunction(()=>document.querySelector('[data-workspace-loading="false"]')!==null,{timeout:15000});
       const metrics=await page.evaluate(()=>{
-       const shell=document.querySelector('.katalu-admin[data-kind="merchant"]');
-       const rail=shell?.querySelector(".ka-rail");
-       const main=shell?.querySelector(".ka-main");
-       const page=shell?.querySelector(".ka-page");
-       const mobile=shell?.querySelector(".ka-mobile");
+       const shell=document.querySelector('.pt-shell[data-kind="merchant"]');
+       const rail=shell?.querySelector(".pt-shell-rail");
+       const main=shell?.querySelector(".pt-shell-main");
+       const page=shell?.querySelector(".pt-shell-page");
+       const mobile=shell?.querySelector(".pt-shell-header");
        if(!shell||!rail||!main||!page||!mobile)throw Error("Landmark AdminShell incompleto");
        const computed=getComputedStyle(shell);
        return {
@@ -79,7 +79,7 @@ async function run(){
         horizontalOverflow:document.documentElement.scrollWidth-window.innerWidth,
         alternateCount:document.querySelectorAll(".merchant-workspace,.merchant-sidebar,.remote-onboard-rail,.merchant-mobile-nav").length,
         accountLinks:shell.querySelectorAll('a[href="/checkout"]').length,
-        groupCount:shell.querySelectorAll('.ka-rail .merchant-nav-group').length
+        groupCount:shell.querySelectorAll('.pt-shell-rail .pt-shell-group').length
        };
       });
       assert.equal(metrics.alternateCount,0,mode+" "+scenario.key+" alternate shell");
@@ -98,7 +98,7 @@ async function run(){
        await page.getByRole("heading",{name:"Produtos",exact:true}).first().waitFor();
        assert.equal(await page.locator(".onboarding-step,.onboarding-final-layout").count(),0,"paid account product route gated by old step");
        await page.goto(origin+"/painel?secao=visao-geral");
-       await page.locator('.katalu-admin[data-kind="merchant"] .ka-main').waitFor();
+       await page.locator('.pt-shell[data-kind="merchant"] .pt-shell-main').waitFor();
       }
       if(!scenario.paid){
        await page.getByRole("heading",{name:"Finalize sua assinatura"}).waitFor();
@@ -118,7 +118,7 @@ async function run(){
        assert.ok(spacing.descriptionSize>=13&&spacing.descriptionSize<=15&&spacing.descriptionLine>=21,"Readable secondary copy");
        assert.notEqual(spacing.bodyColor,spacing.titleColor,"Secondary description must have distinct hierarchy");
        assert.ok(spacing.cardWidth<=701&&spacing.padding>=20&&spacing.buttons.every(h=>h>=44),"Compact, accessible status card");
-       assert.equal(await page.locator(".ka-rail .merchant-upgrade-link").count(),0,
+       assert.equal(await page.locator(".pt-shell-rail .merchant-upgrade-link").count(),0,
         "Não deve oferecer contratação de adicional pelo menu com acesso negado");
       }
       if(scenario.key==="pending-early"||scenario.key==="pending-late"||scenario.key==="active"){

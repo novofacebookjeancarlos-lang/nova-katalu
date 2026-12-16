@@ -306,7 +306,7 @@ async function assertScreenshot(page,section,mode,width){
      for(const section of sections){
       await collectCase(width,mode+"-"+section,async()=>{
       await page.goto(origin+"/painel?secao="+section,{waitUntil:"domcontentloaded"});
-      await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
+      await page.locator(".pt-shell[data-kind=merchant]").waitFor();
       await page.waitForFunction(()=>document.querySelector('[data-workspace-loading="false"]')!==null);
       if(section==="produtos")await page.locator(".ui-data-row").filter({hasText:"Camisa Linho Areia"}).waitFor();
       if(section==="categorias")await page.getByText("Camisas",{exact:true}).first().waitFor();
@@ -351,7 +351,7 @@ async function assertScreenshot(page,section,mode,width){
       for(const legacy of ["/checkout","/painel?secao=upgrades","/painel?secao=dominio"]){
        await page.goto(origin+legacy,{waitUntil:"domcontentloaded"});
        // Verify the rendered store identity, including the closed mobile disclosure.
-       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
+       await page.locator(".pt-shell[data-kind=merchant]").waitFor();
        const mobileActions=page.locator("details[data-shell-mobile-actions]");
        const visibleLicense=page.getByText("Licença ativa",{exact:true}).filter({visible:true});
        const mobile=await mobileActions.isVisible();

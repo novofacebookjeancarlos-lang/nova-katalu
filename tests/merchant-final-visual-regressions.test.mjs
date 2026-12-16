@@ -6,7 +6,8 @@ const source=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
 test("shared secure entity thumbnail shows image or stable fallback",()=>{
  const component=source("src/ui/vitrina/product-thumbnail.tsx");
  const style=source("src/ui/vitrina/product-thumbnail.css");
- assert.match(component,/ResilientImage/);
+ assert.match(component,/ProductPhotoContent/);
+ assert.match(source("src/components/product-photo-content.tsx"),/ResilientImage/);
  const image=source("src/features/storefront/shared/resilient-image.tsx");
  const mediaState=source("src/features/storefront/shared/media-state.ts");
  assert.match(mediaState,/usePrivatePreviewState/);
@@ -94,7 +95,8 @@ test("12 actual type pairings and column selector 1–5",()=>{
  assert.match(layout,/type="radio"/);
  assert.match(source("src/components/merchant/publish-action.tsx"),/PublishAction/);
  assert.match(source("src/components/merchant/publish-action.tsx"),/Button/);
- assert.doesNotMatch(source("src/components/merchant/settings.css"),/\.merchant-content \.ms-save-button\s*\{/);
+ assert.equal(existsSync(new URL("../src/components/merchant/settings.css",import.meta.url)),false);
+ assert.match(source("src/ui/screens/merchant.css"),/\.sc-merchant-settings/);
 });
 
 test("standby workspaces are preserved but only core expansions are offered",()=>{

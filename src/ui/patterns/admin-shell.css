@@ -117,5 +117,6 @@
  .pt-navigation-progress[hidden] { display:none; }
  .pt-navigation-progress-bar { display:block; block-size:100%; inline-size:var(--ui-feedback-progress-width); background:var(--ui-color-brand); animation:ui-navigation-progress var(--ui-feedback-progress-duration) var(--ui-ease) infinite; }
  @media (min-width:1024px) { .pt-support-region { display:block; } }
+ @media (max-width:560px) { .pt-feedback-stack { inset-block-start:auto; inset-block-end:calc(var(--ui-mobile-nav-space) + env(safe-area-inset-bottom,0px)); inset-inline-end:var(--ui-space-2); max-inline-size:calc(100% - 2 * var(--ui-space-2)); max-block-size:var(--ui-feedback-mobile-height); overflow-y:auto; overscroll-behavior:contain; } }
  @media (prefers-reduced-motion: reduce) { .pt-navigation-progress-bar { animation:none; inline-size:100%; } }
 }
