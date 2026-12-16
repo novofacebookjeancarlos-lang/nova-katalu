@@ -9,11 +9,17 @@
   .ui-data-value { min-inline-size:0; overflow-wrap:anywhere; font-weight:var(--ui-font-weight-normal); }
   @media (min-width:768px) {
     .ui-data-list { display:table; }
+    .ui-data-list[data-column-layout="tablet-actions"] { table-layout:fixed; }
+    .ui-data-list[data-column-layout="tablet-actions"] .ui-data-heading:last-child { inline-size:var(--ui-data-actions-share); }
     .ui-data-head { position:static; inline-size:auto; block-size:auto; overflow:visible; clip-path:none; display:table-header-group; text-align:start; background:var(--ui-color-surface-alt); }
     .ui-data-body { display:table-row-group; }
     .ui-data-row { display:table-row; border:0; border-block-end:var(--ui-border-width) solid var(--ui-color-border); }
     .ui-data-cell { display:table-cell; padding:var(--ui-space-3); }
     .ui-data-heading { padding:var(--ui-space-3); text-align:start; font-weight:var(--ui-font-weight-medium); }
     .ui-data-label { display:none; }
+  }
+  @media (min-width:1024px) {
+    .ui-data-list[data-column-layout="tablet-actions"] { table-layout:auto; }
+    .ui-data-list[data-column-layout="tablet-actions"] .ui-data-heading:last-child { inline-size:auto; }
   }
 }
