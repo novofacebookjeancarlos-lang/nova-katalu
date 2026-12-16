@@ -132,10 +132,15 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   const needsLimits = section === "produtos" || section === "importar";
   const needsCategories = needsCategoryProducts || section === "produtos" || section === "previa" || section === "configuracao";
   const latestLoad = useRef(0);
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (preserveWorkspace = false) => {
     const request = ++latestLoad.current;
-    setDataReady(false);
-    setLoadFailed(false);
+    // A confirmed or ambiguous write must not unmount the originating form.
+    // The next route's initial load still uses the full loading/error boundary.
+    if(!preserveWorkspace){setDataReady(false);setLoadFailed(false);}
+    const reportFailure=(failed:boolean)=>{
+      if(!preserveWorkspace)setLoadFailed(failed);
+      else if(failed)toast("error","Não foi possível atualizar os saldos. Confira os dados antes de iniciar outra operação.");
+    };
     const categoryLoad = needsCategories ? refreshCategories() : undefined;
     const loadProducts = async () => {
       const result = await readWorkspace(signal => loadMerchantProducts(db, store.id, signal, section === "estoque" ? 500 : 100));
@@ -154,14 +159,14 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
     try {
       const [productsResult, limitsResult] = await Promise.all([needsFullCatalog ? loadProducts() : undefined, needsLimits ? loadLimits() : undefined]);
       if (request !== latestLoad.current) return;
-      setLoadFailed(Boolean(productsResult?.error ?? limitsResult?.error) || (needsLimits && !isMerchantLimits(limitsResult?.data)));
+      reportFailure(Boolean(productsResult?.error ?? limitsResult?.error) || (needsLimits && !isMerchantLimits(limitsResult?.data)));
     } catch {
-      if (request === latestLoad.current) setLoadFailed(true);
+      if (request === latestLoad.current) reportFailure(true);
     } finally {
       if (request === latestLoad.current) setDataReady(true);
     }
     await categoryLoad;
-  }, [db, store.id, refreshCategories, needsFullCatalog, needsLimits, needsCategories]);
+  }, [db, store.id, refreshCategories, needsFullCatalog, needsLimits, needsCategories, toast]);
   const usesWorkspaceData = section !== "visao-geral";
   useEffect(() => { if (panelOpen && usesWorkspaceData) void refresh(); }, [panelOpen, usesWorkspaceData, refresh]);
 

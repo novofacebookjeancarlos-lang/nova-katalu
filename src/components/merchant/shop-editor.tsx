@@ -99,7 +99,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "categorias" && hasCategoryData &&
       <Categories removeCategory={removeCategory} db={db} shop={store.id} categories={categories}
         products={categoryProducts ?? []} productCountsReady={productCountsReady} refresh={refreshCategories} notify={showSuccess} />}
-    {panelOpen && section === "compras" && dataReady && !loadFailed && <Purchases db={db} shop={store.id} products={products} refresh={refresh} />}
+    {panelOpen && section === "compras" && dataReady && !loadFailed && <Purchases db={db} shop={store.id} products={products} refresh={()=>refresh(true)} />}
     {panelOpen && section === "marketing" && (salesMode==="storefront"?<Marketing db={db} shop={store.id} storefrontHref={"/loja/"+encodeURIComponent(store.slug)} />:<ModeNotice/>)}
     {panelOpen && section === "catalogo-config" && <SalesSettings catalog={catalog} mode="catalog" revision={editRevision} update={updateTheme} publish={publish} saving={savingStep}/>}
     {panelOpen && section === "loja-config" && (salesMode==="storefront"?<SalesSettings db={db} catalog={catalog} mode="storefront" revision={editRevision} update={updateTheme} publish={publish} saving={savingStep}/>:<ModeNotice/>)}
@@ -113,7 +113,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
         <ActionButton type="button" variant="secondary" onClick={() => void refresh()}>Tentar novamente</ActionButton>
       </div></Card></UiIsland>)}
     {panelOpen && section === "importar" && limits && <CatalogImport db={db} shop={store.id} limits={limits} refresh={refresh} />}
-    {panelOpen && section === "estoque" && dataReady && !loadFailed && <Inventory db={db} shop={store.id} products={products} refresh={refresh} notify={showSuccess} />}
+    {panelOpen && section === "estoque" && dataReady && !loadFailed && <Inventory db={db} shop={store.id} products={products} refresh={()=>refresh(true)} notify={showSuccess} />}
     {panelOpen && section === "clientes" && <Customers db={db} shop={store.id} orders={orders} />}
     {panelOpen && section === "faturamento" && (salesMode==="catalog"?<CatalogFinance db={db} shop={store.id}/>:<SalesReport db={db} shop={store.id}/>)}
     {panelOpen && !ordersFailed && (section === "pedidos" || section === "catalogo-pedidos" || section === "loja-pedidos") &&
