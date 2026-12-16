@@ -25,14 +25,14 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
  const home=savedHomeBlocks(theme)??defaultHomeBlocks(theme);
  const area=selectedElement,setArea=onElementChange,device=previewDevice,setDevice=onPreviewDeviceChange;
  const [past,setPast]=useState<Snapshot[]>([]),[future,setFuture]=useState<Snapshot[]>([]);
- const [selectedBlock,setSelectedBlock]=useState<string>(),[adding,setAdding]=useState<HomeKind>("text");
+ const [adding,setAdding]=useState<HomeKind>("text");
  const [status,setStatus]=useState("");
  const areas=visualAreas(id);
  const customAreas=home.filter(block=>block.kind==="text");
  const selectedArea=areas.includes(area)||customAreas.some(block=>block.id===area)?area:areas[0]!;
  const properties=builder.styles?.[selectedArea]?.[device]??{};
  const controls=visualControls(id,selectedArea);
- const block=home.find(item=>item.id===selectedBlock)||home.find(item=>item.id===selectedArea);
+ const block=home.find(item=>item.id===selectedArea);
  const allowed=availableHomeKinds(id).filter(kind=>kind==="text"||!home.some(item=>item.kind===kind));
  function snapshot():Snapshot{return {builder:theme.settingsByLayout?.[id]?.builder,sections:theme.settingsByLayout?.[id]?.sections};}
  function apply(patch:Snapshot){const previous=snapshot();if(JSON.stringify({...previous,...patch})===JSON.stringify(previous))return;setPast(old=>[...old.slice(-39),previous]);setFuture([]);updateLayout(id,patch);}
@@ -51,7 +51,7 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
  function add(kind:HomeKind){
    if(home.length>=maxHomeBlocks||!allowed.includes(kind))return;
    const item:HomeBlock=kind==="text"?{id:"text-"+crypto.randomUUID(),kind,title:"Nova seção",text:"Escreva o conteúdo desta seção."}:{id:kind,kind};
-   saveHome([...home,item]);setSelectedBlock(item.id);setArea(item.id);setStatus("Seção adicionada.");
+   saveHome([...home,item]);setArea(item.id);setStatus("Seção adicionada.");
  }
  function duplicate(item:HomeBlock){
    if(item.kind!=="text"||home.length>=maxHomeBlocks)return;
@@ -60,14 +60,14 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
    const styles={...builder.styles};
    if(styles[item.id])styles[copy.id]={...styles[item.id]};
    apply({builder:{...builder,home:next,styles},sections:next.flatMap(item=>(coreKinds as readonly string[]).includes(item.kind)?[item.kind as SectionId]:[])});
-   setSelectedBlock(copy.id);setArea(copy.id);
+   setArea(copy.id);
  }
  function remove(item:HomeBlock){
    const next=home.filter(x=>x.id!==item.id);
    const styles={...builder.styles};
    if(item.kind==="text")delete styles[item.id];
    apply({builder:{...builder,home:next,styles},sections:next.flatMap(x=>(coreKinds as readonly string[]).includes(x.kind)?[x.kind as SectionId]:[])});
-   if(selectedBlock===item.id)setSelectedBlock(undefined);setStatus("Seção removida da página inicial.");
+   if(selectedArea===item.id)setArea("header");setStatus("Seção removida da página inicial.");
  }
  function editBlock(patch:Partial<HomeBlock>){if(block)saveHome(home.map(item=>item.id===block.id?{...item,...patch}:item));}
  function editStyle<K extends keyof VisualProperties>(key:K,value:VisualProperties[K]|undefined){
@@ -85,7 +85,7 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
      <div className="pt-workspace-actions"><Button type="button" disabled={!past.length} onClick={undo}><Undo2 size={16}/>Desfazer</Button><Button type="button" disabled={!future.length} onClick={redo}><Redo2 size={16}/>Refazer</Button></div>
      <p className="ui-muted">Use as setas para mudar a ordem. Clique no nome para editar o texto ou o visual.</p>
      <ol className="pt-editor-list">{home.map((item,index)=><li key={item.id} className="pt-editor-list-row pt-builder-row" draggable onDragStart={event=>event.dataTransfer.setData("text/plain",item.id)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();const from=home.findIndex(x=>x.id===event.dataTransfer.getData("text/plain"));if(from>=0)move(from,index-from);}}>
-       <Button className="pt-builder-select" type="button" aria-pressed={block?.id===item.id} onClick={()=>{setSelectedBlock(item.id);setArea(item.id);}}>{item.title||blockNames[item.kind]}</Button>
+       <Button className="pt-builder-select" type="button" aria-pressed={block?.id===item.id} onClick={()=>{setArea(item.id);}}>{item.title||blockNames[item.kind]}</Button>
        <div className="pt-editor-order-actions">
          <Button type="button" disabled={!index} aria-label={"Subir "+blockNames[item.kind]} onClick={()=>move(index,-1)}><ArrowUp size={16}/></Button>
          <Button type="button" disabled={index===home.length-1} aria-label={"Descer "+blockNames[item.kind]} onClick={()=>move(index,1)}><ArrowDown size={16}/></Button>
@@ -121,6 +121,9 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
         <Field label="Estilo das letras"><Select value={properties.font??""} onChange={event=>editStyle("font",event.target.value||undefined)}><option value="">Padrão da loja</option>{typePairs.map(pair=><option key={pair.id} value={pair.id}>{pair.name}</option>)}</Select></Field>
         <Field label="Posição do texto"><Select value={properties.alignment??""} onChange={event=>{const value=event.target.value;editStyle("alignment",value==="left"||value==="center"||value==="right"?value:undefined);}}><option value="">Padrão da loja</option><option value="left">Esquerda</option><option value="center">Meio</option><option value="right">Direita</option></Select></Field>
        </div>
+       <details className="pt-builder-fine-tune"><summary>Ajustar com mais precisão</summary><div className="pt-builder-properties">
+         {numberFields.filter(([key])=>key!=="gap"||controls.gap).filter(([key])=>key!=="columns"||controls.columns).map(([key,label,min,max])=><div className="pt-editor-stack" key={key}><Field label={label}><Input className="pt-builder-range" type="range" min={min} max={max} step={1} value={properties[key]??Math.round((min+max)/2)} onChange={event=>editStyle(key,Number(event.target.value))}/></Field><small className="pt-editor-note">{properties[key]===undefined?"Padrão da loja":properties[key]}</small></div>)}
+       </div></details>
      </details>
      {controls.hidden&&<label className="ui-choice"><input className="ui-choice-input" type="checkbox" checked={properties.hidden===true} onChange={event=>editStyle("hidden",event.target.checked)}/> Esconder nesta versão da loja</label>}
      <Button type="button" className="pt-builder-reset" disabled={!Object.keys(properties).length} onClick={resetDevice}><RotateCcw size={16}/>Voltar ao visual original</Button>

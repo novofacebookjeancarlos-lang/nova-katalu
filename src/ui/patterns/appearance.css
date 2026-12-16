@@ -102,4 +102,10 @@
   .pt-builder-properties { grid-template-columns:minmax(0,1fr); }
   .pt-builder-row { grid-template-columns:minmax(0,1fr); }
  }
+
+ .pt-builder-fine-tune { padding-block-start:var(--ui-space-3); margin-block-start:var(--ui-space-3); border-block-start:var(--ui-border-width) solid var(--ui-color-border); }
+ .pt-builder-fine-tune summary { cursor:pointer; color:var(--ui-color-muted); padding-block:var(--ui-space-2); }
+ .pt-builder-fine-tune[open] summary { margin-block-end:var(--ui-space-3); }
+ .sc-editor .pt-builder-range { padding:0; border:0; background:transparent; accent-color:var(--ui-color-brand); }
+ .sc-editor-controls { scroll-margin-block-start:var(--ui-editor-preview-offset); }
 }

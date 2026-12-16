@@ -34,11 +34,12 @@ function RouteRecovery({error,reset}:{error:unknown;reset:()=>void}){
    const message=error instanceof Error?error.message:typeof error==="string"?error:"";
    const assetFailure=/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading chunk .+ failed|Unable to preload CSS/i.test(message);
    const path=location.pathname;
-   const admin=location.hostname==="app.kataluu.com.br"||path==="/painel"||path==="/conta";
+   const params=new URLSearchParams(location.search);
+   const admin=(location.hostname==="app.kataluu.com.br"&&path==="/"&&(!params.has("area")||params.get("area")==="conta"))||path==="/painel"||path==="/conta";
    if(!assetFailure||!admin)return;
    try{
      const key="katalu:route-asset-retry";
-     const route=location.pathname+location.search;
+     const route=path+"|"+(params.get("secao")??"");
      const previous=JSON.parse(sessionStorage.getItem(key)||"null");
      if(previous?.route===route&&Date.now()-previous.at<120000)return;
      sessionStorage.setItem(key,JSON.stringify({route,at:Date.now()}));

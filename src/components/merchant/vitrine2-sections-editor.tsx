@@ -36,7 +36,6 @@ const switches: {key:keyof LayoutSettings;title:string;hint:string}[] = [
 
 export function Vitrine2SectionsEditor({
   db, catalog, categories, updateLayout, refresh, overrides, onCoverChanged, onUploadChange,
-  publish, saving=false, uploading=false,
 }: {
   db:SupabaseClient;
   catalog:Catalog;
