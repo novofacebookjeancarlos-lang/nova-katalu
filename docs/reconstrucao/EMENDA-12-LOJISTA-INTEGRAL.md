@@ -10,7 +10,7 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 |---|---|---|---|
 | Dashboard | visao-geral, métricas, gráficos, erro, skeleton | overview/dashboard.jpg | herdado, dirigido aprovado |
 | Aparência | configuracao/aparencia, layouts, cores, fontes, banners, prévia/publicação | system/settings--appearance.jpg, apps/files.jpg | herdado, dirigido aprovado |
-| Produtos | produtos, novo, edição, duplicar, arquivar/restaurar, filtros, seleção, lote, fotos, variações | commerce/products*.jpg | listagem/lote migrados; formulário pendente |
+| Produtos | produtos, novo, edição, duplicar, arquivar/restaurar, filtros, seleção, lote, fotos, variações | commerce/products*.jpg | listagem/lote/formulário migrados; validar |
 | Categorias | categorias, busca, capa, contagem, criar/editar/excluir | commerce/products--category.jpg | migrado, validar |
 | Clientes | clientes, busca, CSV, CRUD, histórico | commerce/customers*.jpg | migrado, validar |
 | Estoque | estoque, movimentações | commerce/products.jpg | migrado, validar |
@@ -31,3 +31,5 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 - Produtos: listagem, filtros, seleção, ações e paginação migrados à fundação; cadastro/edição e editor em massa mantidos como próximos consumidores a migrar. Não alterados writers, consulta paginada, limites ou rotas.
 
 - Estoque e movimentação, importação (ZIP/CSV/JSON) e lote: componentes oficiais, data lists responsivas, modais e campos; preservados processamento, locks, confirmação, retomada e limites. Validação dirigida ainda necessária.
+
+- Editor de produtos: seis etapas, validação nativa e foco, capa/fotos, variantes e seleção de atributos, estoque inicial, preços, frete, lançamento, prévia e envio com o mesmo RPC. Migrados para ilha e componentes oficiais. Testar os fluxos e revisar consumidores dos CSS removidos dos imports.

@@ -77,6 +77,8 @@
     --ui-z-toast: 30;
     --ui-dialog-max: 560px;
     --ui-picker-max: 288px;
+    --ui-variant-choice-min: 96px;
+    --ui-product-preview-width: 240px;
     --ui-content-max: 1280px;
     --ui-logo-width: 112px;
     --ui-skeleton-height: 20px;

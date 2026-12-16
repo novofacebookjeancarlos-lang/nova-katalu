@@ -3,13 +3,13 @@ import { countDistinctPhotos } from "../../features/platform-subscription/mercha
 import {permittedPhotoEdit} from "../../features/commerce/photo-capacity.ts";
 import {readOperationalDecision} from "../../features/commerce/operational-authority";
 import {commercialMessages} from "../../features/commerce/operation-contract";
-import { ProductThumbnailLabel, ProductPhotoContent } from "../../ui/vitrina/product-thumbnail";
+import { ResilientImage } from "../../features/storefront/shared/resilient-image";
+import { UiIsland, Button, Input, Select, Textarea, Badge, InlineNotice as InlineStatus, Card, Stack } from "../../ui";
+import { EntityIdentity, WorkspaceActions } from "../../ui/patterns/layout";
 import { userErrorMessage } from "../../lib/user-errors";
 import {motion,AnimatePresence,useReducedMotion} from "motion/react";
 import { ProductEditorActions } from "./product-editor-actions";
-import { ActionButton, InlineStatus, useActionLock } from "../../ui/vitrina/primitives";
-import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
-import "./catalog-operations.css";
+import { useActionLock } from "../../ui/vitrina/primitives";
 import { money } from "../../lib/brand";
 import { useState, useEffect, useLayoutEffect, useRef, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Camera, Check, ClipboardList, Eye, EyeOff, Layers, Save, Tag, Trash2 } from "lucide-react";
@@ -172,126 +172,126 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   }
 
   const Title = onboarding ? "h2" : "h1";
-  return <section className="vt-catalog vt-product-entry">
-    <header className="vt-catalog-heading">
-      <div>
-        <ActionButton type="button" variant="secondary" onClick={close} disabled={busy || uploads > 0}><ArrowLeft size={16} aria-hidden="true" /> Produtos</ActionButton>
-        <Title>{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</Title>{name.trim() && <div className="product-thumbnail-preview"><ProductThumbnailLabel src={photos[0] || options.find(v => v.photo)?.photo}>{name}</ProductThumbnailLabel></div>}<p>Os campos com * são obrigatórios.</p>
+  return <UiIsland><section className="pt-stack" data-product-editor>
+    <header className="pt-page-header">
+      <div className="pt-page-copy">
+        <Button type="button" variant="secondary" onClick={close} disabled={busy || uploads > 0}><ArrowLeft size={16} aria-hidden="true" /> Produtos</Button>
+        <Title className="pt-page-title">{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</Title>{name.trim() && <EntityIdentity image={<ResilientImage sources={[photos[0]||options.find(v=>v.photo)?.photo||""]} alt="" className="pt-entity-image" fallback={<Camera aria-hidden="true"/>}/>}>{name}</EntityIdentity>}<p>Os campos com * são obrigatórios.</p>
       </div>
       <ProductEditorActions formId={`editor-${id}`} busy={busy} uploads={uploads} changed={changed} onClose={close} onDiscard={()=>{clear();close();}}/>
     </header>
     {error && <InlineStatus tone="danger">{error}</InlineStatus>}
-    <div className="vt-entry-layout">
-    <nav className="vt-entry-nav vitrina-segments" aria-label="Seções do editor">
-      <AnimatedBackground activeId={section}>{sections.map(([key, label, Icon]) => <button key={key} data-id={key} type="button" aria-current={section === key ? "step" : undefined}
-        onClick={() => navigateSection(key)}><Icon size={17} aria-hidden="true" /> {key === "stock" && withOptions ? "Variações" : label}</button>)}</AnimatedBackground>
+    <div className="pt-product-layout">
+    <nav className="pt-product-nav" aria-label="Seções do editor">
+      {sections.map(([key, label, Icon]) => <Button key={key} className="pt-product-step" variant={section===key?"primary":"secondary"} data-id={key} type="button" aria-current={section === key ? "step" : undefined}
+        onClick={() => navigateSection(key)}><Icon size={17} aria-hidden="true" /> {key === "stock" && withOptions ? "Variações" : label}</Button>)}
     </nav>
-    <form id={`editor-${id}`} className="vt-entry-form" noValidate onSubmit={save}>
-      <fieldset className="vt-entry-fields" data-section="identity" hidden={section !== "identity"} id={`product-${id}-identity`} disabled={busy}>
-        <legend>Informações do produto</legend>
-        <label>Nome <span aria-hidden="true">*</span> <input name="name" required maxLength={120} value={name} onChange={event => change("name", event.target.value)} /></label>
-        <label>Descrição <textarea name="description" rows={5} value={draft.description} onChange={event => change("description", event.target.value)} /></label>
-        <label>Categoria <select name="category" value={category} onChange={event => change("category", event.target.value)}>
+    <form id={`editor-${id}`} className="pt-product-form" noValidate onSubmit={save}>
+      <fieldset className="pt-product-fields" data-section="identity" hidden={section !== "identity"} id={`product-${id}-identity`} disabled={busy}>
+        <legend className="pt-editor-legend">Informações do produto</legend>
+        <label className="pt-form-label">Nome <span aria-hidden="true">*</span> <Input name="name" required maxLength={120} value={name} onChange={event => change("name", event.target.value)} /></label>
+        <label className="pt-form-label">Descrição <Textarea name="description" rows={5} value={draft.description} onChange={event => change("description", event.target.value)} /></label>
+        <label className="pt-form-label">Categoria <Select name="category" value={category} onChange={event => change("category", event.target.value)}>
           <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
-        </select></label>
-        <label className="vt-option"><input type="checkbox" checked={withOptions} disabled={hasSavedOptions} onChange={event => {
+        </Select></label>
+        <label className="ui-choice"><input className="ui-choice-input" type="checkbox" checked={withOptions} disabled={hasSavedOptions} onChange={event => {
           if (!event.target.checked && options.length && !window.confirm("Salvar sem opções removerá as variações deste produto. Continuar?")) return;
           change("withOptions", event.target.checked);
         }} /> O cliente precisa escolher tamanho, cor ou outra opção</label>
         {hasSavedOptions && <InlineStatus>Este produto já tem variações cadastradas. Edite suas combinações na seção Variações.</InlineStatus>}
       </fieldset>
-      <fieldset className="vt-entry-fields" data-section="photos" hidden={section !== "photos"} id={`product-${id}-photos`} disabled={busy}>
-        <legend>Fotos do produto</legend>
+      <fieldset className="pt-product-fields" data-section="photos" hidden={section !== "photos"} id={`product-${id}-photos`} disabled={busy}>
+        <legend className="pt-editor-legend">Fotos do produto</legend>
         <InlineStatus>A primeira foto é a capa. {photoCount} / {currentPhotoLimit} fotos utilizadas, incluindo variações.</InlineStatus>
-        <div className="vt-photos"><AnimatePresence initial={false}>{photos.map((url, index) => <motion.div layout={!reduce&&photos.length<=30} initial={reduce?false:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0}} className="vt-photo" key={url}>
-          <PreviewImage src={url} width={160} height={140} alt={index === 0 ? "Capa do produto" : `Foto ${index + 1}`} />
-          {index === 0 && <span className="vt-photo-cover">✓ Capa</span>}
-          {index > 0 && <ActionButton type="button" variant="secondary" aria-label={`Usar foto ${index + 1} como capa`}
-            onClick={() => change("photos", current => [url, ...current.filter(item => item !== url)])}><Check size={14} aria-hidden="true"/> Definir capa</ActionButton>}
-          <ActionButton type="button" variant="danger" aria-label={`Remover foto ${index + 1}`}
-            onClick={() => change("photos", current => current.filter(item => item !== url))}><Trash2 size={16} aria-hidden="true" /></ActionButton>
+        <div className="pt-product-photos"><AnimatePresence initial={false}>{photos.map((url, index) => <motion.div layout={!reduce&&photos.length<=30} initial={reduce?false:{opacity:0,scale:.96}} animate={{opacity:1,scale:1}} exit={{opacity:0}} className="pt-editor-media" key={url}>
+          <PreviewImage className="pt-editor-media-image" src={url} width={160} height={140} alt={index === 0 ? "Capa do produto" : `Foto ${index + 1}`} />
+          {index === 0 && <span className="ui-badge">✓ Capa</span>}
+          {index > 0 && <Button type="button" variant="secondary" aria-label={`Usar foto ${index + 1} como capa`}
+            onClick={() => change("photos", current => [url, ...current.filter(item => item !== url)])}><Check size={14} aria-hidden="true"/> Definir capa</Button>}
+          <Button type="button" variant="danger" aria-label={`Remover foto ${index + 1}`}
+            onClick={() => change("photos", current => current.filter(item => item !== url))}><Trash2 size={16} aria-hidden="true" /></Button>
         </motion.div>)}</AnimatePresence>
         {photoCount>currentPhotoLimit&&<InlineStatus tone="warning">Você tem {photoCount} fotos, mas sua loja permite exibir {currentPhotoLimit}. As excedentes permanecem salvas e privadas. Fale com o parceiro para ampliar o limite.</InlineStatus>}
         {remainingPhotos===0&&<p>Limite de fotos atingido. Fale com o parceiro para solicitar mais fotos.</p>}
-        {remainingPhotos > 0 && <div className="vt-upload"><MediaField db={db} shop={shop} area="product" count={remainingPhotos} onUploadChange={updateUploads}
+        {remainingPhotos > 0 && <div className="pt-editor-media"><MediaField foundation db={db} shop={shop} area="product" count={remainingPhotos} onUploadChange={updateUploads}
           onUploaded={urls => change("photos", current => [...new Set([...current, ...urls])])} /></div>}
         </div>
       </fieldset>
-      <fieldset className="vt-entry-fields" data-section="prices" hidden={section !== "prices"} id={`product-${id}-prices`} disabled={busy}>
-        <legend>Preços</legend>
-        <div className="form-grid">
-          <label>Preço (R$) <span aria-hidden="true">*</span> <input name="price" type="number" min="0" max="21474836.47" step="0.01" required
+      <fieldset className="pt-product-fields" data-section="prices" hidden={section !== "prices"} id={`product-${id}-prices`} disabled={busy}>
+        <legend className="pt-editor-legend">Preços</legend>
+        <div className="pt-form-grid">
+          <label className="pt-form-label">Preço (R$) <span aria-hidden="true">*</span> <Input name="price" type="number" min="0" max="21474836.47" step="0.01" required
             value={price} onChange={event => change("price", event.target.value)} /></label>
-          <label>Custo unitário (R$) <input name="cost" type="number" min="0" max="21474836.47" step="0.01"
+          <label className="pt-form-label">Custo unitário (R$) <Input name="cost" type="number" min="0" max="21474836.47" step="0.01"
             value={draft.cost} onChange={event => change("cost", event.target.value)} /></label>
-          <label>Preço promocional (R$) <input name="promotion" type="number" min="0" max="21474836.47" step="0.01"
+          <label className="pt-form-label">Preço promocional (R$) <Input name="promotion" type="number" min="0" max="21474836.47" step="0.01"
             value={promotion} onChange={event => change("promotion", event.target.value)} /></label>
         </div>
       </fieldset>
-      <fieldset className="vt-entry-fields" data-section="stock" hidden={section !== "stock"} id={`product-${id}-stock`} disabled={busy}>
-        <legend>{withOptions ? "Tamanhos, cores e opções" : "Estoque do produto"}</legend>
-        <div hidden={withOptions}><label>{editingExisting ? "Saldo atual (somente leitura)" : "Estoque inicial"} <input name="stock" type="number" min="0" max="2147483647" step="1"
+      <fieldset className="pt-product-fields" data-section="stock" hidden={section !== "stock"} id={`product-${id}-stock`} disabled={busy}>
+        <legend className="pt-editor-legend">{withOptions ? "Tamanhos, cores e opções" : "Estoque do produto"}</legend>
+        <div hidden={withOptions}><label className="pt-form-label">{editingExisting ? "Saldo atual (somente leitura)" : "Estoque inicial"} <Input name="stock" type="number" min="0" max="2147483647" step="1"
           disabled={withOptions || editingExisting} required={!editingExisting && !withOptions} value={draft.stock} onChange={event => change("stock", event.target.value)} /></label></div>
-        <div className="form-grid">
-          <label>Código do produto (SKU) <input name="sku" maxLength={120} value={draft.sku} onChange={event => change("sku", event.target.value)} /></label>
-          <label>Código de barras <input name="barcode" maxLength={120} value={draft.barcode} onChange={event => change("barcode", event.target.value)} /></label>
+        <div className="pt-form-grid">
+          <label className="pt-form-label">Código do produto (SKU) <Input name="sku" maxLength={120} value={draft.sku} onChange={event => change("sku", event.target.value)} /></label>
+          <label className="pt-form-label">Código de barras <Input name="barcode" maxLength={120} value={draft.barcode} onChange={event => change("barcode", event.target.value)} /></label>
         </div>
         {editingExisting && <InlineStatus>A edição de nome, preço, descrição e fotos não altera o estoque. Movimente os saldos na página Estoque para registrar o histórico.</InlineStatus>}
         {product?.variants.some(variant=>variant.bulk_regular_price_cents!=null)&&<InlineStatus>As variações com preço próprio podem estar em promoção em massa. O preço exibido abaixo é o preço atual; para restaurar todos os preços normais, use Remover promoções na edição em massa.</InlineStatus>}
-        <fieldset className="vt-variants" hidden={!withOptions} disabled={!withOptions}>
-          <legend>Combinações</legend>
+        <fieldset className="pt-form-fieldset" hidden={!withOptions} disabled={!withOptions}>
+          <legend className="pt-editor-legend">Combinações</legend>
           <VariantEditor basePhotos={photos} photoLimit={currentPhotoLimit} cover={photos[0]} db={db} shop={shop} options={options} stockEditable={!editingExisting} onChange={value => change("options", value)} onUploadChange={updateUploads} />
         </fieldset>
       </fieldset>
-      <fieldset className="vt-entry-fields" data-section="shipping" hidden={section !== "shipping"} id={`product-${id}-shipping`} disabled={busy||measuresLoading||!!measuresError}>
-        <legend>Peso e dimensões para frete</legend>
+      <fieldset className="pt-product-fields" data-section="shipping" hidden={section !== "shipping"} id={`product-${id}-shipping`} disabled={busy||measuresLoading||!!measuresError}>
+        <legend className="pt-editor-legend">Peso e dimensões para frete</legend>
         <p>Informe o peso em kg e as dimensões em cm do produto com a embalagem. Essas informações são usadas pelo Melhor Envio no cálculo do frete.</p>
         {measuresLoading?<InlineStatus>Carregando medidas…</InlineStatus>:measuresError?<InlineStatus tone="danger">{measuresError}</InlineStatus>:<ShippingMeasureFields values={measures} change={(key,value)=>setMeasures(old=>({...old,[key]:value}))}/>}
         <p>Opcional para cadastrar o produto. Preencha as quatro medidas antes de oferecer entrega pelo Melhor Envio.</p>
       </fieldset>
-      <fieldset className="vt-entry-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>
-        <legend>Visibilidade no catálogo</legend>
-        <div className="vt-publication-state" data-visible={!editingExisting || !!product?.visible}>
-          <span className="vt-publication-icon">{editingExisting && !product?.visible ? <EyeOff size={22} aria-hidden="true"/> : <Eye size={22} aria-hidden="true"/>}</span>
-          <div className="vt-publication-copy">
+      <fieldset className="pt-product-fields" data-section="visibility" hidden={section !== "visibility"} id={`product-${id}-visibility`} disabled={busy}>
+        <legend className="pt-editor-legend">Visibilidade no catálogo</legend>
+        <div className="pt-editor-panel" data-visible={!editingExisting || !!product?.visible}>
+          <span className="pt-editor-panel-icon">{editingExisting && !product?.visible ? <EyeOff size={22} aria-hidden="true"/> : <Eye size={22} aria-hidden="true"/>}</span>
+          <div className="pt-editor-stack">
             <strong>{editingExisting ? product?.visible ? "Visível no catálogo" : "Oculto no catálogo" : "Visível após salvar"}</strong>
             <p>{editingExisting ? product?.visible ? "Os clientes podem encontrar este produto na sua vitrine publicada." : "Este produto não aparece para os clientes na vitrine." : "Ao criar, o produto ficará visível no catálogo publicado."}</p>
-            <p className="vt-publication-hint">Para alterar a visibilidade, acesse a lista de produtos.</p>
+            <p className="ui-muted">Para alterar a visibilidade, acesse a lista de produtos.</p>
           </div>
         </div>
-        <label className="vt-publication-launch">
-          <input name="featured_launch" type="checkbox" checked={draft.featuredLaunch}
+        <label className="pt-picker-option">
+          <input className="ui-choice-input" name="featured_launch" type="checkbox" checked={draft.featuredLaunch}
             onChange={event => change("featuredLaunch",event.target.checked)} />
-          <span className="vt-publication-launch-copy">
+          <span className="pt-entity-copy">
             <strong>Exibir em Lançamentos (Vitrine V2)</strong>
             <small>Marque para destacar este produto na seção Lançamentos da loja. São exibidos até 16 produtos marcados e visíveis no catálogo.</small>
           </span>
         </label>
       </fieldset>
-      <div className="vt-entry-submit">
-        {nextSection ? <ActionButton type="button" variant="primary" disabled={busy} onClick={() => navigateSection(nextSection)}>
+      <div className="pt-workspace-actions">
+        {nextSection ? <Button type="button" variant="primary" disabled={busy} onClick={() => navigateSection(nextSection)}>
           Próximo <ArrowRight size={16} aria-hidden="true"/>
-        </ActionButton> : <ActionButton type="submit" variant="primary" busy={busy} feedback={{busyLabel:"Salvando…"}} disabled={uploads > 0}>
+        </Button> : <Button type="submit" variant="primary" busy={busy} feedback={{busyLabel:"Salvando…"}} disabled={uploads > 0}>
           <Save size={16} aria-hidden="true"/>{uploads ? "Enviando fotos…" : product && !copying ? "Salvar alterações" : "Criar produto"}
-        </ActionButton>}
+        </Button>}
       </div>
     </form>
-    <aside className="vt-entry-preview" aria-label="Prévia da capa">
+    <aside className="pt-product-preview" aria-label="Prévia da capa">
       <h2>Prévia na vitrine</h2>
-      <div className="vt-preview-image">
-        <ProductPhotoContent src={photos[0] || options.find(v => v.photo)?.photo} alt="Capa do produto" fallbackSize={28} />
+      <div className="pt-product-preview-image">
+        <ResilientImage sources={[photos[0]||options.find(v=>v.photo)?.photo||""]} alt="Capa do produto" className="pt-entity-image" fallback={<Camera aria-hidden="true"/>}/>
       </div>
-      <div className="vt-preview-info">
+      <div className="pt-editor-stack">
         <span>{categories.find(item => item.id === category)?.name}</span>
         <strong>{name.trim() || "Produto sem nome"}</strong>
-        {price !== "" && <div className="vt-preview-prices">
+        {price !== "" && <div className="pt-money">
           {promotion !== "" && Number(promotion) < Number(price) ? <>
             <del>{money(Math.round(Number(price) * 100))}</del><b>{money(Math.round(Number(promotion) * 100))}</b>
           </> : <b>{money(Math.round(Number(price) * 100))}</b>}
         </div>}
-        {!photos.length && <ActionButton type="button" variant="secondary" onClick={() => navigateSection("photos")}><Camera size={16} aria-hidden="true"/> Adicionar foto</ActionButton>}
+        {!photos.length && <Button type="button" variant="secondary" onClick={() => navigateSection("photos")}><Camera size={16} aria-hidden="true"/> Adicionar foto</Button>}
       </div>
     </aside>
     </div>
-  </section>;
+  </section></UiIsland>;
 }
