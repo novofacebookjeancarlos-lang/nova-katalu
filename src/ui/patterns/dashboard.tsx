@@ -27,8 +27,18 @@ export function DashboardRow({icon,title,description,value,status}:{icon:ReactNo
 }
 type Point={label:string;value:number};
 export function RevenueChart({points,format,selected,onSelect}:{points:readonly Point[];format:(n:number)=>string;selected:number;onSelect:(n:number)=>void}){
- const id=useId(),width=600,height=240,left=65,right=12,top=12,bottom=24;
- const max=Math.max(1,...points.map(p=>p.value)),base=height-bottom;
+ const id=useId(),svg=useRef<SVGSVGElement>(null);
+ const [viewport,setViewport]=useState({width:600,height:240});
+ useEffect(()=>{
+  const element=svg.current;if(!element)return;
+  function measure(){
+   const rect=element!.getBoundingClientRect(),width=Math.round(rect.width),height=Math.round(rect.height);
+   if(width>0&&height>0)setViewport(previous=>previous.width===width&&previous.height===height?previous:{width,height});
+  }
+  measure();const observer=new ResizeObserver(measure);observer.observe(element);return()=>observer.disconnect();
+ },[]);
+ const {width,height}=viewport,max=Math.max(1,...points.map(p=>p.value));
+ const left=Math.min(Math.floor(width*.42),Math.max(65,format(max).length*7+10)),right=12,top=12,bottom=24,base=height-bottom;
  const x=(i:number)=>left+(width-left-right)*i/Math.max(1,points.length-1),y=(v:number)=>base-(base-top)*v/max;
  const line=points.map((p,i)=>[x(i),y(p.value)].join(",")).join(" ");
  const area=points.length?left+","+base+" "+line+" "+x(points.length-1)+","+base:"";
@@ -41,10 +51,10 @@ export function RevenueChart({points,format,selected,onSelect}:{points:readonly 
   if(index!==selected)onSelect(index);
  }
  return <div className="pt-revenue-chart"><div className="pt-chart-current" aria-live="polite">{active?active.label+" · "+format(active.value):"Selecione um dia"}</div>
- <svg className="pt-chart-svg" viewBox={"0 0 "+width+" "+height} role="img" aria-label="Receita diária de vendas confirmadas" onPointerDown={selectAtPointer} onPointerMove={event=>{if(event.pointerType==="mouse")selectAtPointer(event);}}><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="pt-chart-fill"/><stop offset="1" className="pt-chart-fade"/></linearGradient></defs>
+ <svg ref={svg} className="pt-chart-svg" viewBox={"0 0 "+width+" "+height} role="img" aria-label="Receita diária de vendas confirmadas" onPointerDown={selectAtPointer} onPointerMove={event=>{if(event.pointerType==="mouse")selectAtPointer(event);}}><defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" className="pt-chart-fill"/><stop offset="1" className="pt-chart-fade"/></linearGradient></defs>
  {[0,1,2,3,4].map(i=>{const val=max*i/4;return <g key={i}><line className="pt-chart-grid" x1={left} x2={width-right} y1={y(val)} y2={y(val)}/><text className="pt-chart-axis" x={left-6} y={y(val)+4} textAnchor="end">{format(Math.round(val))}</text></g>})}
  {points.length>0&&<><polygon fill={"url(#"+id+")"} points={area}/><polyline className="pt-chart-line" points={line}/>{active&&<circle className="pt-chart-point" cx={x(selected)} cy={y(active.value)} r={4}/>}</>}
- {points.map((p,i)=>(i===0||i===points.length-1||i%Math.max(1,Math.ceil(points.length/5))===0)&&<text key={i} className="pt-chart-axis" x={x(i)} y={height-4} textAnchor="middle">{p.label}</text>)}
+ {points.map((p,i)=>(i===0||i===points.length-1||i%Math.max(1,Math.ceil(points.length/5))===0)&&<text key={i} className="pt-chart-axis" x={x(i)} y={height-4} textAnchor={i===points.length-1?"end":i===0?"start":"middle"}>{p.label}</text>)}
  </svg>
  <div className="pt-chart-controls"><Button aria-label="Dia anterior" disabled={selected<=0} onClick={()=>onSelect(selected-1)}>Anterior</Button><span className="pt-chart-current">{active?.label}</span><Button aria-label="Próximo dia" disabled={selected>=points.length-1} onClick={()=>onSelect(selected+1)}>Próximo</Button></div>
  <label className="pt-chart-slider"><span className="ui-sr-only">Selecionar dia do gráfico</span><input className="pt-chart-range" type="range" min={0} max={Math.max(0,points.length-1)} value={selected} onChange={e=>onSelect(Number(e.currentTarget.value))} aria-valuetext={active?active.label+" "+format(active.value):undefined}/></label>

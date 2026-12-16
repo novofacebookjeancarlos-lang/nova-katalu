@@ -33,7 +33,7 @@
  .pt-dashboard-action { display:inline-flex; align-items:center; justify-content:center; gap:var(--ui-space-2); min-block-size:var(--ui-touch); padding:var(--ui-space-2) var(--ui-space-4); color:var(--ui-color-brand); background:var(--ui-color-surface); border-radius:var(--ui-radius-pill); font-weight:var(--ui-font-weight-semibold); text-decoration:none; }
  .pt-dashboard-action:active { transform:var(--ui-dashboard-press); }
  .pt-revenue-chart { display:grid; gap:var(--ui-space-2); min-inline-size:0; }
- .pt-chart-svg { display:block; inline-size:100%; min-inline-size:0; overflow:visible; touch-action:pan-y; cursor:crosshair; }
+ .pt-chart-svg { display:block; inline-size:100%; min-inline-size:0; aspect-ratio:var(--ui-dashboard-chart-aspect); overflow:visible; touch-action:pan-y; cursor:crosshair; }
  .pt-chart-current { color:var(--ui-color-muted); font-size:var(--ui-font-size-sm); font-variant-numeric:tabular-nums; }
  .pt-chart-fill { stop-color:var(--ui-chart-fill); }
  .pt-chart-fade { stop-color:transparent; }

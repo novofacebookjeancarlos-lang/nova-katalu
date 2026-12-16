@@ -103,6 +103,7 @@
     --ui-dashboard-card-pad: 20px;
     --ui-dashboard-radius: 20px;
     --ui-dashboard-chart-height: 280px;
+    --ui-dashboard-chart-aspect: 5 / 2;
     --ui-dashboard-desktop-control: 36px;
     --ui-dashboard-metric-size: 24px;
     --ui-dashboard-metric-mobile-size: 18px;
