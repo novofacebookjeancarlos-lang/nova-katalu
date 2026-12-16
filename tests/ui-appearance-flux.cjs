@@ -17,7 +17,7 @@ const mock=createServer(async(req,res)=>{
  const chunks=[];for await(const chunk of req)chunks.push(chunk);let body={};try{body=JSON.parse(Buffer.concat(chunks).toString()||"{}");}catch{}
  const url=new URL(req.url,"http://localhost"),key=url.pathname.split("/").at(-1);let data;
  if(key==="save_store_theme_patch"){calls.push({key,body});if(failSave){res.statusCode=400;res.end(JSON.stringify({message:"STORE_CONCURRENT_EDIT",code:"P0001"}));return;}const patch=body.p_patch??body.patch??body.p_theme_patch??{};store.draft={...store.draft,...patch,settings:{...store.draft.settings,...patch.settings}};revision++;data={draft:store.draft,revision};}
- else if(key==="publish_store_if_revision"){calls.push({key,body});store.published=structuredClone(store.draft);data={published:store.published,revision};}
+ else if(key==="publish_store_if_revision"){calls.push({key,body});if(body.p_expected_revision!==revision){res.statusCode=400;res.end(JSON.stringify({message:"STORE_CONCURRENT_EDIT",code:"P0001"}));return;}store.published=structuredClone(store.draft);data=true;}
  else if(key==="public_catalog_window"){calls.push({key,body});data={id:storeId,slug:store.slug,theme:store.published,sales_mode:"catalog",categories:["Casa"],categoryPhotos:{},products,hasMore:false};}
  else if(key==="stores"){data=url.searchParams.get("select")==="published"?{published:store.published}:[store];}
  else data=({user:owner,subscriptions:[{store_id:storeId,status:"active",paid_until:"2099-01-01"}],control_account_allowed:true,merchant_paid_access:true,merchant_billing_locked:false,merchant_plan_limits:{maxProducts:100,maxPhotos:6,productCount:4},products,categories:[{id:categoryId,name:"Casa",photo:null}],merchant_coupons:[]})[key]??[];
@@ -45,7 +45,7 @@ const rows=[];
    await page.evaluate(()=>document.fonts.ready);assert.match(await root.evaluate(e=>getComputedStyle(e).fontFamily),/Inter/);await measure();await snap("01-layout");
    if(width<1024){await page.locator(".pt-editor-group-trigger").click();await page.getByRole("dialog",{name:"Seções de aparência"}).waitFor();await snap("02-sheet");await page.keyboard.press("Escape");await page.getByRole("dialog",{name:"Seções de aparência"}).waitFor({state:"hidden"});}
    await layout("Moda","colecoes");await snap("03-segmentos");await layout("Catálogo clássico","classico");
-   await choose("Página inicial");await snap("04-classico");
+   await choose("Página inicial");await page.getByRole("radio",{name:"3 colunas",exact:true}).check();await snap("04-classico");
    await layout("Vitrine V2","vitrine2");await choose("Página inicial");await page.getByLabel("Mensagem da faixa superior",{exact:true}).fill("Coleção de teste");await snap("05-vitrine2");
    await choose("Cores");await page.getByRole("button",{name:"Lavanda",exact:true}).click();await page.getByRole("textbox",{name:"Código HEX de Principal",exact:true}).fill("#6441db");await page.getByRole("textbox",{name:"Código HEX de Principal",exact:true}).blur();await snap("06-cores");
    await choose("Tipografia e estilo");await page.locator('input[name="storefront-font"]').last().check();await page.getByLabel("Contorno dos cards").selectOption("lg");await snap("07-tipografia");
