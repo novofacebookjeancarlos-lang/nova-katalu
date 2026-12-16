@@ -1,6 +1,6 @@
 import {useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../lib/action-lock";
 import {UiIsland,Button as ActionButton,InlineNotice as InlineStatus,Card as Panel,Field,Input} from "../../ui";
 import {payment,commercialError} from "./client";
 import {money,shortDate} from "./contracts";

@@ -1,5 +1,5 @@
-import {useActionLock} from "../../ui/vitrina/primitives";
-import { ActionFeedback } from "../../ui/vitrina/action-feedback";
+import {useActionLock} from "../../lib/action-lock";
+import {ActionFeedback} from "../../components/action-feedback";
 import { ResilientImage } from "../storefront/shared/resilient-image";
 import { UiIsland, Button, Card, DataList, Field, Input, PageHeader, State, Dialog, Stack, Skeleton } from "../../ui";
 import { EntityIdentity, WorkspaceActions, WorkspaceForm, ActionMenu } from "../../ui/patterns/layout";

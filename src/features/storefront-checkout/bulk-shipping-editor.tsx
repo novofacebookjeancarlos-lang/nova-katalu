@@ -1,7 +1,7 @@
 import {useEffect,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {Package,Ruler,Search,ArrowUpRight} from "lucide-react";
-import {useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../lib/action-lock";
 import {Button, InlineNotice, Input, Select, Skeleton} from "../../ui";
 import {emptyMeasures,readShippingMeasures,ShippingMeasureFields,type ShippingMeasures} from "../../components/merchant/product-shipping-fields";
 

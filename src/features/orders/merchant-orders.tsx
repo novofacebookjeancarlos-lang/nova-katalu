@@ -1,5 +1,5 @@
-import { useActionNotification } from "../../ui/vitrina/action-feedback";
-import {useActionLock} from "../../ui/vitrina/primitives";
+import {useActionNotification} from "../../lib/action-feedback-state";
+import {useActionLock} from "../../lib/action-lock";
 import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, CheckCircle2, Clock3, Search, ShoppingBag, XCircle } from "lucide-react";

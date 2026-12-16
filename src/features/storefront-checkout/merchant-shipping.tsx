@@ -1,10 +1,10 @@
 import { BulkShippingEditor } from "./bulk-shipping-editor";
 import { MerchantDeliveryMode } from "./merchant-delivery-mode";
 import type { DeliveryMode } from "./delivery-mode-client";
-import { useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
+import {useActionNotification,postalCodeError} from "../../lib/action-feedback-state";
 import { MapPin } from "lucide-react";
 import { UiIsland, Stack, PageHeader, Dialog, Button, Input, Choice } from "../../ui";
-import {useActionLock } from "../../ui/vitrina/primitives";
+import {useActionLock } from "../../lib/action-lock";
 
 
 

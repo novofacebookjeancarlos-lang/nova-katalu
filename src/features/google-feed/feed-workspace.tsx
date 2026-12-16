@@ -1,4 +1,4 @@
-import {useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../lib/action-lock";
 import {UiIsland,Card,Button as ActionButton,Input,Select,InlineNotice,Choice} from "../../ui";
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";

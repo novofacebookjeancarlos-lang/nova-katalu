@@ -1,4 +1,4 @@
-import {useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../lib/action-lock";
 import { useEffect,useState,type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { UiIsland, PageHeader, Stack, InlineNotice } from "../../ui";

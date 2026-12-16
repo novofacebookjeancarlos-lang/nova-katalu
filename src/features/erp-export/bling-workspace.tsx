@@ -1,7 +1,7 @@
-import {useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../lib/action-lock";
 import {UiIsland,Stack,Card,Button as ActionButton,Badge,Choice,Input,Field,InlineNotice,Skeleton} from "../../ui";
 import { ArrowDownToLine, ArrowLeft, ArrowRight, Check, Link2, Link2Off, RefreshCw, Settings2 } from "lucide-react";
-import { ActionFeedback } from "../../ui/vitrina/action-feedback";
+import {ActionFeedback} from "../../components/action-feedback";
 
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
