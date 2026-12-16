@@ -17,17 +17,20 @@ export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,c
   return <div className={scope==="sales"&&salesSection!=="all"?"pt-stack":"pt-form-grid"}>
     {scope!=="general"&&salesSection!=="delivery"&&<Card>
       <h2 className="ui-card-title"><CreditCard aria-hidden="true"/> Meios de pagamento</h2>
-      <p>Selecione os meios que sua loja aceita. As logos são exibidas automaticamente no rodapé após salvar.</p>
-      <Choice kind="switch" checked={pix} onChange={e=>{const enabled=e.target.checked;togglePix(enabled);}} label={<>
-        
-        <img className="pt-payment-logo" src={brandAsset("pix")} alt="" width={64} height={36}/><span><strong>Pix</strong><small>Exibir a marca do Pix</small></span>
-      </>}/>
-      <Choice kind="switch" checked={card} onChange={e=>{const enabled=e.target.checked;toggleCard(enabled);}} label={<>
-        <span><strong>Cartão</strong><small>Exibir as bandeiras de cartão no rodapé</small></span>
-      </>}/>
-      {card&&<><div className="pt-payment-logos">{cardPaymentNames.map(name=><img className="pt-payment-logo" key={name} src={brandAsset(name)} alt={paymentLabels[name]} title={paymentLabels[name]}/>)}</div>
-        {!cardPaymentNames.every(name=>payments.includes(name))&&<Button type="button" onClick={()=>toggleCard(true)}>Exibir todas as bandeiras de cartão</Button>}</>}
-      {catalogMode&&<Choice kind="switch" checked={current.cashPayment===true} onChange={e=>{const enabled=e.target.checked;patch({cashPayment:enabled});}} label={<><span><strong>Dinheiro</strong><small>Permitir pagamento em espécie e solicitação de troco</small></span></>}/>}
+      <p className="ui-muted">Selecione os meios aceitos pela sua loja. As marcas aparecem no rodapé após salvar.</p>
+      <div className="pt-payment-options">
+        <div className="pt-payment-option">
+          <Choice kind="switch" checked={pix} onChange={e=>togglePix(e.target.checked)} label={<><span><strong>Pix</strong><small>Exibir a marca do Pix</small></span><img className="pt-payment-logo" src={brandAsset("pix")} alt="" width={64} height={36}/></>}/>
+        </div>
+        <div className="pt-payment-option">
+          <Choice kind="switch" checked={card} onChange={e=>toggleCard(e.target.checked)} label={<span><strong>Cartão</strong><small>Exibir as bandeiras de cartão no rodapé</small></span>}/>
+          {card&&<div className="pt-payment-details">
+            <div className="pt-payment-logos" role="group" aria-label="Bandeiras de cartão">{cardPaymentNames.map(name=><span className="pt-payment-brand" key={name}><img className="pt-payment-logo" src={brandAsset(name)} alt={paymentLabels[name]} title={paymentLabels[name]} width={64} height={36}/></span>)}</div>
+            {!cardPaymentNames.every(name=>payments.includes(name))&&<Button type="button" onClick={()=>toggleCard(true)}>Exibir todas as bandeiras de cartão</Button>}
+          </div>}
+        </div>
+        {catalogMode&&<div className="pt-payment-option"><Choice kind="switch" checked={current.cashPayment===true} onChange={e=>patch({cashPayment:e.target.checked})} label={<span><strong>Dinheiro</strong><small>Permitir pagamento em espécie e solicitação de troco</small></span>}/></div>}
+      </div>
       <p className="ui-muted">{catalogMode?"As opções selecionadas aparecem na sacola e no rodapé. O pagamento é combinado com a loja pelo WhatsApp.":"Esta seleção informa os meios aceitos na vitrine. Na loja virtual, os pagamentos disponíveis no checkout dependem da sua integração."}</p>
     </Card>}
     {scope!=="general"&&catalogMode&&salesSection!=="payment"&&<Card><h2 className="ui-card-title"><Truck aria-hidden="true"/> Entrega e retirada</h2><p>Escolha como os clientes poderão receber os pedidos.</p>
