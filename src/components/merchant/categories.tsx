@@ -1,13 +1,12 @@
-import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../ui/vitrina/primitives";
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { useMemo, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import * as Menu from "@radix-ui/react-dropdown-menu";
-import { Ellipsis, Pencil, Trash2, Tags } from "lucide-react";
-import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
-import "../../ui/vitrina/workspace-list.css";
+import { Pencil, Trash2, Tags } from "lucide-react";
 import type { Category, MerchantProduct } from "./types";
-import { ProductThumbnail } from "../../ui/vitrina/product-thumbnail";
+import { ResilientImage } from "../../features/storefront/shared/resilient-image";
+import { UiIsland, Button, Card, DataList, Field, Input, PageHeader, State, Dialog, Stack } from "../../ui";
+import { EntityIdentity, WorkspaceActions, WorkspaceForm, ActionMenu } from "../../ui/patterns/layout";
 import { productPhotoSources } from "../../lib/product-photo";
 
 export function Categories({ db, shop, categories, products, productCountsReady, removeCategory, refresh, notify }: {
@@ -70,32 +69,20 @@ export function Categories({ db, shop, categories, products, productCountsReady,
     } catch { setError("Não foi possível salvar a alteração. Tente novamente."); } finally { lock.release();setBusy(false); }
   }
 
-  return <section className="vt-management vt-categories" aria-label="Gerenciar categorias">
-    <header className="vt-management-heading"><div><h2>Gerenciar categorias</h2><p>Encontre e organize os produtos de cada categoria.</p></div><button type="button" className="vt-management-primary" onClick={() => { setError(""); setAction({ type: "new" }); }}>Nova categoria</button></header>
-    <div className="vt-list">
-      <div className="vt-toolbar"><label>Buscar categorias<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label></div>
-      {filtered.length ? <div className="vt-scroll"><table>
-        <thead><tr><th scope="col">Categoria</th><th scope="col">Produtos</th><th scope="col" data-table-actions>Ações</th></tr></thead>
-        <tbody>{filtered.map(category => <tr key={category.id}>
-          <th scope="row"><span className="vt-entity"><ProductThumbnail sources={covers.get(category.id)} size={48} kind="category"/><span className="vt-entity-copy"><strong>{category.name}</strong><small>{category.photo?"Foto da categoria":covers.has(category.id)?"Foto de produto relacionado":"Sem imagem disponível"}</small></span></span></th><td>{productCountsReady ? counts.get(category.id) ?? 0 : <span aria-label="Contagem indisponível">—</span>}</td>
-          <td data-table-actions><Menu.Root>
-            <Menu.Trigger className="vt-secondary vt-entity-action" aria-label={`Gerenciar ${category.name}`}><Ellipsis size={17} aria-hidden="true" /><span>Gerenciar</span></Menu.Trigger>
-            <Menu.Portal><Menu.Content className="products-menu" data-admin-appearance="tailadmin" sideOffset={6} align="end">
-              <Menu.Item onSelect={() => { setError(""); setAction({type:"edit",category}); }}><Pencil size={15} aria-hidden="true"/> Editar</Menu.Item>
-              <Menu.Item className="vt-menu-danger" onSelect={() => { setError(""); setAction({type:"delete",category}); }}><Trash2 size={15} aria-hidden="true"/> Excluir</Menu.Item>
-            </Menu.Content></Menu.Portal>
-          </Menu.Root></td>
-        </tr>)}</tbody>
-      </table></div> : <div className="products-empty"><Tags size={22} aria-hidden="true"/><p>{search.trim() ? "Nenhuma categoria corresponde à busca." : "Crie uma categoria para organizar os produtos da loja."}</p></div>}
-    </div>
-    {action && <WorkspaceDrawer description={action.type === "delete" ? "Revise a categoria antes de excluir." : "Organize os produtos da loja por categoria."} title={action.type === "new" ? "Nova categoria" : action.type === "edit" ? "Editar categoria" : "Excluir categoria"} busy={busy} onClose={() => setAction(undefined)}>
-      <form onSubmit={submit}>
-        {action.type === "delete" ? <p>Excluir a categoria <strong>{name}</strong>?</p> : <label>Nome<input name="name" required maxLength={100} defaultValue={name} /></label>}
-        <ActionFeedback kind="error" message={error}/>
-        <footer><button className="vt-secondary" type="button" disabled={busy} onClick={() => setAction(undefined)}>Cancelar</button>
-          <ActionButton type="submit" variant={action.type==="delete"?"danger":"primary"} busy={busy} feedback={{busyLabel:action.type==="delete"?"Excluindo…":"Salvando…"}}>{action.type === "delete" ? "Excluir" : "Salvar categoria"}</ActionButton>
-        </footer>
-      </form>
-    </WorkspaceDrawer>}
-  </section>;
+  return <UiIsland><Stack>
+    <PageHeader title="Categorias" description="Encontre e organize os produtos de cada categoria." action={<Button variant="primary" onClick={()=>{setError("");setAction({type:"new"});}}>Nova categoria</Button>}/>
+    <Card><Field label="Buscar categorias"><Input type="search" value={search} onChange={event=>setSearch(event.target.value)}/></Field>
+      {filtered.length?<DataList caption="Lista de categorias" rows={filtered} rowKey={category=>category.id} columns={[
+        {key:"name",label:"Categoria",render:category=><EntityIdentity image={<ResilientImage sources={covers.get(category.id)??[]} alt="" loading="lazy" className="pt-entity-image" fallback={<Tags aria-hidden="true"/>}/>} description={category.photo?"Foto da categoria":covers.has(category.id)?"Foto de produto relacionado":"Sem imagem disponível"}>{category.name}</EntityIdentity>},
+        {key:"products",label:"Produtos",render:category=>productCountsReady?counts.get(category.id)??0:<span aria-label="Contagem indisponível">—</span>},
+        {key:"actions",label:"Ações",render:category=><ActionMenu label={"Gerenciar "+category.name}><Button onClick={()=>{setError("");setAction({type:"edit",category});}}><Pencil aria-hidden="true"/>Editar</Button><Button variant="danger" onClick={()=>{setError("");setAction({type:"delete",category});}}><Trash2 aria-hidden="true"/>Excluir</Button></ActionMenu>}
+      ]}/>:<State kind="empty" title={search.trim()?"Nenhuma categoria corresponde à busca.":"Nenhuma categoria cadastrada"} description={search.trim()?"Experimente outro termo de busca.":"Crie uma categoria para organizar os produtos da loja."}/>}
+    </Card>
+    {action&&<Dialog open description={action.type==="delete"?"Revise a categoria antes de excluir.":"Organize os produtos da loja por categoria."} title={action.type==="new"?"Nova categoria":action.type==="edit"?"Editar categoria":"Excluir categoria"} busy={busy} onClose={()=>setAction(undefined)}>
+      <WorkspaceForm onSubmit={submit}>{action.type==="delete"?<p>Excluir a categoria <strong>{name}</strong>?</p>:<Field label="Nome"><Input name="name" required maxLength={100} defaultValue={name}/></Field>}
+        <ActionFeedback kind="error" className="ui-field-error" message={error}/>
+        <WorkspaceActions><Button disabled={busy} onClick={()=>setAction(undefined)}>Cancelar</Button><Button type="submit" variant={action.type==="delete"?"danger":"primary"} busy={busy}>{busy?(action.type==="delete"?"Excluindo…":"Salvando…"):action.type==="delete"?"Excluir":"Salvar categoria"}</Button></WorkspaceActions>
+      </WorkspaceForm>
+    </Dialog>}
+  </Stack></UiIsland>;
 }

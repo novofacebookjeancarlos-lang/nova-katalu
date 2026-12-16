@@ -1,0 +1,29 @@
+# Emenda nº 12 — reconstrução integrada do painel do lojista
+
+Autorização do proprietário: reconstrução integral sem aprovações intermediárias; entrega única e publicação somente após autorização final. Substitui a publicação por tela. Branch `reconstrucao-visual/lojista-integral`, derivada de #335 `19ea7be2b04b79a9567576356cc987e70d9431c2`, incluindo #332 `d4677039b650ae6630e863d367f1e82d8cdfade4` e fundação publicada `9f4a9678ec035ead014461c31081f59a27574c92`. PRs originais preservados. Main/produção intocadas.
+
+Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dashboard aprovado. Inter 400/500/600, rail 240px, um AdminShell, componentes oficiais, skeleton antes do primeiro paint. Não alterar RLS, consultas, permissões, APIs, pagamentos, assinaturas ou vitrines públicas. Recursos em standby permanecem desativados.
+
+## Inventário inicial (navigation-model.ts, shop-editor.tsx e rotas)
+
+| Área | Destinos/estados reais | Referência Flux | Situação |
+|---|---|---|---|
+| Dashboard | visao-geral, métricas, gráficos, erro, skeleton | overview/dashboard.jpg | herdado, dirigido aprovado |
+| Aparência | configuracao/aparencia, layouts, cores, fontes, banners, prévia/publicação | system/settings--appearance.jpg, apps/files.jpg | herdado, dirigido aprovado |
+| Produtos | produtos, novo, edição, duplicar, arquivar/restaurar, filtros, seleção, lote, fotos, variações | commerce/products*.jpg | pendente |
+| Categorias | categorias, busca, capa, contagem, criar/editar/excluir | commerce/products--category.jpg | migrado, validar |
+| Clientes | clientes, busca, CSV, CRUD, histórico | commerce/customers*.jpg | migrado, validar |
+| Estoque | estoque, movimentações | commerce/products.jpg | pendente |
+| Importação | importar, planilha/ZIP, erros, progresso | apps/files.jpg | pendente |
+| Compras | compras/fornecedores | commerce/orders.jpg | pendente |
+| Pedidos | pedidos, catalogo-pedidos, loja-pedidos, detalhes | commerce/orders*.jpg | pendente |
+| Financeiro | faturamento, contas-pagar, relatórios | finance/billing.jpg, overview/charts.jpg | pendente |
+| Minha loja | configurar-loja, configuracao/configurar, catalogo-config, loja-config, loja-frete, loja-integracoes, marketing, dominio, previa | system/settings.jpg, apps/wizard.jpg, apps/forms.jpg | pendente |
+| Recursos | marketplaces, ia, upgrades, bling, google_feed, bulk_ai, erp_export | system/settings.jpg | standby: não habilitar; inventariar componentes |
+| Conta | /conta, dados, email, senha, privacidade, suporte, /checkout redireciona ao painel | profile/profile.jpg, system/support.jpg | pendente |
+
+## Progresso
+- Integração iniciada no SHA acima.
+- Categorias e Clientes: migração da apresentação a UiIsland, DataList responsiva, Dialog, Field/Input, Button e componentes compartilhados. Mesmas funções de leitura e escrita, sem mudanças de contrato. CSS compartilhado antigo mantido onde outros consumidores ainda usam. customers.css deve ser removido após auditoria de importadores.
+- Validar escopo exato da fundação para candidato integrado; nenhuma exclusão ampla. Revisar sete ocorrências Semgrep herdadas (dois scripts de relatório) sem dispensar verificações.
+- Não considerar conclusão antes de todos os módulos, evidências em sete resoluções, testes críticos e autorização final.

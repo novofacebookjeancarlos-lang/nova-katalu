@@ -39,3 +39,12 @@ export function AdminCriticalLinks(){
  useEffect(()=>{prepareInter();},[]);
  return <><link data-admin-critical rel="stylesheet" blocking="render" href={criticalTokens}/><link data-admin-critical rel="stylesheet" blocking="render" href={criticalLayout}/><link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></>;
 }
+
+export function EntityIdentity({image,children,description}:{image:ReactNode;children:ReactNode;description?:ReactNode}){
+ return <span className="pt-entity"><span className="pt-entity-thumb" aria-hidden="true">{image}</span><span className="pt-entity-copy"><strong>{children}</strong>{description&&<small className="pt-entity-caption">{description}</small>}</span></span>;
+}
+export function WorkspaceActions({children}:{children:ReactNode}){return <div className="pt-workspace-actions">{children}</div>;}
+export function WorkspaceForm({children,onSubmit}:{children:ReactNode;onSubmit:React.FormEventHandler<HTMLFormElement>}){return <form className="pt-workspace-form" onSubmit={onSubmit}>{children}</form>;}
+export function ActionMenu({label,children}:{label:string;children:ReactNode}){
+ return <details className="pt-action-menu"><summary className="pt-action-trigger" aria-label={label}><span aria-hidden="true">•••</span></summary><div className="pt-action-content" onClick={event=>{if((event.target as HTMLElement).closest("button:not(:disabled)"))event.currentTarget.parentElement?.removeAttribute("open");}}>{children}</div></details>;
+}

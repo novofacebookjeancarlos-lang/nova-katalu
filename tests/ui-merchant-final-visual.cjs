@@ -110,11 +110,11 @@ async function assertScreenshot(page,section,mode,width){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"overflow "+section+" "+mode+" "+width);
  if(section==="produtos"){await page.locator(".vt-product-list").waitFor();assert.ok(await page.locator(".vt-product-list .product-thumbnail img").count()>=2,"products display genuine images");}
  if(section==="categorias"){
-  await page.locator(".vt-categories .vt-entity").first().waitFor();
-  await page.locator(".vt-categories .product-thumbnail img").nth(1).waitFor();
-  assert.equal(await page.locator(".vt-categories .product-thumbnail img").count(),2,"foto de produto da categoria para cada categoria com produto");
+  await page.locator(".pt-entity").first().waitFor();
+  await page.locator(".pt-entity-thumb img").nth(1).waitFor();
+  assert.equal(await page.locator(".pt-entity-thumb img").count(),2,"foto de produto da categoria para cada categoria com produto");
   assert.equal(await page.getByRole("button",{name:"Gerenciar Camisas"}).count(),1);
-  const actions=page.locator(".vt-categories").getByRole("button",{name:/^Gerenciar /});
+  const actions=page.getByRole("button",{name:/^Gerenciar /});
   assert.equal(await actions.count(),3,"uma ação de gerenciamento por categoria");
   const actionGeometry=await actions.evaluateAll(buttons=>buttons.map(button=>{
    const label=button.querySelector("span"),range=document.createRange();
@@ -126,7 +126,7 @@ async function assertScreenshot(page,section,mode,width){
   }));
   assert.ok(actionGeometry.every(x=>x.text==="Gerenciar"&&x.lines===1&&x.fits&&x.width>=44&&x.height>=40), "Gerenciar deve caber em uma linha: "+JSON.stringify(actionGeometry));
   console.log("CATEGORY_ACTION_GEOMETRY",width,mode,JSON.stringify(actionGeometry));
-  assert.equal(await page.locator('.vt-categories .product-thumbnail svg').count(),1,"categoria sem foto tem ícone fallback");
+  assert.equal(await page.locator('.pt-entity-thumb svg').count(),1,"categoria sem foto tem ícone fallback");
  }
  if(section==="estoque"){
   const list=width<=610?".vt-stock-mobile-list:not(.vt-stock-history-cards)":".vt-stock-desktop-table";
@@ -136,7 +136,7 @@ async function assertScreenshot(page,section,mode,width){
  }
  if(section==="clientes"){
   await page.getByRole("region",{name:"Tabela de clientes"}).waitFor();
-  assert.equal(await page.locator(".vt-customers-table .vt-contact-avatar").count(),2);
+  assert.equal(await page.locator(".pt-entity-thumb").count(),2);
   assert.equal(await page.getByRole("button",{name:"Gerenciar Carla Teste"}).count(),1);
  }
  if(section==="faturamento"){
