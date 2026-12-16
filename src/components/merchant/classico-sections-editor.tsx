@@ -38,8 +38,9 @@ export function ClassicoSectionsEditor({
     onUploadChange("classic-category-save", true);
     setErrors(currentErrors => ({ ...currentErrors, [category.id]: "" }));
     try {
-      const { error, data } = await db.from("categories").update({ photo })
-        .eq("id", category.id).eq("store_id", catalog.id).select("id").single();
+      const { error, data } = await db.rpc("commercial_category_mutation_with_photo",{
+          shop:catalog.id,mutation:"edit",category_id:category.id,category_name:null,category_photo:photo
+        });
       if (error || !data) throw new Error("Não foi possível salvar a foto da categoria.");
       onCoverChanged(category.name, photo);
       await refresh();
