@@ -119,6 +119,12 @@
     --ui-dashboard-chart-height: 280px;
     --ui-dashboard-chart-aspect: 5 / 2;
     --ui-editor-nav-width: 172px;
+    --ui-setup-rail-width: 240px;
+    --ui-setup-content-min: 420px;
+    --ui-payment-logo-width: 64px;
+    --ui-payment-logo-height: 36px;
+    --ui-action-menu-width: 192px;
+    --ui-skeleton-pulse: 1.4s;
     --ui-editor-option-min: 148px;
     --ui-editor-font-option-min: 180px;
     --ui-editor-preview-width: 390px;

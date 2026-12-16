@@ -36,7 +36,7 @@
  .pt-editor-column-option { display:grid; justify-items:center; align-content:center; gap:var(--ui-space-1); padding:var(--ui-space-2); min-block-size:var(--ui-editor-choice-min); border:var(--ui-border-width) solid var(--ui-color-control-border); border-radius:var(--ui-radius-sm); cursor:pointer; }
  .pt-editor-column-icon { inline-size:var(--ui-touch); block-size:var(--ui-space-6); stroke:currentColor; fill:none; }
  .pt-editor-list { display:grid; gap:var(--ui-space-2); list-style:none; padding:0; min-inline-size:0; }
- .pt-editor-list-row { display:flex; align-items:center; flex-wrap:wrap; gap:var(--ui-space-1); padding:var(--ui-space-2); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-sm); }
+ .pt-editor-list-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--ui-space-2); padding:var(--ui-space-2); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-sm); }
  .pt-editor-icon-button { padding:var(--ui-space-2); }
  .pt-editor-switch { display:flex; gap:var(--ui-space-2); align-items:center; min-block-size:var(--ui-touch); padding:var(--ui-space-2); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-sm); cursor:pointer; }
  .pt-editor-media,.pt-editor-media-card,.pt-editor-banner-item { display:grid; align-content:start; gap:var(--ui-space-2); padding:var(--ui-space-3); min-inline-size:0; border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); }
@@ -59,4 +59,6 @@
  .pt-editor-preview-window { font-synthesis:initial; font-optical-sizing:initial; letter-spacing:normal; inline-size:100%; min-inline-size:0; max-block-size:var(--ui-editor-preview-height); overflow:auto; overscroll-behavior:contain; background:var(--ui-color-surface); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); container-type:inline-size; margin-inline:auto; }
  .pt-editor-preview-window[data-view="mobile"] { max-inline-size:var(--ui-editor-preview-width); }
  @media (prefers-reduced-motion: reduce) { .pt-editor-layout-option,.pt-editor-font-option { transition:none; } }
+ .pt-editor-order-actions { display:flex; align-items:center; gap:var(--ui-space-1); }
+ .pt-editor-switch > span { display:grid; gap:var(--ui-space-1); min-inline-size:0; overflow-wrap:anywhere; }
 }

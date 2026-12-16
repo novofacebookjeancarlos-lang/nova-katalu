@@ -20,16 +20,16 @@ function DnsField({label,value,fullName}:{label:string;value:string;fullName?:st
   try{await navigator.clipboard.writeText(value);setFeedback(label+" copiado.");}
   catch{setFeedback("Selecione o texto para copiar manualmente.");}
  }
- return <div className="pt-stack"><dt>{label}</dt><dd>
-  <span className="pt-workspace-actions"><code>{value}</code><ActionButton type="button" variant="secondary" aria-label={"Copiar "+label.toLowerCase()+" "+value} onClick={()=>void copy()}><Copy size={15} aria-hidden="true"/></ActionButton></span>
-  {fullName&&<small className="pt-entity-copy">Nome completo: {fullName}</small>}
-  {feedback&&<small role="status" className="pt-entity-copy">{feedback}</small>}
+ return <div className="pt-dns-field"><dt>{label}</dt><dd>
+  <span className="pt-dns-value"><code>{value}</code><ActionButton className="pt-dns-copy" type="button" variant="secondary" aria-label={"Copiar "+label.toLowerCase()+" "+value} onClick={()=>void copy()}><Copy size={15} aria-hidden="true"/></ActionButton></span>
+  {fullName&&<small className="ui-muted">Nome completo: {fullName}</small>}
+  {feedback&&<small role="status" className="ui-muted">{feedback}</small>}
  </dd></div>;
 }
 function DnsRecord({type,fullName,zone,value}:{type:"CNAME"|"TXT";fullName:string;zone:string;value:string}){
  const normalized=fullName.replace(/\.$/,"");
  const relative=normalized.toLowerCase().endsWith("."+zone.toLowerCase())?normalized.slice(0,-(zone.length+1)):normalized;
- return <dl className="ui-card"><div><dt>Tipo</dt><dd className="ui-muted">{type}</dd></div>
+ return <dl className="ui-card pt-dns-record"><div className="pt-dns-field"><dt>Tipo</dt><dd className="ui-muted">{type}</dd></div>
   <DnsField key={relative} label="Nome" value={relative} fullName={relative===normalized?undefined:normalized}/>
   <DnsField key={value} label="Valor" value={value}/>
  </dl>;

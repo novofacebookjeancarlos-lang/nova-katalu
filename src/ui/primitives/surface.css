@@ -2,7 +2,7 @@
   @keyframes ui-reveal { from { transform:var(--ui-dashboard-enter); opacity:0; } to { transform:none; opacity:1; } }
   .ui-card { display:grid; align-content:start; gap:var(--ui-space-3); min-inline-size:0; padding:var(--ui-space-4); background:var(--ui-color-surface); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); box-shadow:var(--ui-shadow-card); }
   .ui-card[data-density="compact"] { padding:var(--ui-space-2); gap:var(--ui-space-1); }
-  .ui-card[data-density="compact"] .ui-card-title { font-size:var(--ui-font-size-sm); }
+  .ui-card[data-density="compact"] .ui-card-title { display:flex; flex-wrap:wrap; align-items:center; gap:var(--ui-space-2); min-inline-size:0; font-size:var(--ui-font-size-sm); }
   .ui-card-title { font-size:var(--ui-font-size-lg); line-height:var(--ui-leading-tight); font-weight:var(--ui-font-weight-semibold); }
   .ui-muted { color:var(--ui-color-muted); font-size:var(--ui-font-size-sm); }
   .ui-badge { display:inline-flex; align-items:center; justify-self:start; gap:var(--ui-space-1); padding:var(--ui-space-1) var(--ui-space-2); border-radius:var(--ui-radius-pill); font-size:var(--ui-font-size-sm); font-weight:var(--ui-font-weight-medium); background:var(--ui-color-disabled-bg); color:var(--ui-color-text); }
@@ -23,4 +23,12 @@
   .ui-state[data-kind="error"] .ui-state-icon { color:var(--ui-color-danger); }
   .ui-state[data-kind="success"] .ui-state-icon { color:var(--ui-color-success); }
   .ui-loading { color:var(--ui-color-muted); }
+  .ui-card-title > svg { inline-size:var(--ui-icon); block-size:var(--ui-icon); flex:none; }
+  .ui-card > p { overflow-wrap:anywhere; }
+  .ui-skeleton-group { min-inline-size:0; }
+  .ui-skeleton-group > .ui-skeleton:nth-of-type(2) { inline-size:var(--ui-boot-line-long); }
+  .ui-skeleton-group > .ui-skeleton:nth-of-type(3) { inline-size:var(--ui-boot-line-short); }
+  .ui-loading { display:inline-block; inline-size:var(--ui-logo-width); max-inline-size:100%; block-size:var(--ui-skeleton-height); border-radius:var(--ui-radius-sm); background:var(--ui-color-disabled-bg); }
+  @keyframes ui-skeleton-pulse { 50% { opacity:.65; } }
+  @media (prefers-reduced-motion: no-preference) { .ui-skeleton,.ui-loading { animation:ui-skeleton-pulse var(--ui-skeleton-pulse) var(--ui-ease) infinite; }
 }

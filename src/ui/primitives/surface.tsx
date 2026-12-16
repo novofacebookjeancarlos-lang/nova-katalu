@@ -20,6 +20,6 @@ export function State({kind,title,description,action}:{kind:"empty"|"error"|"suc
   const Icon=kind==="empty"?Inbox:kind==="error"?AlertCircle:CheckCircle2;
   return <div className="ui-state" data-kind={kind}><Icon className="ui-state-icon" aria-hidden="true"/><strong className="ui-state-title">{title}</strong><p>{description}</p>{action}</div>;
 }
-export function Loading({label="Carregando"}:{label?:string}){return <span className="ui-loading" role="status">{label}…</span>;}
+export function Loading({label="Carregando"}:{label?:string}){return <span className="ui-loading" role="status" aria-label={label}/>;}
 
 export function InlineNotice({tone="info",children}:{tone?:"info"|"success"|"warning"|"danger";children:ReactNode}){const Icon=icons[tone];return <div className="ui-notice" data-tone={tone} role={tone==="danger"?"alert":"status"}><Icon className="ui-notice-icon" aria-hidden="true"/><div className="ui-notice-body">{children}</div></div>;}

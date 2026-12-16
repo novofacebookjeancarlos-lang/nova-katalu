@@ -14,18 +14,18 @@ export function FooterSettingsEditor({value,onChange,whatsapp,onWhatsappChange,c
   const toggleCard=(enabled:boolean)=>patch({payments:paymentNames.filter(name=>name==="pix"?pix:enabled)});
   const texts=[["about","Quem somos"],["privacy","Política de privacidade"],["returns","Trocas e devoluções"],["shipping","Frete e entregas"],["measures","Medidas / guia de tamanhos"],["faq","Perguntas frequentes"]] as const;
   const contacts=[["email","E-mail"],["phone","Telefone"],["address","Endereço comercial"],["hours","Horário de atendimento"],["document","CNPJ / identificação da empresa"]] as const;
-  return <div className="pt-form-grid">
+  return <div className={scope==="sales"&&salesSection!=="all"?"pt-stack":"pt-form-grid"}>
     {scope!=="general"&&salesSection!=="delivery"&&<Card>
       <h2 className="ui-card-title"><CreditCard aria-hidden="true"/> Meios de pagamento</h2>
       <p>Selecione os meios que sua loja aceita. As logos são exibidas automaticamente no rodapé após salvar.</p>
       <Choice kind="switch" checked={pix} onChange={e=>{const enabled=e.target.checked;togglePix(enabled);}} label={<>
         
-        <img src={brandAsset("pix")} alt="" width={50} height={32}/><span><strong>Pix</strong><small>Exibir a marca do Pix</small></span>
+        <img className="pt-payment-logo" src={brandAsset("pix")} alt="" width={64} height={36}/><span><strong>Pix</strong><small>Exibir a marca do Pix</small></span>
       </>}/>
       <Choice kind="switch" checked={card} onChange={e=>{const enabled=e.target.checked;toggleCard(enabled);}} label={<>
         <span><strong>Cartão</strong><small>Exibir as bandeiras de cartão no rodapé</small></span>
       </>}/>
-      {card&&<><div className="pt-workspace-actions">{cardPaymentNames.map(name=><img key={name} src={brandAsset(name)} alt={paymentLabels[name]} title={paymentLabels[name]}/>)}</div>
+      {card&&<><div className="pt-payment-logos">{cardPaymentNames.map(name=><img className="pt-payment-logo" key={name} src={brandAsset(name)} alt={paymentLabels[name]} title={paymentLabels[name]}/>)}</div>
         {!cardPaymentNames.every(name=>payments.includes(name))&&<Button type="button" onClick={()=>toggleCard(true)}>Exibir todas as bandeiras de cartão</Button>}</>}
       {catalogMode&&<Choice kind="switch" checked={current.cashPayment===true} onChange={e=>{const enabled=e.target.checked;patch({cashPayment:enabled});}} label={<><span><strong>Dinheiro</strong><small>Permitir pagamento em espécie e solicitação de troco</small></span></>}/>}
       <p className="ui-muted">{catalogMode?"As opções selecionadas aparecem na sacola e no rodapé. O pagamento é combinado com a loja pelo WhatsApp.":"Esta seleção informa os meios aceitos na vitrine. Na loja virtual, os pagamentos disponíveis no checkout dependem da sua integração."}</p>

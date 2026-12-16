@@ -72,14 +72,14 @@ export function BasicStoreSetup({db,catalog,published,saving,save,publish}:{
       <Link className="ui-button" to="/painel" search={{secao:"categorias"}}><Tags size={20}/><span><strong>Categorias</strong><small>Organizar a loja</small></span><ArrowRight size={16}/></Link>
       <Link className="ui-button" to="/painel" search={{secao:"produtos"}}><Package size={20}/><span><strong>Produtos</strong><small>Cadastrar itens para vender</small></span><ArrowRight size={16}/></Link></div>
       <Button type="button" variant="secondary" onClick={()=>{setFinished(false);go(0);}}>Revisar configuração</Button>
-    </section>:<div className="pt-product-layout">
-      <aside className="ui-card" aria-label="Etapas da configuração"><div className="pt-workspace-actions"><strong>Etapa {index+1} de {setupSteps.length}</strong><span>{Math.round((index+1)/setupSteps.length*100)}%</span></div>
-        <progress max={setupSteps.length} value={index+1} aria-label="Progresso da configuração"/>
-        <ol className="pt-workspace-list">{setupSteps.map((item,i)=><li key={item.id}><Button type="button" disabled={i>index||locked} aria-current={i===index?"step":undefined} onClick={()=>go(i)}><span className="ui-badge">{i<index?<Check size={15}/>:i+1}</span>{item.label}</Button></li>)}</ol>
+    </section>:<div className="pt-setup-layout">
+      <aside className="ui-card pt-setup-rail" aria-label="Etapas da configuração"><div className="pt-setup-heading"><strong>Etapa {index+1} de {setupSteps.length}</strong><span>{Math.round((index+1)/setupSteps.length*100)}%</span></div>
+        <progress className="pt-setup-progress" max={setupSteps.length} value={index+1} aria-label="Progresso da configuração"/>
+        <ol className="pt-workspace-list">{setupSteps.map((item,i)=><li key={item.id}><Button className="pt-setup-step" type="button" disabled={i>index||locked} aria-current={i===index?"step":undefined} onClick={()=>go(i)}><span className="ui-badge">{i<index?<Check size={15}/>:i+1}</span>{item.label}</Button></li>)}</ol>
         <p>As informações são salvas ao avançar. Você pode voltar a esta página quando quiser.</p>
       </aside>
-      <section className="ui-card" aria-labelledby="bs-step-title">
-        <h2 id="bs-step-title" ref={heading} tabIndex={-1}>{step.label}</h2>
+      <section className="ui-card pt-setup-main" aria-labelledby="bs-step-title">
+        <h2 className="ui-card-title" id="bs-step-title" ref={heading} tabIndex={-1}>{step.label}</h2>
         <form className="pt-workspace-form" id="bs-form" onSubmit={event=>void next(event)}>
           {step.id==="identity"&&<><p>Informe como os clientes identificarão e entrarão em contato com sua empresa.</p>
             <fieldset disabled={locked} className="pt-form-fieldset">

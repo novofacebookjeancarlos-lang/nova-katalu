@@ -1,5 +1,10 @@
 # STATUS — Nova Katáluu
 
+## 16/12/2026 — correções visuais incrementais em produção (ordem do proprietário)
+
+- Base publicada PR #336: `91e2e871364674916788a8df0e1e4f0e07220a57`. O proprietário autorizou correções visuais diretas na main, sem homologação extensa, matrizes ou comparação de pixels manual; manter workflow de publicação, build, segredos, destino, health check e demais proteções existentes. Esta decisão substitui apenas a política anterior de homologação extensa para acabamento visual, não contratos comerciais ou de segurança.
+- Lote inicial fundamentado nos oito prints: estrutura responsiva do editor por espaço do container, rótulos obrigatórios, Choice e Card, marcas de pagamento compactas, progresso e etapas, DNS, ordenação, ActionMenu em popover top layer (não expande linhas nem é cortado pela tabela), placeholders e feedback de movimento com preferência reduzida. Estilos da fundação dentro das Shadow DOMs; sem importar estilos públicos, alterar dados, APIs, integrações ou Control. Sem novo tema. Inspeção estática de consumidores das rotas do lojista; sem afirmar revisão visual completa de cada tela. Build/deploy/health check a confirmar no pipeline automático.
+
 ## 16/12/2026 — correção final de contraste do Button (homologação do SHA integrado pendente)
 
 - Run 49791517707, SHA `3a97c3a0073d2792dd2914c7848d94b66b8e3c1a`: jornada integral nas quatro larguras concluída funcionalmente; seis violações WCAG AA de contraste nas integrações (768/1440/1920), sem outras falhas na execução. Causa: interpolação de background-color durante mudança instantânea da cor do texto entre estados habilitado/desabilitado. Correção na autoridade única `src/ui/primitives/button.css`: manter transição de transform e atualizar fundo/texto conjuntamente, sem modificar tokens, dimensões, lógica ou estados.

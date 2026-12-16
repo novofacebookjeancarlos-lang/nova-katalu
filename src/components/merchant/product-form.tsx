@@ -175,7 +175,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
   return <UiIsland><section className="pt-stack" data-product-editor>
     <header className="pt-page-header">
       <div className="pt-page-copy">
-        <Button type="button" variant="secondary" onClick={close} disabled={busy || uploads > 0}><ArrowLeft size={16} aria-hidden="true" /> Produtos</Button>
+        <Button className="pt-product-back" type="button" variant="secondary" onClick={close} disabled={busy || uploads > 0}><ArrowLeft size={16} aria-hidden="true" /> Produtos</Button>
         <Title className="pt-page-title">{copying ? "Duplicar produto" : product ? "Editar produto" : "Novo produto"}</Title>{name.trim() && <EntityIdentity image={<ResilientImage sources={[photos[0]||options.find(v=>v.photo)?.photo||""]} alt="" className="pt-entity-image" fallback={<Camera aria-hidden="true"/>}/>}>{name}</EntityIdentity>}<p>Os campos com * são obrigatórios.</p>
       </div>
       <ProductEditorActions formId={`editor-${id}`} busy={busy} uploads={uploads} changed={changed} onClose={close} onDiscard={()=>{clear();close();}}/>
@@ -189,7 +189,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     <form id={`editor-${id}`} className="pt-product-form" noValidate onSubmit={save}>
       <fieldset className="pt-product-fields" data-section="identity" hidden={section !== "identity"} id={`product-${id}-identity`} disabled={busy}>
         <legend className="pt-editor-legend">Informações do produto</legend>
-        <label className="pt-form-label">Nome <span aria-hidden="true">*</span> <Input name="name" required maxLength={120} value={name} onChange={event => change("name", event.target.value)} /></label>
+        <label className="pt-form-label"><span>Nome<span className="ui-required" aria-hidden="true">*</span></span><Input name="name" required maxLength={120} value={name} onChange={event => change("name", event.target.value)} /></label>
         <label className="pt-form-label">Descrição <Textarea name="description" rows={5} value={draft.description} onChange={event => change("description", event.target.value)} /></label>
         <label className="pt-form-label">Categoria <Select name="category" value={category} onChange={event => change("category", event.target.value)}>
           <option value="">Sem categoria</option>{categories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}
@@ -220,7 +220,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       <fieldset className="pt-product-fields" data-section="prices" hidden={section !== "prices"} id={`product-${id}-prices`} disabled={busy}>
         <legend className="pt-editor-legend">Preços</legend>
         <div className="pt-form-grid">
-          <label className="pt-form-label">Preço (R$) <span aria-hidden="true">*</span> <Input name="price" type="number" min="0" max="21474836.47" step="0.01" required
+          <label className="pt-form-label"><span>Preço (R$)<span className="ui-required" aria-hidden="true">*</span></span><Input name="price" type="number" min="0" max="21474836.47" step="0.01" required
             value={price} onChange={event => change("price", event.target.value)} /></label>
           <label className="pt-form-label">Custo unitário (R$) <Input name="cost" type="number" min="0" max="21474836.47" step="0.01"
             value={draft.cost} onChange={event => change("cost", event.target.value)} /></label>
@@ -230,7 +230,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       </fieldset>
       <fieldset className="pt-product-fields" data-section="stock" hidden={section !== "stock"} id={`product-${id}-stock`} disabled={busy}>
         <legend className="pt-editor-legend">{withOptions ? "Tamanhos, cores e opções" : "Estoque do produto"}</legend>
-        <div hidden={withOptions}><label className="pt-form-label">{editingExisting ? "Saldo atual (somente leitura)" : "Estoque inicial"} <Input name="stock" type="number" min="0" max="2147483647" step="1"
+        <div hidden={withOptions}><label className="pt-form-label"><span>{editingExisting ? "Saldo atual (somente leitura)" : "Estoque inicial"}{!editingExisting&&!withOptions&&<span className="ui-required" aria-hidden="true">*</span>}</span><Input name="stock" type="number" min="0" max="2147483647" step="1"
           disabled={withOptions || editingExisting} required={!editingExisting && !withOptions} value={draft.stock} onChange={event => change("stock", event.target.value)} /></label></div>
         <div className="pt-form-grid">
           <label className="pt-form-label">Código do produto (SKU) <Input name="sku" maxLength={120} value={draft.sku} onChange={event => change("sku", event.target.value)} /></label>
