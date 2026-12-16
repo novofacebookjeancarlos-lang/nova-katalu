@@ -18,7 +18,7 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 | Compras | compras/fornecedores | commerce/orders.jpg | migrado; validar |
 | Pedidos | pedidos, catalogo-pedidos, loja-pedidos, detalhes | commerce/orders*.jpg | listagem, detalhes e envio migrados; validar |
 | Financeiro | faturamento, contas-pagar, relatórios | finance/billing.jpg, overview/charts.jpg | migrado; validar |
-| Minha loja | configurar-loja, configuracao/configurar, catalogo-config, loja-config, loja-frete, loja-integracoes, marketing, dominio, previa | system/settings.jpg, apps/wizard.jpg, apps/forms.jpg | Dados/contatos e pagamento/entrega migrados; demais pendentes |
+| Minha loja | configurar-loja, configuracao/configurar, catalogo-config, loja-config, loja-frete, loja-integracoes, marketing, dominio, previa | system/settings.jpg, apps/wizard.jpg, apps/forms.jpg | Dados/contatos, pagamento/entrega, configuração inicial, frete, integrações e domínio migrados; cupons e prévia pendentes |
 | Recursos | marketplaces, ia, upgrades, bling, google_feed, bulk_ai, erp_export | system/settings.jpg | standby: não habilitar; inventariar componentes |
 | Conta | /conta, dados, email, senha, privacidade, suporte, /checkout redireciona ao painel | profile/profile.jpg, system/support.jpg | conteúdo da conta migrado; validar |
 
@@ -39,3 +39,5 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 - Pedidos: filtros, ordenação, paginação, confirmação/cancelamento, vínculo de cliente e envio migrados; ações e RPC/API originais mantidos. Ordenação acessível também no mobile, sheet compartilhado.
 
 - Financeiro, despesas, contas a pagar e vendas por canal, compras e fornecedores migrados. Preservados cálculos e filtros, confirmação de recebimento/cancelamento e mutations. Corrigidas tags de fechamento das configurações após falha de TypeScript. Validar novamente.
+
+- Integrações de pagamento/frete, domínio (DNS, copiar, conectar/desconectar), modo de entrega, dimensões individuais/em massa e assistente de configuração inicial migrados. Mesmas autorizações, APIs e locks. Não habilitados conectores em standby. Validação pendente.

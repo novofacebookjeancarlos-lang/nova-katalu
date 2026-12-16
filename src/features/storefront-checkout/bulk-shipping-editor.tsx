@@ -1,9 +1,10 @@
 import {useEffect,useState,type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import {Package,Ruler,Search,ArrowUpRight} from "lucide-react";
-import {ActionButton,InlineStatus,useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../ui/vitrina/primitives";
+import {Button, InlineNotice, Input, Select, Skeleton} from "../../ui";
 import {emptyMeasures,readShippingMeasures,ShippingMeasureFields,type ShippingMeasures} from "../../components/merchant/product-shipping-fields";
-import "../../components/merchant/bulk-selection.css";
+
 
 type Row={id:string;name:string;category_id:string|null;photos:string[];visible:boolean};
 type CurrentMeasures=Partial<Record<keyof ShippingMeasures,string>>;
@@ -76,24 +77,24 @@ export function BulkShippingEditor({db,shop,onSaved,dimensions,dimensionsLoading
   }catch{setError("Não foi possível confirmar a atualização. Confira a lista antes de repetir.");}
   finally{lock.release();setBusy(false);}
  }
- return <section className="shipping-surface shipping-inline-bulk" aria-label="Dimensões dos produtos">
-  <div className="shipping-list-head"><div><h3><Ruler size={17}/> Peso e dimensões dos produtos</h3><p>Escolha todos os produtos ou uma categoria, desmarque exceções e aplique as medidas de uma vez.</p></div><span>{rows.length} produtos</span></div>
-  <form onSubmit={save} aria-busy={busy||loading}>
-   {loading?<p role="status">Carregando todos os produtos…</p>:loadFailed?<InlineStatus tone="danger">Não foi possível carregar a lista completa. <button type="button" className="vt-secondary" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</button></InlineStatus>:<>
-    <div className="shipping-bulk-filters">
-     <label>Aplicar em<select value={category} disabled={locked} onChange={e=>chooseCategory(e.target.value)}><option value="">Todos os produtos</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}{rows.some(p=>p.category_id===null)&&<option value={UNCATEGORIZED}>Sem categoria</option>}</select></label>
-     <label>Buscar produto<span className="shipping-search"><Search size={17}/><input type="search" value={query} disabled={locked} onChange={e=>setQuery(e.target.value)} placeholder="Buscar por nome"/></span></label>
+ return <section className="ui-card" aria-label="Dimensões dos produtos">
+  <div className="pt-workspace-actions"><div><h3><Ruler size={17}/> Peso e dimensões dos produtos</h3><p>Escolha todos os produtos ou uma categoria, desmarque exceções e aplique as medidas de uma vez.</p></div><span>{rows.length} produtos</span></div>
+  <form className="pt-workspace-form" onSubmit={save} aria-busy={busy||loading}>
+   {loading?<Skeleton label="Carregando todos os produtos"/>:loadFailed?<InlineNotice tone="danger">Não foi possível carregar a lista completa. <Button type="button" variant="secondary" onClick={()=>setRetry(n=>n+1)}>Tentar novamente</Button></InlineNotice>:<>
+    <div className="pt-form-grid">
+     <label className="pt-form-label">Aplicar em<Select value={category} disabled={locked} onChange={e=>chooseCategory(e.target.value)}><option value="">Todos os produtos</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}{rows.some(p=>p.category_id===null)&&<option value={UNCATEGORIZED}>Sem categoria</option>}</Select></label>
+     <label className="pt-form-label">Buscar produto<span className="pt-workspace-actions"><Search size={17}/><Input type="search" value={query} disabled={locked} onChange={e=>setQuery(e.target.value)} placeholder="Buscar por nome"/></span></label>
     </div>
-    <section className="bulk-selection-review" aria-label="Produtos que receberão as medidas">
-     <div className="bulk-selection-head"><strong>{selection.length} de {scope.length} selecionados</strong><button type="button" className="vt-secondary" disabled={locked||!scope.length} onClick={()=>{setSelection(allSelected?[]:scope.map(p=>p.id));setSuccess("");}}>{allSelected?"Desmarcar todos":"Selecionar todos"}</button></div>
+    <section className="ui-card" aria-label="Produtos que receberão as medidas">
+     <div className="pt-workspace-actions"><strong>{selection.length} de {scope.length} selecionados</strong><Button type="button" variant="secondary" disabled={locked||!scope.length} onClick={()=>{setSelection(allSelected?[]:scope.map(p=>p.id));setSuccess("");}}>{allSelected?"Desmarcar todos":"Selecionar todos"}</Button></div>
      {query.trim()&&<small>A busca apenas filtra a lista; a seleção dos demais produtos é mantida.</small>}
-     <div className="bulk-selection-list shipping-inline-list">{shown.map(p=>{const m=dimensions[p.id];const complete=m?.width_cm&&m?.height_cm&&m?.length_cm&&m?.weight_kg;return <div className="shipping-inline-row" key={p.id}><label><input type="checkbox" checked={selected.has(p.id)} disabled={locked} onChange={e=>{setSelection(old=>e.target.checked?[...new Set([...old,p.id])]:old.filter(id=>id!==p.id));setSuccess("");}}/><span className="shipping-product-photo">{p.photos?.[0]?<img loading="lazy" src={p.photos[0]} alt=""/>:<Package size={20}/>}</span><span className="shipping-inline-name"><strong>{p.name}</strong><small>{categoryNames.get(p.category_id??"")??"Sem categoria"}{p.visible?"":" · Oculto"}</small><small>{dimensionsLoading?"Consultando medidas…":complete?m.width_cm+" × "+m.height_cm+" × "+m.length_cm+" cm · "+m.weight_kg+" kg":"Medidas não informadas"}</small></span></label>{p.visible&&onEdit&&<button type="button" className="vt-secondary shipping-single-edit" aria-label={"Editar medidas de "+p.name} disabled={locked} onClick={()=>onEdit(p.id)}><ArrowUpRight size={17}/></button>}</div>})}{!shown.length&&<p>Nenhum produto encontrado.</p>}</div>
+     <div className="pt-picker-list">{shown.map(p=>{const m=dimensions[p.id];const complete=m?.width_cm&&m?.height_cm&&m?.length_cm&&m?.weight_kg;return <div className="pt-workspace-actions" key={p.id}><label className="pt-picker-option"><input className="ui-choice-input" type="checkbox" checked={selected.has(p.id)} disabled={locked} onChange={e=>{setSelection(old=>e.target.checked?[...new Set([...old,p.id])]:old.filter(id=>id!==p.id));setSuccess("");}}/><span className="pt-entity-thumb">{p.photos?.[0]?<img className="pt-entity-image" loading="lazy" src={p.photos[0]} alt=""/>:<Package size={20}/>}</span><span className="pt-entity-copy"><strong>{p.name}</strong><small>{categoryNames.get(p.category_id??"")??"Sem categoria"}{p.visible?"":" · Oculto"}</small><small>{dimensionsLoading?"Consultando medidas…":complete?m.width_cm+" × "+m.height_cm+" × "+m.length_cm+" cm · "+m.weight_kg+" kg":"Medidas não informadas"}</small></span></label>{p.visible&&onEdit&&<Button type="button" variant="secondary" aria-label={"Editar medidas de "+p.name} disabled={locked} onClick={()=>onEdit(p.id)}><ArrowUpRight size={17}/></Button>}</div>})}{!shown.length&&<p>Nenhum produto encontrado.</p>}</div>
     </section>
-    <div className="shipping-bulk-measures"><h3>Medidas para aplicar</h3><p>Informe as medidas do produto embalado. Somente os itens marcados serão alterados.</p><ShippingMeasureFields values={measures} disabled={locked||!selection.length} change={(key,value)=>{setMeasures(old=>({...old,[key]:value}));setSuccess("");}}/></div>
+    <div className="pt-stack"><h3>Medidas para aplicar</h3><p>Informe as medidas do produto embalado. Somente os itens marcados serão alterados.</p><ShippingMeasureFields values={measures} disabled={locked||!selection.length} change={(key,value)=>{setMeasures(old=>({...old,[key]:value}));setSuccess("");}}/></div>
    </>}
-   {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
-   {success&&<p className="shipping-feedback" role="status">{success}</p>}
-   <footer><ActionButton type="submit" variant="primary" busy={busy} disabled={locked||loading||loadFailed||!selection.length} feedback={{busyLabel:"Aplicando…",successLabel:"Aplicado",confirmed:!!success,errorLabel:"Tentar novamente",failed:!!error}}>{"Aplicar em "+selection.length+" produto(s)"}</ActionButton></footer>
+   {error&&<InlineNotice tone="danger">{error}</InlineNotice>}
+   {success&&<p className="ui-muted" role="status">{success}</p>}
+   <footer className="pt-workspace-actions"><Button type="submit" variant="primary" busy={busy} disabled={locked||loading||loadFailed||!selection.length} feedback={{busyLabel:"Aplicando…",successLabel:"Aplicado",confirmed:!!success,errorLabel:"Tentar novamente",failed:!!error}}>{"Aplicar em "+selection.length+" produto(s)"}</Button></footer>
   </form>
  </section>;
 }

@@ -1,11 +1,12 @@
 import { oauthFailure,oauthMessages } from "./oauth-feedback";
 import { apiError, UserError, userErrorMessage } from "../../lib/user-errors";
-import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
-import { ActionButton,useActionLock } from "../../ui/vitrina/primitives";
+import { UiIsland, Stack, PageHeader, Card, Button, Badge, Skeleton, Dialog, InlineNotice } from "../../ui";
+import { WorkspaceActions } from "../../ui/patterns/layout";
+import {useActionLock } from "../../ui/vitrina/primitives";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight, AlertCircle, CheckCircle2, Link2, RefreshCw, ShieldCheck } from "lucide-react";
-import "./merchant-integrations.css";
-import "../../ui/vitrina/workspace-list.css";
+
+
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CommerceProvider } from "./oauth-crypto.server";
 
@@ -116,71 +117,18 @@ export function MerchantIntegrations({ db, storeId, provider }: {
     }catch(error){setCheckError(provider);setNotice(`${providers.find(item=>item.id===provider)?.label ?? "Integração"}: ${userErrorMessage(error,"Não foi possível confirmar o acesso.")}`);}finally{lock.release();setBusy(undefined);setOperation(undefined); }
   }
 
-  return <section className="merchant-connections" aria-labelledby="merchant-integrations-title">
-    <header className="merchant-connections-heading">
-      <div className="merchant-connections-heading-copy">
-        <h2 id="merchant-integrations-title">Integrações</h2>
-        <p>Conecte suas contas para receber pagamentos e oferecer entregas na loja.</p>
-      </div>
-      <div className="merchant-connections-toolbar">
-        <span className="merchant-connections-refresh-state" role="status" aria-live="polite">
-          {loading ? "Verificando conexões…" : loadError ? "Atualização indisponível" : "Status atualizado"}
-        </span>
-        <ActionButton type="button" variant="secondary" busy={manualRefresh==="busy"} disabled={loading||!!busy} aria-label="Atualizar status"
-          feedback={{busyLabel:"Atualizando…",successLabel:"Atualizado",confirmed:manualRefresh==="success"&&!loadError,errorLabel:"Tentar novamente",failed:manualRefresh==="error"}} onClick={()=>void refresh()}>
-          <RefreshCw size={16} aria-hidden="true" />Atualizar
-        </ActionButton>
-      </div>
-    </header>
-
-    <div className="merchant-connections-list" aria-busy={loading}>
-      {providers.filter(item=>!provider||item.id===provider).map(item => {
-        const connected = connections.some(connection => connection.provider === item.id);
-        const unavailable = loadError && !connected;
-        return <article className="merchant-connection" key={item.id}>
-          <div className="merchant-connection-main">
-            <div className="merchant-provider-brand">
-              <img src={item.logo} alt="" width={120} height={62} />
-            </div>
-            <div className="merchant-provider-info">
-              <h3>{item.label}</h3>
-              <p className="merchant-provider-description">{item.description}</p>
-              <span className="merchant-provider-status" data-state={loading?"loading":unavailable?"unknown":connected?"connected":"disconnected"}>
-                {loading ? <RefreshCw size={13} aria-hidden="true" /> :
-                  unavailable ? <AlertCircle size={14} aria-hidden="true" /> :
-                  connected ? <CheckCircle2 size={14} aria-hidden="true" /> : <Link2 size={14} aria-hidden="true" />}
-                {loading ? "Consultando" : unavailable ? "Não foi possível consultar" : connected ? "Conta conectada" : "Não conectada"}
-              </span>
-              {checks[item.id]&&<span className="merchant-provider-verification" role="status">
-                Acesso verificado · {checks[item.id]?.environment==="sandbox"?"Ambiente de teste":"Produção"}
-              </span>}
-            </div>
-          </div>
-          <div className="merchant-connection-actions">
-            {connected ? <>
-              <ActionButton type="button" variant="secondary" busy={busy===item.id&&operation==="check"}
-                disabled={loading || !!busy} feedback={{busyLabel:"Verificando…",successLabel:"Verificado",confirmed:!!checks[item.id],errorLabel:"Tentar novamente",failed:checkError===item.id}}
-                onClick={()=>void check(item.id)}>Testar conexão</ActionButton>
-              <button type="button" className="merchant-connection-link" disabled={loading || !!busy}
-                onClick={()=>setDisconnecting(item.id)}>Desconectar</button>
-            </> : <ActionButton type="button" data-integration-connect="" busy={busy===item.id&&operation==="connect"}
-              disabled={loading || loadError || !!busy} feedback={{busyLabel:"Conectando…"}} onClick={()=>void act(item.id,false)}>
-              Conectar <ArrowUpRight size={16} aria-hidden="true" />
-            </ActionButton>}
-          </div>
-        </article>;
-      })}
-    </div>
-
-    {notice && <p className="merchant-connections-feedback" role="status" aria-live="polite">{notice}</p>}
-    {disconnecting&&<WorkspaceDrawer title="Desconectar integração" description="Revise antes de remover o acesso a este serviço." busy={!!busy} onClose={()=>setDisconnecting(undefined)}>
-      <div className="connection-review"><strong>{providers.find(p=>p.id===disconnecting)?.label}</strong><p>Os recursos que dependem desta integração podem ficar indisponíveis até você conectar novamente. Seus pedidos e produtos não serão excluídos.</p></div>
-      {notice&&<p role="status">{notice}</p>}
-      <footer><button type="button" className="vt-secondary" disabled={!!busy} onClick={()=>setDisconnecting(undefined)}>Voltar</button><ActionButton type="button" variant="danger" busy={!!busy&&operation==="disconnect"} disabled={!!busy} feedback={{busyLabel:"Desconectando…"}} onClick={()=>void act(disconnecting,true)}>Desconectar serviço</ActionButton></footer>
-    </WorkspaceDrawer>}
-    <div className="merchant-connections-note">
-      <ShieldCheck size={17} aria-hidden="true" />
-      <p>As conexões são vinculadas somente à sua loja. Testar conexão não realiza cobranças nem compra etiquetas.</p>
-    </div>
-  </section>;
+  return <UiIsland><Stack><PageHeader title="Integrações" description="Conecte suas contas para receber pagamentos e oferecer entregas na loja." action={<Button busy={manualRefresh==="busy"} disabled={loading||!!busy} aria-label="Atualizar status" feedback={{busyLabel:"Atualizando…",successLabel:"Atualizado",confirmed:manualRefresh==="success"&&!loadError,errorLabel:"Tentar novamente",failed:manualRefresh==="error"}} onClick={()=>void refresh()}><RefreshCw size={16} aria-hidden="true"/>Atualizar</Button>}/>
+  <div role="status" className="ui-muted">{loading?"Verificando conexões…":loadError?"Atualização indisponível":"Status atualizado"}</div>
+  <div className="pt-form-grid" aria-busy={loading}>{providers.filter(item=>!provider||item.id===provider).map(item=>{
+    const connected=connections.some(connection=>connection.provider===item.id);const unavailable=loadError&&!connected;
+    return <Card key={item.id}><div className="pt-provider-brand"><img src={item.logo} alt="" width={120} height={62}/></div><h2 className="ui-card-title">{item.label}</h2><p className="ui-muted">{item.description}</p>
+      {loading?<Skeleton label={"Consultando "+item.label}/>:<Badge tone={unavailable?"warning":connected?"success":"neutral"}>{unavailable?"Não foi possível consultar":connected?"Conta conectada":"Não conectada"}</Badge>}
+      {checks[item.id]&&<InlineNotice tone="success">Acesso verificado · {checks[item.id]?.environment==="sandbox"?"Ambiente de teste":"Produção"}</InlineNotice>}
+      <WorkspaceActions>{connected?<><Button busy={busy===item.id&&operation==="check"} disabled={loading||!!busy} feedback={{busyLabel:"Verificando…",successLabel:"Verificado",confirmed:!!checks[item.id],errorLabel:"Tentar novamente",failed:checkError===item.id}} onClick={()=>void check(item.id)}>Testar conexão</Button><Button variant="danger" disabled={loading||!!busy} onClick={()=>setDisconnecting(item.id)}>Desconectar</Button></>:<Button variant="primary" data-integration-connect="" busy={busy===item.id&&operation==="connect"} disabled={loading||loadError||!!busy} feedback={{busyLabel:"Conectando…"}} onClick={()=>void act(item.id,false)}>Conectar <ArrowUpRight size={16} aria-hidden="true"/></Button>}</WorkspaceActions>
+    </Card>;
+  })}</div>
+  {notice&&<InlineNotice tone="info">{notice}</InlineNotice>}
+  {disconnecting&&<Dialog open title="Desconectar integração" description="Revise antes de remover o acesso a este serviço." busy={!!busy} onClose={()=>setDisconnecting(undefined)}><strong>{providers.find(p=>p.id===disconnecting)?.label}</strong><p>Os recursos que dependem desta integração podem ficar indisponíveis até você conectar novamente. Seus pedidos e produtos não serão excluídos.</p>{notice&&<p role="status">{notice}</p>}<WorkspaceActions><Button disabled={!!busy} onClick={()=>setDisconnecting(undefined)}>Voltar</Button><Button variant="danger" busy={!!busy&&operation==="disconnect"} disabled={!!busy} feedback={{busyLabel:"Desconectando…"}} onClick={()=>void act(disconnecting,true)}>Desconectar serviço</Button></WorkspaceActions></Dialog>}
+  <InlineNotice tone="info">As conexões são vinculadas somente à sua loja. Testar conexão não realiza cobranças nem compra etiquetas.</InlineNotice>
+  </Stack></UiIsland>;
 }

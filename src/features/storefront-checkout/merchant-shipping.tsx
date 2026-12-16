@@ -3,11 +3,11 @@ import { MerchantDeliveryMode } from "./merchant-delivery-mode";
 import type { DeliveryMode } from "./delivery-mode-client";
 import { useActionNotification, postalCodeError } from "../../ui/vitrina/action-feedback";
 import { MapPin } from "lucide-react";
-import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
-import { ActionButton,useActionLock } from "../../ui/vitrina/primitives";
-import { MotionSwitch } from "../../ui/vitrina/motion/switch";
-import "../../ui/vitrina/workspace-list.css";
-import "./merchant-shipping.css";
+import { UiIsland, Stack, PageHeader, Dialog, Button, Input, Choice } from "../../ui";
+import {useActionLock } from "../../ui/vitrina/primitives";
+
+
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Catalog, Theme } from "../../lib/catalog";
@@ -171,16 +171,16 @@ export function MerchantShipping({db,catalog,update}:{
   }
   const product=catalog.products.find(p=>p.id===selected);
   const spec=product?dimensions[product.id]:undefined;
-  return <div className="merchant-shipping">
+  return <UiIsland><Stack><PageHeader title="Frete e retirada" description="Configure entrega, retirada e medidas dos produtos."/>
     <MerchantDeliveryMode db={db} shop={catalog.id} onSavedMode={setSavedMode} />
     <BulkShippingEditor key={catalog.id} db={db} shop={catalog.id} dimensions={dimensions} dimensionsLoading={loading} disabled={busy||!!selected} onEdit={id=>{if(!catalog.products.some(p=>p.id===id))return;setSelected(id);setMessage("");setDimensionErrors({});}} onSaved={(ids,values)=>{setDimensions(current=>({...current,...Object.fromEntries(ids.map(id=>[id,{product_id:id,width_cm:String(values.width_cm),height_cm:String(values.height_cm),length_cm:String(values.length_cm),weight_kg:String(values.weight_kg)}]))}));notify("success",ids.length+" produto(s) com peso e dimensões atualizados.");}}/>
-    {savedMode==="whatsapp"?<section className="shipping-surface"><h3>Pedidos pelo WhatsApp</h3><p>Configure os meios de pagamento e as opções de recebimento em Loja Virtual → Configurações. Nenhuma integração de pagamento ou frete é necessária.</p></section>:savedMode!==undefined&&<>
-    <section className="shipping-surface" aria-label="Verificar checkout">
+    {savedMode==="whatsapp"?<section className="ui-card"><h3>Pedidos pelo WhatsApp</h3><p>Configure os meios de pagamento e as opções de recebimento em Loja Virtual → Configurações. Nenhuma integração de pagamento ou frete é necessária.</p></section>:savedMode!==undefined&&<>
+    <section className="ui-card" aria-label="Verificar checkout">
       <h3>Disponibilidade do checkout</h3>
       <p>Confira o que falta para receber pedidos. A verificação é apenas de leitura e não cria cobranças.</p>
-      <ActionButton type="button" variant="secondary" busy={checking} disabled={busy} feedback={{busyLabel:"Verificando…",successLabel:"Verificado",confirmed:!!readiness,errorLabel:"Tentar novamente",failed:!!readinessError}} onClick={()=>void checkReadiness()}>Verificar minha loja</ActionButton>
-      {readinessError&&<p role="alert" className="shipping-feedback" data-error="true">{readinessError}</p>}
-      {readiness&&<div role="status" className="shipping-readiness">
+      <Button type="button" variant="secondary" busy={checking} disabled={busy} feedback={{busyLabel:"Verificando…",successLabel:"Verificado",confirmed:!!readiness,errorLabel:"Tentar novamente",failed:!!readinessError}} onClick={()=>void checkReadiness()}>Verificar minha loja</Button>
+      {readinessError&&<p role="alert" className="ui-muted" data-error="true">{readinessError}</p>}
+      {readiness&&<div role="status" className="pt-stack">
         <strong>{readiness.readyToSell?"Conexões verificadas e checkout habilitado. Valide uma compra simulada antes de vender.":"Configurações pendentes ou provedor não verificado."}</strong>
         {readiness.providerChecks.map(check=><p key={check.provider}>
           {check.provider==="mercadopago"?"Mercado Pago":"Melhor Envio"}: {check.message}
@@ -189,23 +189,23 @@ export function MerchantShipping({db,catalog,update}:{
         {readiness.notices.map((item,index)=><p key={"notice-"+index}>{item}</p>)}
       </div>}
     </section>
-    <form className="shipping-surface shipping-origin" onSubmit={event=>void saveSettings(event)} aria-busy={busy}>
+    <form className="ui-card" onSubmit={event=>void saveSettings(event)} aria-busy={busy}>
       <h3><MapPin size={17}/> Origem dos pedidos</h3>
-      <label>CEP de onde os pedidos serão enviados<input type="text" inputMode="numeric" maxLength={9} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="kt-field-error">{originError}</small>}</label>
-      {!origin&&<p className="shipping-feedback" role="status">Sem CEP de origem, o Melhor Envio não calcula frete. Informe os 8 números do CEP de onde os pedidos realmente serão enviados.</p>}
-      <MotionSwitch checked={pickup} disabled={busy} onChange={value=>{setPickup(value);setOriginError("");}}><span><strong>Retirada na loja</strong><small>Permitir retirada diretamente na loja</small></span></MotionSwitch>
-      <p className="shipping-feedback" role="status">
+      <label className="pt-form-label">CEP de onde os pedidos serão enviados<Input type="text" inputMode="numeric" maxLength={9} value={origin} aria-invalid={Boolean(originError)} aria-describedby={originError?"shipping-origin-error":undefined} onChange={event=>{setOrigin(event.target.value.replace(/\D/g,"").slice(0,8));setOriginError("");}} autoComplete="postal-code" disabled={busy}/>{originError&&<small id="shipping-origin-error" className="ui-field-error">{originError}</small>}</label>
+      {!origin&&<p className="ui-muted" role="status">Sem CEP de origem, o Melhor Envio não calcula frete. Informe os 8 números do CEP de onde os pedidos realmente serão enviados.</p>}
+      <Choice kind="switch" checked={pickup} disabled={busy} onChange={event=>{setPickup(event.target.checked);setOriginError("");}} label="Permitir retirada diretamente na loja"/>
+      <p className="ui-muted" role="status">
         Em uma loja já publicada, as opções de entrega entram em vigor ao salvar, sem publicar temas ou banners pendentes.
       </p>
-      <footer>
-        <ActionButton type="submit" busy={busy&&!selected} disabled={checking||!!selected} feedback={{busyLabel:"Salvando…",successLabel:"Salvo",confirmed:shippingConfirmed&&origin.replace(/\D/g,"")===savedShipping.current.originPostalCode&&pickup===savedShipping.current.allowPickup,errorLabel:"Tentar novamente",failed:shippingFailed}}>Salvar opções de entrega</ActionButton>
+      <footer className="pt-workspace-actions">
+        <Button type="submit" busy={busy&&!selected} disabled={checking||!!selected} feedback={{busyLabel:"Salvando…",successLabel:"Salvo",confirmed:shippingConfirmed&&origin.replace(/\D/g,"")===savedShipping.current.originPostalCode&&pickup===savedShipping.current.allowPickup,errorLabel:"Tentar novamente",failed:shippingFailed}}>Salvar opções de entrega</Button>
       </footer>
     </form>
     </>}
-    {message&&<p className="shipping-feedback" role={failed?"alert":"status"} data-error={failed}>{message}</p>}
-    {product&&<WorkspaceDrawer title="Medidas do produto" description={product.name} busy={busy} onClose={()=>setSelected(undefined)}><form noValidate onSubmit={event=>void saveProduct(event,product.id)} aria-busy={busy}>
-      <div className="form-grid">{([["width_cm","Largura (cm)"],["height_cm","Altura (cm)"],["length_cm","Comprimento (cm)"],["weight_kg","Peso (kg)"]] as const).map(([key,label])=><label key={key}>{label}<input type="number" min={key==="weight_kg"?"0.001":"1"} max="1000" step={key==="weight_kg"?"0.001":"0.01"} required value={spec?.[key]??""} aria-invalid={Boolean(dimensionErrors[key])} aria-describedby={dimensionErrors[key]?"shipping-dimension-"+key:undefined} onChange={e=>{updateDimension(product.id,key,e.target.value);setDimensionErrors(previous=>({...previous,[key]:undefined}));}} disabled={busy}/>{dimensionErrors[key]&&<small id={"shipping-dimension-"+key} className="kt-field-error">{dimensionErrors[key]}</small>}</label>)}</div>
+    {message&&<p className="ui-muted" role={failed?"alert":"status"} data-error={failed}>{message}</p>}
+    {product&&<Dialog open title="Medidas do produto" description={product.name} busy={busy} onClose={()=>setSelected(undefined)}><form className="pt-workspace-form" noValidate onSubmit={event=>void saveProduct(event,product.id)} aria-busy={busy}>
+      <div className="pt-form-grid">{([["width_cm","Largura (cm)"],["height_cm","Altura (cm)"],["length_cm","Comprimento (cm)"],["weight_kg","Peso (kg)"]] as const).map(([key,label])=><label className="pt-form-label" key={key}>{label}<Input type="number" min={key==="weight_kg"?"0.001":"1"} max="1000" step={key==="weight_kg"?"0.001":"0.01"} required value={spec?.[key]??""} aria-invalid={Boolean(dimensionErrors[key])} aria-describedby={dimensionErrors[key]?"shipping-dimension-"+key:undefined} onChange={e=>{updateDimension(product.id,key,e.target.value);setDimensionErrors(previous=>({...previous,[key]:undefined}));}} disabled={busy}/>{dimensionErrors[key]&&<small id={"shipping-dimension-"+key} className="ui-field-error">{dimensionErrors[key]}</small>}</label>)}</div>
       {message&&<p role={failed?"alert":"status"}>{message}</p>}
-      <footer><button className="vt-secondary" type="button" disabled={busy} onClick={()=>setSelected(undefined)}>Voltar</button><ActionButton type="submit" busy={busy} disabled={checking} feedback={{busyLabel:"Salvando…"}}>Salvar medidas</ActionButton></footer></form></WorkspaceDrawer>}
-  </div>;
+      <footer className="pt-workspace-actions"><Button type="button" disabled={busy} onClick={()=>setSelected(undefined)}>Voltar</Button><Button type="submit" busy={busy} disabled={checking} feedback={{busyLabel:"Salvando…"}}>Salvar medidas</Button></footer></form></Dialog>}
+  </Stack></UiIsland>;
 }
