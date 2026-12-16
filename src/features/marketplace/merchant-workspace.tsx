@@ -2,8 +2,8 @@ import {useEffect,useRef,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import type {MerchantProduct} from "../../components/merchant/types";
 import {RefreshCw} from "lucide-react";
-import {ActionButton,Cluster,InlineStatus,Panel,Stack,StatGrid} from "../../ui/vitrina/primitives";
-import {LoadingState} from "../../ui/vitrina/dashboard";
+import {UiIsland,Button as ActionButton,InlineNotice as InlineStatus,Card as Panel,Skeleton} from "../../ui";
+import {WorkspaceActions as Cluster} from "../../ui/patterns/layout";
 import {parseMarketplaceSummary,type MarketplaceSummary} from "./merchant-summary";
 import type {MarketplaceChannel} from "./contract";
 import {MarketplaceChannelCard,MarketplaceChannelDetails,MarketplaceSteps,ProductPreparation} from "./merchant-guide";
@@ -37,21 +37,21 @@ export function MarketplaceWorkspace({db,storeId,products}:{db:SupabaseClient;st
  },[db,storeId,refresh]);
  const current=!loading&&result?.storeId===storeId?result:null;
  const details=current?.channels.find(row=>row.channel===selected);
- return <Stack gap={6} role="region" aria-label="Venda em outros canais">
+ return <UiIsland><div className="pt-stack" role="region" aria-label="Venda em outros canais">
    <Panel title="Venda em outros canais" description="Em breve, você poderá vender no Mercado Livre, na Shopee e no TikTok Shop usando seus produtos da Katáluu."
      >
      <Cluster><ActionButton type="button" variant="secondary" busy={loading} onClick={()=>setRefresh(n=>n+1)}>{!loading&&<RefreshCw size={16} aria-hidden="true"/>}{loading?"Atualizando…":"Atualizar"}</ActionButton></Cluster>
      <InlineStatus tone="info">As conexões ainda não estão disponíveis. Você não precisa configurar nada agora. Comece revisando seus produtos abaixo.</InlineStatus>
-     {loading&&<LoadingState label="Consultando canais de venda"/>}
+     {loading&&<Skeleton label="Consultando canais de venda"/>}
      {error&&<InlineStatus tone="danger">Não foi possível carregar os canais. Clique em Atualizar para tentar novamente.</InlineStatus>}
-     {current&&<StatGrid role="region" aria-label="Canais de venda em breve">
+     {current&&<div className="pt-form-grid" role="region" aria-label="Canais de venda em breve">
        {current.channels.map(row=><MarketplaceChannelCard key={row.channel} row={row} onDetails={trigger=>{detailTrigger.current=trigger;setSelected(row.channel);}}/>)}
-     </StatGrid>}
+     </div>}
    </Panel>
    <ProductPreparation products={products}/>
    <Panel title="Como vai funcionar" description="Quando os canais forem liberados, siga estes três passos. Você continuará cuidando dos seus produtos e estoque na Katáluu.">
      <MarketplaceSteps/>
    </Panel>
    {details&&<MarketplaceChannelDetails row={details} returnFocus={detailTrigger.current} onClose={()=>setSelected(null)}/>}
- </Stack>;
+ </div></UiIsland>;
 }

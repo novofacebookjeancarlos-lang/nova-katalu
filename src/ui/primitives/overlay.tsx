@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "./button";
-export function Dialog({title,open,onClose,busy=false,variant="dialog",description,closeLabel="Fechar",children}:{closeLabel?:string;description?:string;title:string;open:boolean;onClose:()=>void;busy?:boolean;variant?:"dialog"|"sheet";children:ReactNode}){
+export function Dialog({title,open,onClose,busy=false,variant="dialog",description,closeLabel="Fechar",returnFocus,children}:{returnFocus?:HTMLElement|null;closeLabel?:string;description?:string;title:string;open:boolean;onClose:()=>void;busy?:boolean;variant?:"dialog"|"sheet";children:ReactNode}){
   const ref=useRef<HTMLDialogElement>(null),id=useId();
   useEffect(()=>{
     const dialog=ref.current;
@@ -10,7 +10,7 @@ export function Dialog({title,open,onClose,busy=false,variant="dialog",descripti
     let prior=(root instanceof ShadowRoot?root.activeElement:null)??document.activeElement;
     while(prior?.shadowRoot?.activeElement)prior=prior.shadowRoot.activeElement;
     if(!dialog.open)dialog.showModal();
-    return ()=>{if(dialog.open)dialog.close();if(prior instanceof HTMLElement&&prior.isConnected)prior.focus();};
+    return ()=>{if(dialog.open)dialog.close();const target=returnFocus?.isConnected?returnFocus:prior;if(target instanceof HTMLElement&&target.isConnected)target.focus({preventScroll:true});};
   },[open]);
   return <dialog className="ui-dialog" data-variant={variant} ref={ref} aria-labelledby={id} aria-describedby={description?id+"-description":undefined}
     onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>

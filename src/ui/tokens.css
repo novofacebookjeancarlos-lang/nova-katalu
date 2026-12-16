@@ -59,6 +59,15 @@
     --ui-touch: 44px;
     --ui-feature-list-height: 272px;
     --ui-feature-image-width: 360px;
+    --ui-account-metric-min: 180px;
+    --ui-ai-sidebar: 224px;
+    --ui-ai-sidebar-mobile: 280px;
+    --ui-ai-message-max: 960px;
+    --ui-ai-image-max: 480px;
+    --ui-ai-attachment: 64px;
+    --ui-ai-attachment-small: 56px;
+    --ui-ai-message-user-width: 88%;
+    --ui-ai-composer-limit: 45dvh;
     --ui-control-lg: 48px;
     --ui-icon: 20px;
     --ui-icon-sm: 16px;

@@ -1,7 +1,7 @@
 import {ArrowRight,Package,ClipboardCheck,Link2,ShoppingBag,Video,Store,ChevronRight} from "lucide-react";
 import {Link} from "@tanstack/react-router";
-import {ActionButton,Card,Cluster,EmptyMessage,InlineStatus,Panel,Stack,StatGrid,StatusBadge} from "../../ui/vitrina/primitives";
-import {WorkspaceDrawer} from "../../ui/vitrina/workspace-drawer";
+import {Button as ActionButton,Card as Panel,InlineNotice as InlineStatus,Badge as StatusBadge,Dialog,State,Stack} from "../../ui";
+import {WorkspaceActions as Cluster} from "../../ui/patterns/layout";
 import {marketplaceLabels,type MarketplaceSummaryRow} from "./merchant-summary";
 import {basicRequirements,reviewProductBasics} from "./product-preparation";
 import type {MerchantProduct} from "../../components/merchant/types";
@@ -19,45 +19,45 @@ const nextSteps=[
  {icon:ClipboardCheck,title:"Confira e envie seus anúncios",description:"Revise os produtos antes de enviar. Você poderá acompanhar a aprovação pelo canal de venda."},
 ];
 export function MarketplaceSteps(){
- return <Stack gap={4}>{nextSteps.map(({icon:Icon,title,description},i)=><Stack key={title} gap={2}>
-  <Cluster gap={2}><Icon size={20} aria-hidden="true"/><strong>{i+1}. {title}</strong></Cluster>
+ return <Stack>{nextSteps.map(({icon:Icon,title,description},i)=><div className="pt-stack" key={title}>
+  <Cluster><Icon size={20} aria-hidden="true"/><strong>{i+1}. {title}</strong></Cluster>
   <p>{description}</p>
- </Stack>)}</Stack>;
+ </div>)}</Stack>;
 }
 export function MarketplaceChannelCard({row,onDetails}:{row:MarketplaceSummaryRow;onDetails:(trigger:HTMLButtonElement)=>void}){
  const {icon:Icon,description}=information[row.channel],label=marketplaceLabels[row.channel];
- return <Card className="vt-panel" aria-label={label}>
-  <Stack gap={2}>
-   <Cluster gap={3}><Icon size={22} aria-hidden="true"/><h3 translate="no">{label}</h3></Cluster>
+ return <Panel>
+  <Stack>
+   <Cluster><Icon size={22} aria-hidden="true"/><h3 translate="no">{label}</h3></Cluster>
    <Cluster><StatusBadge tone="neutral">Em breve</StatusBadge></Cluster>
    <p>{description}</p>
   </Stack>
   <p>{connectionText[row.localConnection]}</p>
   {row.reviewJobs!==null&&row.reviewJobs>0&&<InlineStatus tone="warning">Há informações que precisam ser conferidas. Nenhuma ação sua é necessária agora.</InlineStatus>}
   <ActionButton type="button" variant="secondary" onClick={event=>onDetails(event.currentTarget)} aria-label={"Ver detalhes de "+label}>Ver detalhes <ChevronRight size={16} aria-hidden="true"/></ActionButton>
- </Card>;
+ </Panel>;
 }
 export function MarketplaceChannelDetails({row,onClose,returnFocus}:{row:MarketplaceSummaryRow;onClose:()=>void;returnFocus:HTMLButtonElement|null}){
  const label=marketplaceLabels[row.channel];
- return <WorkspaceDrawer title={label} description={information[row.channel].description} busy={false} onClose={onClose} returnFocus={returnFocus}>
-  <Stack gap={4}>
+ return <Dialog open title={label} description={information[row.channel].description} variant="sheet" onClose={onClose} returnFocus={returnFocus}>
+  <Stack>
    <InlineStatus tone="info">Ainda não é possível conectar esta conta. A liberação está sendo preparada pela Katáluu. Você não precisa configurar nada neste momento.</InlineStatus>
    <Panel title="Sua conta"><p>{connectionText[row.localConnection]}.</p><p>{information[row.channel].requirements}</p></Panel>
    <Panel title="Como será a conexão"><MarketplaceSteps/></Panel>
    <ChannelActivity row={row}/>
    <ActionButton type="button" onClick={onClose}>Entendi</ActionButton>
   </Stack>
- </WorkspaceDrawer>;
+ </Dialog>;
 }
 function ChannelActivity({row}:{row:MarketplaceSummaryRow}){
  const values=[row.listings,row.activeListings,row.pendingJobs,row.reviewJobs];
  return <Panel title="Seus anúncios">
   {values.some(value=>value===null)?<InlineStatus tone="info">Não foi possível conferir os anúncios agora. Volte à tela e clique em Atualizar para tentar novamente.</InlineStatus>:values.every(value=>value===0)?
-   <EmptyMessage title="Nenhum anúncio cadastrado" description="Quando este canal estiver disponível, você poderá enviar os produtos da sua loja por aqui."/>:
-   <Stack gap={3}>
-    <StatGrid>
-     {([["Anúncios cadastrados",row.listings],["Marcados como ativos",row.activeListings],["Atualizações a conferir",row.pendingJobs],["Precisam de atenção",row.reviewJobs]] as const).map(([label,value])=><div key={label} className="vt-kpi"><span>{label}</span><strong>{count(value)}</strong></div>)}
-    </StatGrid>
+   <State kind="empty" title="Nenhum anúncio cadastrado" description="Quando este canal estiver disponível, você poderá enviar os produtos da sua loja por aqui."/>:
+   <Stack>
+    <div className="pt-account-summary">
+     {([["Anúncios cadastrados",row.listings],["Marcados como ativos",row.activeListings],["Atualizações a conferir",row.pendingJobs],["Precisam de atenção",row.reviewJobs]] as const).map(([label,value])=><div key={label} className="pt-account-metric"><span>{label}</span><strong>{count(value)}</strong></div>)}
+    </div>
     <p>Esses dados foram salvos na Katáluu. A situação atual dos anúncios ainda não foi confirmada pelo canal de venda.</p>
    </Stack>}
  </Panel>;
@@ -66,23 +66,23 @@ export function ProductPreparation({products}:{products:readonly MerchantProduct
  const summary=products===null?null:reviewProductBasics(products);
  return <Panel title="Prepare seus produtos" description="Você já pode deixar seu catálogo organizado para vender em outros canais.">
   {summary===null?<InlineStatus tone="info">Não foi possível conferir seus produtos aqui. Abra a lista de produtos para revisar as informações.</InlineStatus>:summary.total===0?
-   <EmptyMessage title="Nenhum produto visível na loja" description="Cadastre um produto ou deixe um produto existente visível na sua loja."/>:
-   <Stack gap={3}>
-    <StatGrid>
-     <div className="vt-kpi"><span>Produtos visíveis</span><strong>{count(summary.total)}</strong></div>
-     <div className="vt-kpi"><span>Com informações básicas</span><strong>{count(summary.withoutBasicIssues)}</strong></div>
-     <div className="vt-kpi"><span>Produtos para revisar</span><strong>{count(summary.pending.length)}</strong></div>
-    </StatGrid>
-    {summary.pending.length>0?<Stack gap={3}><strong>O que você precisa completar</strong>
-     {summary.pending.slice(0,5).map(row=><Stack gap={2} key={row.id} style={{overflowWrap:"anywhere"}}>
+   <State kind="empty" title="Nenhum produto visível na loja" description="Cadastre um produto ou deixe um produto existente visível na sua loja."/>:
+   <Stack>
+    <div className="pt-account-summary">
+     <div className="pt-account-metric"><span>Produtos visíveis</span><strong>{count(summary.total)}</strong></div>
+     <div className="pt-account-metric"><span>Com informações básicas</span><strong>{count(summary.withoutBasicIssues)}</strong></div>
+     <div className="pt-account-metric"><span>Produtos para revisar</span><strong>{count(summary.pending.length)}</strong></div>
+    </div>
+    {summary.pending.length>0?<Stack><strong>O que você precisa completar</strong>
+     {summary.pending.slice(0,5).map(row=><div className="pt-stack" key={row.id}>
       <strong>{row.name}</strong>
       <ul>{row.missing.map(id=><li key={id}>{basicRequirements.find(item=>item.id===id)!.label}</li>)}</ul>
-     </Stack>)}
+     </div>)}
      {summary.pending.length>5&&<p>Há mais {count(summary.pending.length-5)} produtos para revisar na sua lista.</p>}
     </Stack>:<InlineStatus tone="success">As informações básicas dos seus produtos visíveis estão preenchidas.</InlineStatus>}
    </Stack>}
   <p>Cada canal de venda tem suas próprias regras. Esta revisão não significa que seus anúncios já foram aprovados.</p>
-  <Cluster><Link to="/painel" search={{secao:"produtos"}} className="vt-button" data-variant="primary">Revisar meus produtos <ArrowRight size={16} aria-hidden="true"/></Link>
-   <Link to="/painel" search={{secao:"estoque"}} className="vt-button" data-variant="secondary">Conferir estoque</Link></Cluster>
+  <Cluster><Link to="/painel" search={{secao:"produtos"}} className="ui-button" data-variant="primary">Revisar meus produtos <ArrowRight size={16} aria-hidden="true"/></Link>
+   <Link to="/painel" search={{secao:"estoque"}} className="ui-button" data-variant="secondary">Conferir estoque</Link></Cluster>
  </Panel>;
 }
