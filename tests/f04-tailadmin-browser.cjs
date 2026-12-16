@@ -110,11 +110,11 @@ async function capture(page,width,screen,mode){
   const shell=document.querySelector('[data-admin-appearance="tailadmin"]'),header=document.querySelector('[data-shell-header="merchant"]'),rail=document.querySelector('[data-shell-rail="merchant"]');
   if(!shell||!header||!rail)throw Error("AdminShell missing");
   const c=getComputedStyle(shell),h=header.getBoundingClientRect(),r=rail.getBoundingClientRect();
-  return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,font:c.fontFamily,loaded:document.fonts.check("500 14px Outfit"),canvas:c.backgroundColor,primary:c.getPropertyValue("--vt-blue").trim(),headerWidth:h.width,headerHeight:h.height,railWidth:r.width,railVisible:getComputedStyle(rail).display!=="none",headers:document.querySelectorAll('[data-shell-header="merchant"]').length,legacyHeader:document.querySelectorAll(".merchant-topbar").length};
+  return {width:innerWidth,scrollWidth:document.documentElement.scrollWidth,font:c.fontFamily,loaded:document.fonts.check("500 14px system-ui"),canvas:c.backgroundColor,primary:c.getPropertyValue("--vt-blue").trim(),brand:c.getPropertyValue("--ui-color-brand").trim(),headerWidth:h.width,headerHeight:h.height,railWidth:r.width,railVisible:getComputedStyle(rail).display!=="none",headers:document.querySelectorAll('[data-shell-header="merchant"]').length,legacyHeader:document.querySelectorAll(".merchant-topbar").length};
  });
  assert.equal(measure.scrollWidth,width,screen+" document overflow");
- assert.match(measure.font,/Outfit/);assert.equal(measure.loaded,true);assert.equal(measure.primary,"#465fff");assert.equal(measure.headers,1);assert.equal(measure.legacyHeader,0);
- if(width>=1280){assert.equal(measure.railVisible,true);assert(Math.abs(measure.railWidth-290)<1);assert(measure.headerHeight>=72&&measure.headerHeight<=88)}else {assert.equal(measure.railVisible,false);assert(measure.headerHeight<=76,"mobile header exceeds reference geometry");}
+ assert.match(measure.font,/system-ui/);assert.equal(measure.loaded,true);assert.equal(measure.primary,"#465fff","legacy screen palette preserved");assert.equal(measure.brand,"#6441db","shared Flux brand token");assert.equal(measure.headers,1);assert.equal(measure.legacyHeader,0);
+ if(width>=1024){assert.equal(measure.railVisible,true);assert(Math.abs(measure.railWidth-260)<1,"Flux rail geometry");assert.equal(measure.headerHeight,64,"Flux header geometry")}else {assert.equal(measure.railVisible,false);assert.equal(measure.headerHeight,64,"compact mobile header geometry");}
  await page.screenshot({path:path.join(output,mode+"-"+screen+"-"+width+".png"),fullPage:true,animations:"disabled"});
  evidence.push({screen,mode,...measure});write();
 }
@@ -131,9 +131,11 @@ async function capture(page,width,screen,mode){
     await routePage(page,fixture);
     await page.goto(origin+"/painel",{waitUntil:"domcontentloaded"});
     await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
-    await page.locator(".kd-metric").nth(3).waitFor();
+    await page.getByRole("link",{name:/^Categorias 3/}).waitFor();
+    assert.equal(await page.locator("a.pt-dashboard-metric").count(),4,"four real overview metrics");
+    for(const name of [/^Faturamento confirmado R\$/, /^Pedidos recebidos 2/, /^Produtos 2/, /^Categorias 3/])assert.equal(await page.getByRole("link",{name}).count(),1,"unique metric "+name);
     await capture(page,width,"dashboard",mode);
-    if(width>=1280){
+    if(width>=1024){
      const search=page.getByRole("textbox",{name:"Buscar no painel"});await search.fill("Produtos");await search.press("Enter");
      await page.locator(".vt-product-list tbody tr").filter({hasText:"Camisa Linho Areia"}).waitFor();
     }else{

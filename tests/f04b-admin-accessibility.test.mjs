@@ -39,10 +39,14 @@ test("Selected import steps and tinted administrative text use the high-contrast
 test("Search landmarks have distinct accessible names, separate from input labels",()=>{
  const navigation=read("src/components/merchant/navigation.tsx");
  const customers=read("src/features/customers/customers.tsx");
- assert.match(navigation,/<form role="search" aria-label="Navegação por seções do painel" data-admin-search/);
- assert.match(navigation,/<input ref=\{field\} aria-label="Buscar no painel"/);
+ assert.match(navigation,/<form\b(?=[^>]*\brole="search")(?=[^>]*\baria-label="Navegação por seções do painel")(?=[^>]*\bdata-admin-search\b)[^>]*>/);
+ assert.match(navigation,/<input\b(?=[^>]*\bref=\{field\})(?=[^>]*\baria-label="Buscar no painel")(?=[^>]*\bclassName="pt-shell-search-input")[^>]*>/);
  assert.match(customers,/<form className="vt-toolbar vt-customers-search" role="search" aria-label="Busca de clientes da loja"/);
- assert.match(read("src/ui/vitrina/admin-shell.css"),/\[data-admin-search\]>input\{[^}]*border-color:var\(--vt-line-strong\)/);
+ assert.match(read("src/ui/patterns/admin-shell.css"),/\.pt-shell-search-input\s*\{[^}]*border:var\(--ui-border-width\) solid var\(--ui-color-control-border\)/);
+ const uiTokens=read("src/ui/tokens.css");
+ const control=/--ui-color-control-border:\s*(#[\da-f]{6});/i.exec(uiTokens),canvas=/--ui-color-canvas:\s*(#[\da-f]{6});/i.exec(uiTokens);
+ assert.ok(control&&canvas,"search control and canvas tokens must exist");
+ assert.ok(ratio(control[1],canvas[1])>=3,"search boundary must meet non-text contrast");
  assert.match(read("src/styles.css"),/:where\(\[data-admin-appearance="tailadmin"\]\) :is\(input,textarea\)::placeholder\{color:var\(--vt-muted\);opacity:1\}/);
 });
 test("New administrative action token is scoped and reset at every storefront boundary",()=>{
