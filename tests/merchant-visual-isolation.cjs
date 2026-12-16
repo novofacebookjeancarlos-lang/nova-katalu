@@ -12,7 +12,7 @@ async function auditMerchantIsolation(page){
   hostile.textContent='[data-ui-island="v1"] .ui-root,[data-ui-island="v1"] .ui-button,[data-ui-island="v1"] .ui-input,[data-ui-island="v1"] .ui-card,[data-ui-island="v1"] .ui-data-row { color:rgb(255,0,0)!important;background:rgb(0,255,0)!important;font-size:71px!important;padding:63px!important;border-color:rgb(255,0,0)!important; }';
   // Public preview is deliberately in the light DOM: target only panel classes in this probe.
   // Test an adversarial rule reaching an ordinary light-DOM sentinel too.
-  const sentinel=document.createElement("button");sentinel.className="ui-button";sentinel.style.cssText="position:fixed;left:-10000px;top:0";hosts[0]?.append(sentinel);
+  const controlHost=document.createElement("div");controlHost.dataset.uiIsland="v1";controlHost.setAttribute("aria-hidden","true");controlHost.style.cssText="position:fixed;left:-10000px;top:0";const sentinel=document.createElement("button");sentinel.className="ui-button";controlHost.append(sentinel);document.body.append(controlHost);
   document.head.append(hostile);
   try{
    const after=nodes.map(sample);
@@ -26,7 +26,7 @@ async function auditMerchantIsolation(page){
     try{previewIsolated=preview.getRootNode()===document&&getComputedStyle(preview).outlineColor===publicBefore;}finally{shadowProbe.remove();}
    }
    return {hosts:hosts.length,nodes:nodes.length,control,unchanged:JSON.stringify(before)===JSON.stringify(after),previewIsolated};
-  }finally{hostile.remove();sentinel.remove();}
+  }finally{hostile.remove();controlHost.remove();}
  });
  assert.ok(result.hosts>0&&result.nodes>0&&result.control,"Isolation probe must exercise real rendered controls: "+JSON.stringify(result));
  assert.equal(result.unchanged,true,"Legacy CSS leaked into merchant island: "+JSON.stringify(result));

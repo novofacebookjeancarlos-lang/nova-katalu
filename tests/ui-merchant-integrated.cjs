@@ -173,7 +173,7 @@ async function capture(page,width,section,stage){
     const island=page.locator('[data-ui-island="v1"]').first();await island.waitFor({timeout:15000});
     await page.waitForFunction(()=>Array.from(document.querySelectorAll('[data-ui-island="v1"]')).some(x=>x.shadowRoot?.querySelector('.ui-root h1,.ui-root h2,.ui-root h3')),{timeout:15000});
     assert.equal(await island.evaluate(e=>getComputedStyle(e.shadowRoot.querySelector(".ui-root")).fontFamily.split(",")[0].replaceAll('"',"")),"Inter");
-    row.isolation=await require("./merchant-visual-isolation.cjs").auditMerchantIsolation(page);
+    try{row.isolation=await require("./merchant-visual-isolation.cjs").auditMerchantIsolation(page);}catch(e){row.isolationError=String(e.stack||e);console.error("ISOLATION_FAILURE",width,mode,section,row.isolationError);}
     await capture(page,width,mode+"-"+section,"destino");
     if(section==="configuracao"){await page.getByRole("tab",{name:"Dados e contatos"}).click();await page.getByRole("heading",{name:"Dados e contatos",exact:true}).waitFor();await capture(page,width,mode+"-dados","destino");}
     if(section==="pedidos"){await page.getByRole("button",{name:"Ver pedido de Carla Teste"}).click();const dialog=page.getByRole("dialog",{name:"Pedido #1008"});await dialog.waitFor();await capture(page,width,mode+"-pedidos","detalhe");await dialog.getByRole("button",{name:"Fechar pedido",exact:true}).click();await dialog.waitFor({state:"hidden"});}
@@ -190,7 +190,7 @@ async function capture(page,width,section,stage){
     if(section==="loja-integracoes")row.writes=await services.integrations(page,data,calls,ready,snap);
     if(section==="dominio")row.writes=await services.domain(page,data,calls,ready,snap);
     if(section==="conta")row.writes=await services.account(page,data,calls,ready,snap,origin,owner);
-    row.ok=true;
+    row.ok=!row.isolationError;
    }catch(e){row.error=String(e.stack||e);console.error("INTEGRATED_FAILURE",width,mode,section,row.error);await page.screenshot({path:path.join(output,width+"-"+mode+"-"+section+"-error.png")}).catch(()=>{});}
    finally{row.errors=errors.splice(0);if(row.errors.length)row.ok=false;report.push(row);fs.writeFileSync(path.join(output,"report.json"),JSON.stringify(report,null,2));}
   }
