@@ -1,4 +1,4 @@
-import { useEffect,useState } from "react";
+import { useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Plus, RotateCcw, Trash2, Undo2, Redo2 } from "lucide-react";
 import { Button, Card, Field, Input, Select, Textarea } from "../../ui";
 import type { Theme } from "../../lib/catalog";
@@ -9,15 +9,17 @@ import { availableHomeKinds, blockNames, coreKinds, defaultHomeBlocks, maxHomeBl
 import type { SectionId,LayoutSettings } from "../../features/storefront/config/layout-settings";
 import { visualAreas, visualControls } from "../../features/storefront/config/builder-visuals";
 
-const numberFields=[["padding","Espaçamento vertical",0,80],["radius","Arredondamento",0,40],["gap","Espaço entre elementos",0,48],["fontSize","Tamanho do texto",12,64],["columns","Produtos por linha",1,5]] as const;
+const numberFields=[["padding","Espaço em cima e embaixo",0,80],["radius","Formato dos cantos",0,40],["gap","Distância entre itens",0,48],["fontSize","Tamanho das letras",12,64],["columns","Produtos por linha",1,5]] as const;
+const presets={padding:[["Sem espaço",0],["Pequeno",12],["Médio",24],["Grande",48]],radius:[["Reto",0],["Leve",8],["Redondo",20],["Bem redondo",40]],gap:[["Juntos",0],["Perto",8],["Médio",16],["Separados",32]],fontSize:[["Pequenas",14],["Médias",18],["Grandes",24],["Bem grandes",32]],columns:[["1",1],["2",2],["3",3],["4",4],["5",5]]} as const;
 type Snapshot=Pick<LayoutSettings,"builder"|"sections">;
-function NumericField({label,value,min,max,commit}:{label:string;value:number|undefined;min:number;max:number;commit:(value:number|undefined)=>void}){
- const [draft,setDraft]=useState(value===undefined?"":String(value));
- useEffect(()=>setDraft(value===undefined?"":String(value)),[value]);
- function finish(){if(!draft.trim()){commit(undefined);return;}const number=Number(draft);if(Number.isInteger(number)&&number>=min&&number<=max)commit(number);else setDraft(value===undefined?"":String(value));}
- return <Field label={label}><Input type="number" min={min} max={max} step={1} placeholder="Padrão" value={draft} onChange={event=>{const next=event.target.value;setDraft(next);if(next==="")commit(undefined);else{const number=Number(next);if(Number.isInteger(number)&&number>=min&&number<=max)commit(number);}}} onBlur={finish}/></Field>;
+function VisualChoice({label,kind,value,commit}:{label:string;kind:keyof typeof presets;value:number|undefined;commit:(value:number|undefined)=>void}){
+ const options=presets[kind] as readonly (readonly [string,number])[];
+ const values=options.map(item=>item[1]);
+ return <Field label={label}><Select value={value===undefined?"":String(value)} onChange={event=>commit(event.target.value===""?undefined:Number(event.target.value))}>
+   <option value="">Padrão da loja</option>{value!==undefined&&!values.includes(value)&&<option value={value}>Personalizado</option>}{options.map(([name,n])=><option key={n} value={n}>{name}</option>)}
+ </Select></Field>;
 }
-export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onElementChange,previewDevice,onPreviewDeviceChange}:{theme:Theme;updateLayout:UpdateLayoutSettings;selectedElement:string;onElementChange:(area:string)=>void;previewDevice:BuilderDevice;onPreviewDeviceChange:(device:BuilderDevice)=>void}){
+export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onElementChange,previewDevice,onPreviewDeviceChange,tab,onTabChange}:{theme:Theme;updateLayout:UpdateLayoutSettings;selectedElement:string;onElementChange:(area:string)=>void;previewDevice:BuilderDevice;onPreviewDeviceChange:(device:BuilderDevice)=>void;tab:"home"|"style";onTabChange:(tab:"home"|"style")=>void}){
  const id=theme.layoutId;
  const builder=theme.settingsByLayout?.[id]?.builder??{};
  const home=savedHomeBlocks(theme)??defaultHomeBlocks(theme);
@@ -77,11 +79,11 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
    if(Object.keys(next).length)styles[selectedArea]=next;else delete styles[selectedArea];
    save({...builder,styles});
  }
- return <div className="pt-editor-stack">
-   <Card title={"Construtor · "+themeNames[id]} description="As configurações abaixo pertencem somente a este layout. Produtos, categorias, logo e paleta continuam compartilhados.">
+ return <div className="pt-editor-stack pt-builder">
+   <div className="pt-editor-device-group" role="group" aria-label="O que deseja editar">{([["home","Organizar página"],["style","Mudar aparência"]] as const).map(([value,label])=><Button key={value} className="pt-editor-device" aria-pressed={tab===value} onClick={()=>onTabChange(value)}>{label}</Button>)}</div>
+   <div hidden={tab!=="home"} className="pt-editor-stack"><Card title={"Página inicial · "+themeNames[id]} description="Escolha as partes da sua página e a ordem em que aparecem.">
      <div className="pt-workspace-actions"><Button type="button" disabled={!past.length} onClick={undo}><Undo2 size={16}/>Desfazer</Button><Button type="button" disabled={!future.length} onClick={redo}><Redo2 size={16}/>Refazer</Button></div>
-     <h3 className="pt-editor-legend">Estrutura da página inicial</h3>
-     <p className="ui-muted">Adicione, remova e reorganize as seções. O conteúdo das categorias e produtos vem do cadastro da loja.</p>
+     <p className="ui-muted">Use as setas para mudar a ordem. Clique no nome para editar o texto ou o visual.</p>
      <ol className="pt-editor-list">{home.map((item,index)=><li key={item.id} className="pt-editor-list-row pt-builder-row" draggable onDragStart={event=>event.dataTransfer.setData("text/plain",item.id)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();const from=home.findIndex(x=>x.id===event.dataTransfer.getData("text/plain"));if(from>=0)move(from,index-from);}}>
        <Button className="pt-builder-select" type="button" aria-pressed={block?.id===item.id} onClick={()=>{setSelectedBlock(item.id);setArea(item.id);}}>{item.title||blockNames[item.kind]}</Button>
        <div className="pt-editor-order-actions">
@@ -91,32 +93,37 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
          <Button type="button" aria-label={"Remover "+blockNames[item.kind]} onClick={()=>remove(item)}><Trash2 size={16}/></Button>
        </div>
      </li>)}</ol>
-     <div className="pt-editor-form-grid"><Field label="Adicionar seção"><Select value={allowed.includes(adding)?adding:allowed[0]??"text"} onChange={event=>setAdding(event.target.value as HomeKind)}>{allowed.map(kind=><option key={kind} value={kind}>{blockNames[kind]}</option>)}</Select></Field><Button type="button" disabled={home.length>=maxHomeBlocks} onClick={()=>add(allowed.includes(adding)?adding:allowed[0]??"text")}><Plus size={16}/>Adicionar</Button></div>
+     <div className="pt-builder-add"><Field label="Adicionar à página"><Select value={allowed.includes(adding)?adding:allowed[0]??"text"} onChange={event=>setAdding(event.target.value as HomeKind)}>{allowed.map(kind=><option key={kind} value={kind}>{blockNames[kind]}</option>)}</Select></Field><Button type="button" disabled={home.length>=maxHomeBlocks} onClick={()=>add(allowed.includes(adding)?adding:allowed[0]??"text")}><Plus size={16}/>Adicionar</Button></div>
      {block&&<div className="pt-editor-stack">
-       {(["categories","products","shipping","faq","text"] as HomeKind[]).includes(block.kind)&&<Field label="Título da seção"><Input maxLength={120} value={block.title??""} placeholder={blockNames[block.kind]} onChange={event=>editBlock({title:event.target.value})}/></Field>}
-       {block.kind==="text"&&<Field label="Conteúdo da seção"><Textarea maxLength={2000} rows={4} value={block.text??""} onChange={event=>editBlock({text:event.target.value})}/></Field>}
-       <Button type="button" onClick={()=>{setArea(block.id);}}>Personalizar aparência desta seção</Button>
+       {(["categories","products","shipping","faq","text"] as HomeKind[]).includes(block.kind)&&<Field label="Título que aparece na loja"><Input maxLength={120} value={block.title??""} placeholder={blockNames[block.kind]} onChange={event=>editBlock({title:event.target.value})}/></Field>}
+       {block.kind==="text"&&<Field label="Escreva seu texto"><Textarea maxLength={2000} rows={4} value={block.text??""} onChange={event=>editBlock({text:event.target.value})}/></Field>}
+       <Button type="button" onClick={()=>{setArea(block.id);onTabChange("style");}}>Mudar cores e aparência</Button>
      </div>}
      <p role="status" className="ui-sr-only">{status}</p>
-   </Card>
-   <Card title="Elementos e aparência" description="Ajuste o elemento selecionado. O celular pode ter configurações diferentes do computador.">
-     <Field label="Elemento"><Select value={selectedArea} onChange={event=>setArea(event.target.value)}>
+   </Card></div>
+   <div hidden={tab!=="style"} className="pt-editor-stack"><Card title="Mude o visual" description="Escolha uma parte da loja. Veja as mudanças ao lado ou na prévia.">
+     <Field label="Qual parte quer mudar?"><Select value={selectedArea} onChange={event=>setArea(event.target.value)}>
        {areas.map(key=><option key={key} value={key}>{visualAreaNames[key]}</option>)}
        {customAreas.map(item=><option key={item.id} value={item.id}>{item.title||"Texto personalizado"}</option>)}
      </Select></Field>
-     <div className="pt-editor-device-group" role="group" aria-label="Dispositivo da configuração">{(["desktop","mobile"] as const).map(value=><Button key={value} aria-pressed={device===value} onClick={()=>setDevice(value)}>{value==="desktop"?"Computador":"Celular"}</Button>)}</div>
-     <p className="ui-muted">No celular, os valores personalizados substituem os do computador. Sem ajuste, vale o padrão do tema.</p>
-     <div className="pt-editor-form-grid">
-       {(["background","color"] as const).map(key=><div key={key} className="pt-editor-stack">
-         <Field label={key==="background"?"Cor de fundo":"Cor do texto"}><Input type="color" value={properties[key]&&colorPattern.test(properties[key]!)?properties[key]!:key==="background"?theme.palette?.surface??"#ffffff":theme.palette?.text??"#171717"} onChange={event=>editStyle(key,event.target.value)}/></Field>
-         <Button type="button" disabled={properties[key]===undefined} onClick={()=>editStyle(key,undefined)}>Usar padrão do tema</Button>
+     <div className="pt-editor-device-group" role="group" aria-label="Dispositivo da configuração">{(["desktop","mobile"] as const).map(value=><Button key={value} className="pt-editor-device" aria-pressed={device===value} onClick={()=>setDevice(value)}>{value==="desktop"?"Computador":"Celular"}</Button>)}</div>
+     <p className="pt-editor-note">{device==="mobile"?"Você está mudando o visual no celular.":"Você está mudando o visual no computador."}</p>
+     <div className="pt-builder-colors">
+       {(["background","color"] as const).map(key=><div className="pt-builder-color" key={key}>
+         <Field label={key==="background"?"Cor do fundo":"Cor das letras"}><Input className="pt-builder-swatch" type="color" value={properties[key]&&colorPattern.test(properties[key]!)?properties[key]!:key==="background"?theme.palette?.surface??"#ffffff":theme.palette?.text??"#171717"} onChange={event=>editStyle(key,event.target.value)}/></Field>
+         {properties[key]!==undefined&&<Button type="button" className="pt-builder-reset" onClick={()=>editStyle(key,undefined)}><RotateCcw size={16}/>Voltar à cor original</Button>}
        </div>)}
-       {numberFields.filter(([key])=>key!=="gap"||controls.gap).filter(([key])=>key!=="columns"||controls.columns).map(([key,label,min,max])=><NumericField key={selectedArea+"-"+device+"-"+key} label={label+(key==="columns"?"":" (px)")} value={properties[key]} min={min} max={max} commit={value=>editStyle(key,value)}/>)}
-       <Field label="Fonte do elemento"><Select value={properties.font??""} onChange={event=>editStyle("font",event.target.value||undefined)}><option value="">Padrão do tema</option>{typePairs.map(pair=><option key={pair.id} value={pair.id}>{pair.name}</option>)}</Select></Field>
-       <Field label="Alinhamento"><Select value={properties.alignment??""} onChange={event=>{const value=event.target.value;editStyle("alignment",value==="left"||value==="center"||value==="right"?value:undefined);}}><option value="">Padrão</option><option value="left">Esquerda</option><option value="center">Centralizado</option><option value="right">Direita</option></Select></Field>
      </div>
-     {controls.hidden&&<label className="ui-choice"><input className="ui-choice-input" type="checkbox" checked={properties.hidden===true} onChange={event=>editStyle("hidden",event.target.checked)}/> Ocultar neste dispositivo</label>}
-     <Button type="button" onClick={resetDevice}><RotateCcw size={16}/>Restaurar elemento neste dispositivo</Button>
-   </Card>
+     <details className="pt-editor-disclosure">
+       <summary>Tamanho, formato e espaçamento</summary>
+       <div className="pt-builder-properties">
+        {numberFields.filter(([key])=>key!=="gap"||controls.gap).filter(([key])=>key!=="columns"||controls.columns).map(([key,label])=><VisualChoice key={selectedArea+"-"+device+"-"+key} kind={key} label={label} value={properties[key]} commit={value=>editStyle(key,value)}/>)}
+        <Field label="Estilo das letras"><Select value={properties.font??""} onChange={event=>editStyle("font",event.target.value||undefined)}><option value="">Padrão da loja</option>{typePairs.map(pair=><option key={pair.id} value={pair.id}>{pair.name}</option>)}</Select></Field>
+        <Field label="Posição do texto"><Select value={properties.alignment??""} onChange={event=>{const value=event.target.value;editStyle("alignment",value==="left"||value==="center"||value==="right"?value:undefined);}}><option value="">Padrão da loja</option><option value="left">Esquerda</option><option value="center">Meio</option><option value="right">Direita</option></Select></Field>
+       </div>
+     </details>
+     {controls.hidden&&<label className="ui-choice"><input className="ui-choice-input" type="checkbox" checked={properties.hidden===true} onChange={event=>editStyle("hidden",event.target.checked)}/> Esconder nesta versão da loja</label>}
+     <Button type="button" className="pt-builder-reset" disabled={!Object.keys(properties).length} onClick={resetDevice}><RotateCcw size={16}/>Voltar ao visual original</Button>
+   </Card></div>
  </div>;
 }

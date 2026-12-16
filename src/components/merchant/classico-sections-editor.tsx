@@ -54,10 +54,10 @@ export function ClassicoSectionsEditor({
   }
 
   return <section className="pt-editor-panel" id="edit-classic-sections">
-    <h2 className="pt-editor-panel-title"><Image className="pt-editor-panel-icon" aria-hidden="true" /> Seções do Catálogo clássico</h2>
-    <p className="ui-muted">Edite os títulos e as imagens desta vitrine sem alterar os outros layouts. Os banners do topo usam o gerenciador de Logo e banners.</p>
-    <div className="pt-editor-form-grid">
-      <label className="pt-editor-label">Título dos departamentos
+    <h2 className="pt-editor-panel-title"><Image className="pt-editor-panel-icon" aria-hidden="true" /> Imagens e textos do Clássico</h2>
+    <p className="ui-muted">Aqui você troca imagens e títulos deste modelo. As fotos das categorias são as mesmas em todos os modelos.</p>
+    <details className="pt-editor-disclosure"><summary>Títulos da página</summary><div className="pt-editor-form-grid">
+      <label className="pt-editor-label">Título das categorias
         <Input maxLength={80} value={current?.departmentTitle ?? ""} placeholder="Compre por departamento"
           onChange={event => save({ departmentTitle: event.target.value })}/>
       </label>
@@ -65,8 +65,8 @@ export function ClassicoSectionsEditor({
         <Input maxLength={80} value={current?.productsTitle ?? ""} placeholder="Compre na loja"
           onChange={event => save({ productsTitle: event.target.value })}/>
       </label>
-    </div>
-    <h3 className="pt-editor-legend">Imagens das categorias</h3>
+    </div></details>
+    <details className="pt-editor-disclosure"><summary>Fotos das categorias</summary>
     <p className="ui-muted">As categorias com produtos aparecem aqui. Sem capa própria, a vitrine utiliza uma foto do produto da mesma categoria.</p>
     {visible.length ? <div className="pt-editor-stack">
       {visible.map(category => {
@@ -96,7 +96,8 @@ export function ClassicoSectionsEditor({
         </div>;
       })}
     </div> : <p className="ui-muted">Adicione produtos às categorias para configurar as imagens desta seção.</p>}
-    <h3 className="pt-editor-legend">Banners entre as seções</h3>
+    </details>
+    <details className="pt-editor-disclosure"><summary>Banners no meio e no fim da página</summary>
     <p className="ui-muted">O banner principal continua no topo. Os dois banners abaixo são opcionais e aparecem somente neste layout.</p>
     {([
       { key: "middleBanner" as const, title: "Banner entre coleções", description: "Depois da terceira coleção de produtos." },
@@ -116,6 +117,6 @@ export function ClassicoSectionsEditor({
           <Trash2 size={16} aria-hidden="true"/> Remover banner
         </Button>}
       </div>
-    </div>)}
+    </div>)}</details>
   </section>;
 }

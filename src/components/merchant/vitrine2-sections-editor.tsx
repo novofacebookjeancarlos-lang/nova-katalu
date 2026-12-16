@@ -104,13 +104,11 @@ export function Vitrine2SectionsEditor({
   const names=new Set(catalog.products.map(p=>p.category).filter(Boolean));
   const visible=categories.filter(c=>names.has(c.name)&&c.name.toLowerCase().includes(filter.trim().toLowerCase()));
   return <section className="pt-editor-panel" id="edit-v2-sections" aria-label="Editar seções da Vitrine V2">
-    <h2 className="pt-editor-panel-title"><LayoutTemplate className="pt-editor-panel-icon" aria-hidden="true"/> Editar a página da Vitrine V2</h2>
-    <p className="ui-muted">Esses campos aparecem apenas neste layout. Cada parte da loja tem suas próprias imagens e textos. As alterações são exibidas na prévia; clique em publicar para atualizar o site.</p>
-    <div className="pt-editor-media-actions">
-      <Button variant="primary" disabled={saving||uploading||!theme.name.trim()} onClick={()=>void publish()}>Salvar e publicar Vitrine V2</Button>
-    </div>
-    <h3 className="pt-editor-legend">Topo da loja — exclusivo da Vitrine V2</h3>
-    <p className="ui-muted">Personalize o cabeçalho escuro, a mensagem superior e as informações de atendimento. Descontos, cupons, frete grátis e parcelamento financeiro serão configurados em Vendas, com validação no checkout; estes campos não criam promoções.</p>
+    <h2 className="pt-editor-panel-title"><LayoutTemplate className="pt-editor-panel-icon" aria-hidden="true"/> Imagens e textos da Vitrine V2</h2>
+    <p className="ui-muted">Abra somente a parte que deseja mudar. Use a prévia para ver o resultado.</p>
+
+    <details className="pt-editor-disclosure"><summary>Topo da loja</summary>
+    <p className="ui-muted">Mude a mensagem do topo, as cores e o prazo de postagem.</p>
     <div className="pt-editor-form-grid">
       <label className="pt-editor-label">Mensagem da faixa superior
         <Input type="text" maxLength={140}
@@ -132,8 +130,8 @@ export function Vitrine2SectionsEditor({
           onChange={e=>save({[key]:e.target.value})}/>
       </label>)}
     </div>
-    <h3 className="pt-editor-legend">Informações exibidas abaixo da oferta</h3>
-    <p className="ui-muted">Os indicadores de retirada, pagamento e trocas só aparecem quando a própria loja possui a respectiva configuração. O prazo de postagem é informado pelo lojista.</p>
+    </details><details className="pt-editor-disclosure"><summary>Informações abaixo do topo</summary>
+    <p className="ui-muted">Escolha quais informações mostrar. Elas aparecem quando estiverem cadastradas na loja.</p>
     <div className="pt-editor-stack">
       {([
         ["v2ShowDispatch","Prazo de postagem","Exibe o prazo digitado acima."],
@@ -146,8 +144,8 @@ export function Vitrine2SectionsEditor({
         <span><strong>{label}</strong><small className="pt-editor-note">{hint}</small></span>
       </label>)}
     </div>
-    <h3 className="pt-editor-legend">Oferta e cupom do topo — valor real no checkout</h3>
-    <p className="ui-muted">Escolha um cupom que já exista em Campanhas e cupons. Esta vitrine apenas divulga uma oferta ativa e verificada pelo servidor: descontos, condições e limites continuam calculados pelo checkout. Nenhum desconto é criado aqui.</p>
+    </details>{catalog.sales_mode==="storefront"&&<details className="pt-editor-disclosure"><summary>Cupom em destaque</summary>
+    <p className="ui-muted">Escolha um cupom ativo que você já criou em Campanhas e cupons.</p>
     {catalog.sales_mode==="storefront"?<div className="pt-editor-form-grid">
       <label className="pt-editor-label">Cupom em destaque na Vitrine V2
         <Select value={current?.v2FeaturedCoupon??""}
@@ -166,8 +164,9 @@ export function Vitrine2SectionsEditor({
       {couponLoadError&&<p className="ui-field-error" role="alert">Não foi possível carregar os cupons. Confira em Campanhas e cupons.</p>}
       {!couponLoadError&&!availableCoupons.length&&<p className="ui-muted">Não há cupons ativos disponíveis. Crie e ative um em Campanhas e cupons.</p>}
     </div>:<p className="ui-muted">Ofertas com cupom ficam disponíveis na Loja Virtual. O catálogo terá regras próprias de desconto para pedidos sem pagamento online, na próxima etapa.</p>}
-    <h3 className="pt-editor-legend">Banners por posição da página</h3>
-    <p className="ui-muted">Configure cada posição individualmente. Computador e celular nunca compartilham banner: se uma posição estiver vazia num dispositivo, ela não aparece nele. Até 5 MB por imagem.</p>
+    </details>}
+    <details className="pt-editor-disclosure" open><summary>Imagens dos banners</summary>
+    <p className="ui-muted">Escolha uma imagem para computador e outra para celular. Se não enviar imagem, o banner não aparece.</p>
     <div className="pt-editor-stack">
       {bannerPositions.map(position=><section key={position.id} className="pt-editor-media-card" aria-label={position.title}>
         <header className="pt-editor-stack"><strong>{position.title}</strong><small className="pt-editor-note">{position.hint}</small></header>
@@ -195,15 +194,15 @@ export function Vitrine2SectionsEditor({
         </div>
       </section>)}
     </div>
-    <h3 className="pt-editor-legend">Textos e títulos de cada seção</h3>
+    </details><details className="pt-editor-disclosure"><summary>Textos da página</summary>
     <div className="pt-editor-form-grid">
       {titles.filter(({key})=>catalog.sales_mode==="storefront"||!catalog.theme.settingsByLayout?.vitrine2?.builder?.home||!["launchTitle","categoryTitle"].includes(key)).map(({key,title,placeholder,max})=><label className="pt-editor-label" key={key}>{title}
         <Input maxLength={max} value={String(current?.[key]??"")} placeholder={placeholder}
           onChange={e=>save({[key]:e.target.value})}/>
       </label>)}
     </div>
-    <h3 className="pt-editor-legend">Mostrar ou ocultar seções</h3>
-    <p className="ui-muted">Para mudar a ordem dos blocos principais, utilize também “Configurações deste layout” mais abaixo.</p>
+    </details><details className="pt-editor-disclosure"><summary>O que aparece na página</summary>
+    <p className="ui-muted">Para mudar a ordem, volte à opção Página inicial.</p>
     <div className="pt-editor-stack">
       {switches.filter(({key})=>catalog.sales_mode==="storefront"||!catalog.theme.settingsByLayout?.vitrine2?.builder?.home||key==="showCollectionTiles").map(({key,title,hint})=><label key={key} className="pt-editor-switch">
         <input className="ui-choice-input" type="checkbox" checked={current?.[key]!==false}
@@ -211,7 +210,7 @@ export function Vitrine2SectionsEditor({
         <span><strong>{title}</strong><small className="pt-editor-note">{hint}</small></span>
       </label>)}
     </div>
-    <h3 className="pt-editor-legend">Imagens dos departamentos e das coleções</h3>
+    </details><details className="pt-editor-disclosure"><summary>Fotos das categorias</summary>
     <p className="ui-muted">Escolha uma foto para cada categoria cadastrada. Quando não houver capa própria, a vitrine utiliza uma foto de produto da mesma categoria.</p>
     <label className="pt-editor-label">Buscar categoria
       <Input type="search" value={filter} onChange={e=>setFilter(e.target.value)}
@@ -245,9 +244,6 @@ export function Vitrine2SectionsEditor({
         </div>;
       })}
       {visible.length===0&&<p className="ui-muted">Nenhuma categoria com produtos encontrada.</p>}
-    </div>
-    <div className="pt-editor-media-actions">
-      <Button variant="primary" disabled={saving||uploading||!theme.name.trim()} onClick={()=>void publish()}>Salvar e publicar Vitrine V2</Button>
-    </div>
+    </div></details>
   </section>;
 }

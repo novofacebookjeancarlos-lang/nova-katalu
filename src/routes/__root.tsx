@@ -1,5 +1,8 @@
 import { createRootRoute, HeadContent, Outlet, Scripts, useLocation } from "@tanstack/react-router";
 import css from "../styles.css?url";
+import { useEffect,useState } from "react";
+import { RefreshCw,ArrowLeft,AlertCircle } from "lucide-react";
+import "./route-recovery.css";
 import { AdminCriticalLinks } from "../ui/patterns/layout";
 import { NavigationProgress } from "../ui/vitrina/motion/progress";
 import { ActionFeedbackProvider } from "../ui/vitrina/action-feedback";
@@ -22,6 +25,37 @@ function PlatformDocument(){
   return <html lang="pt-BR"><head><HeadContent />{admin&&<AdminCriticalLinks/>}</head><body data-admin-document={admin?"":undefined} data-platform-controls={platform?"":undefined}><ActionFeedbackProvider><NavigationProgress/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
 }
 
+/** A deployment can retire an old browser chunk. Retry only known asset-load
+ * failures, at most once per URL and two-minute window in this tab. */
+function RouteRecovery({error,reset}:{error:unknown;reset:()=>void}){
+ const [recovering,setRecovering]=useState(false);
+ useEffect(()=>{
+   if(typeof window==="undefined"||!navigator.onLine)return;
+   const message=error instanceof Error?error.message:typeof error==="string"?error:"";
+   const assetFailure=/Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|ChunkLoadError|Loading chunk .+ failed|Unable to preload CSS/i.test(message);
+   const path=location.pathname;
+   const admin=location.hostname==="app.kataluu.com.br"||path==="/painel"||path==="/conta";
+   if(!assetFailure||!admin)return;
+   try{
+     const key="katalu:route-asset-retry";
+     const route=location.pathname+location.search;
+     const previous=JSON.parse(sessionStorage.getItem(key)||"null");
+     if(previous?.route===route&&Date.now()-previous.at<120000)return;
+     sessionStorage.setItem(key,JSON.stringify({route,at:Date.now()}));
+     setRecovering(true);
+     location.reload();
+   }catch{/* Storage unavailable: keep the explicit recovery action. */}
+ },[error]);
+ return <main className="route-recovery" role="alert">
+   <BrandLink/>
+   <section className="route-recovery-card">
+     <span className="route-recovery-icon"><AlertCircle aria-hidden="true"/></span>
+     <h1>{recovering?"Reconectando ao painel…":"Não conseguimos abrir esta página"}</h1>
+     <p>{recovering?"Estamos carregando a versão atual da plataforma.":"Você pode tentar carregar a mesma página novamente. Seus dados salvos continuam na sua conta."}</p>
+     {!recovering&&<div className="route-recovery-actions"><button className="route-recovery-primary" type="button" onClick={()=>{if(typeof window!=="undefined")location.reload();else reset();}}><RefreshCw aria-hidden="true"/>Tentar novamente</button><a href="/"><ArrowLeft aria-hidden="true"/>Voltar ao início</a></div>}
+   </section>
+ </main>;
+}
 export const Route = createRootRoute({
   head: () => ({ meta: [
     { name: "katalu-storefront", content: storefrontHostContext()?.slug },
@@ -41,13 +75,7 @@ export const Route = createRootRoute({
     { rel: "apple-touch-icon", sizes: "180x180", href: "/brand/apple-touch-icon.png" },
     { rel: "manifest", href: "/brand/katalu.webmanifest" },
   ] }),
-  errorComponent: ({ reset }) => <main className="shell" role="alert">
-    <BrandLink />
-    <h1>Não foi possível carregar esta página</h1>
-    <p>Tente novamente. Se o problema continuar, volte à página inicial.</p>
-    <button type="button" onClick={reset}>Tentar novamente</button>{" "}
-    <a href="/">Voltar ao início</a>
-  </main>,
+  errorComponent: ({error,reset}) => <RouteRecovery error={error} reset={reset}/>,
   notFoundComponent: () => <main className="shell"><BrandLink /><h1>Página não encontrada</h1><p>Confira o endereço ou volte à página inicial.</p><a href="/">Voltar ao início</a></main>,
   component: PlatformDocument,
 });
