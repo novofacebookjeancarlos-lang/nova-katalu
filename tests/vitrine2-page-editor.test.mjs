@@ -4,12 +4,13 @@ import {readFileSync} from "node:fs";
 
 const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
 
-test("Selecting Vitrine V2 shows full editable page immediately below layout picker",()=>{
+test("Selecting Vitrine V2 exposes its full editable page through the structure group",()=>{
  const appearance=read("src/components/merchant/appearance.tsx");
  const editor=read("src/components/merchant/vitrine2-sections-editor.tsx");
- assert.match(appearance,/theme\.layoutId==="vitrine2" && <Vitrine2SectionsEditor/);
- assert.match(appearance,/edit-v2-sections/);
- assert.match(appearance,/Editar banners e seções da página/);
+ assert.match(appearance,/theme\.layoutId==="vitrine2"\s*&&\s*<Vitrine2SectionsEditor/);
+ assert.match(editor,/id="edit-v2-sections"/);
+ assert.match(appearance,/panel\("structure",/);
+ assert.match(appearance,/choose\("structure"\).*Editar banners da Vitrine V2/);
  assert.match(editor,/Salvar e publicar Vitrine V2/);
  assert.match(editor,/hero/);
  assert.match(editor,/middle/);

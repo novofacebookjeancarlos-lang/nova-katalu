@@ -5,12 +5,9 @@ import { StorefrontPreview } from "./storefront-preview";
 import { getStoreDemo } from "../../features/storefront/demo/catalogs";
 import { ThemePicker } from "./theme-picker";
 import { StorefrontSettingsEditor } from "./storefront-settings";
-import { PublishAction } from "./publish-action";
-import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
-import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { Eye, Image, LayoutGrid, Palette, Store, Upload, Monitor, Smartphone } from "lucide-react";
+import { Eye, Image, LayoutGrid, Palette, Store, Upload, Monitor, Smartphone, Settings2, Type, ChevronRight, Save, Send, Layers } from "lucide-react";
 import { type Catalog, type Theme } from "../../lib/catalog";
 import { MediaField } from "../media-field";
 import { PaletteEditor } from "./palette-editor";
@@ -19,115 +16,81 @@ import { Vitrine2SectionsEditor } from "./vitrine2-sections-editor";
 import { ClassicoSectionsEditor } from "./classico-sections-editor";
 import type { Category } from "./types";
 import type { UpdateLayoutSettings } from "./layout-settings-patch";
+import { UiIsland, Button, Badge, Card, Field, Input, PageHeader, Dialog, Notice, Skeleton, State } from "../../ui";
 import "./appearance.css";
 
-export function Appearance({ db, catalog, categories=[], refresh=async()=>{}, update, updateLayout, publish, revision, saving=false }: {
-  db: SupabaseClient;
-  catalog: Catalog;
-  update: (values: Partial<Theme>) => void;
-  updateLayout: UpdateLayoutSettings;
-  publish: () => Promise<boolean>;
-  revision?:string;
-  saving?:boolean;
-  categories?:Category[];
-  refresh?:()=>Promise<void>;
-}) {
-  const { theme } = catalog;
-  const [uploading, setUploading] = useState<string[]>([]);
-  const [categoryOverrides, setCategoryOverrides] = useState<Record<string, string | null>>({});
-  const reduce=useReducedMotion();
-  const [view, setView] = useState<"desktop" | "mobile">("mobile");
-  const updateUpload = (area: string, busy: boolean) =>
-    setUploading(current => busy ? [...current, area] : current.filter(item => item !== area));
-  const previewCovers: Record<string,string> = { ...catalog.categoryPhotos };
-  for (const [name,cover] of Object.entries(categoryOverrides)) {
-    if (cover) previewCovers[name]=cover;
-    else delete previewCovers[name];
-  }
-  const previewCatalog = { ...catalog, categoryPhotos: previewCovers,
-    products: catalog.products.length ? catalog.products :
-    getStoreDemo(`~${theme.layoutId}`)?.products ?? [] };
+const sections=[
+ {id:"layout",label:"Layout da loja",description:"Escolha o modelo",Icon:LayoutGrid},
+ {id:"brand",label:"Logo e banners",description:"Imagens da vitrine",Icon:Image},
+ {id:"colors",label:"Cores",description:"Paleta e identidade",Icon:Palette},
+ {id:"fonts",label:"Tipografia e estilo",description:"Fontes, cards e botões",Icon:Type},
+ {id:"structure",label:"Página inicial",description:"Seções e categorias",Icon:Layers},
+ {id:"display",label:"Compra e exibição",description:"Controles da vitrine",Icon:Settings2},
+ {id:"identity",label:"Identificação",description:"Nome e segmento",Icon:Store},
+] as const;
+type Group=typeof sections[number]["id"];
 
-  return <div className="appearance" id="configuracao">
-    <header className="appearance-heading">
-      <div><h1>Aparência</h1><p>Personalize a identidade visual e o layout da sua vitrine.</p></div>
-      <PublishAction revision={revision??JSON.stringify(theme)} publish={publish} label="Publicar alterações" disabled={saving||uploading.length>0||!theme.name.trim()}/>
-    </header>
-    <div className="appearance-grid" data-device={view}>
-      <div className="appearance-sections"><nav className="appearance-index" aria-label="Seções de aparência">{[["edit-layout","Layout"],["edit-brand","Logo e banners"],["edit-style","Estilo"],...(theme.layoutId==="classico"?[["edit-classic-sections","Seções e categorias"]]:[]),...(theme.layoutId==="vitrine2"?[["edit-v2-sections","Editar página V2"]]:[]),["edit-data","Dados da loja"]].map(([id,label])=><button type="button" key={id} onClick={()=>document.getElementById(id)?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}>{label}</button>)}</nav>
-        <section className="appearance-card" id="edit-layout">
-          <h2><LayoutGrid aria-hidden="true" /> Layout da loja</h2>
-          <p>Escolha como seus produtos aparecem na vitrine.</p>
-          <ThemePicker theme={theme} update={update} catalog={catalog} />
-          {theme.layoutId==="vitrine2" && <div className="v2-editor-jump">
-            <strong>Vitrine V2 selecionada</strong>
-            <button type="button" className="appearance-quiet"
-              onClick={()=>document.getElementById("edit-v2-sections")?.scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"})}>
-              Editar banners e seções da página
-            </button>
-          </div>}
-        </section>
-        {theme.layoutId==="vitrine2" && <Vitrine2SectionsEditor
-          db={db} catalog={catalog} categories={categories} updateLayout={updateLayout}
-          refresh={refresh} overrides={categoryOverrides}
-          onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))}
-          onUploadChange={updateUpload} publish={publish}
-          saving={saving} uploading={uploading.length>0}/>}
-        <section className="appearance-card" id="edit-brand">
-          <h2><Image aria-hidden="true" /> Logo e banners</h2>
-          <p>{theme.layoutId==="vitrine2"?"Banners independentes para desktop e celular, inclusive no meio da home.":"Imagens exibidas no topo da vitrine."}</p>
-          <div className="appearance-upload" data-area="logo">
-            <div className="appearance-image">{theme.logo ? <PreviewImage src={theme.logo} alt="Logo atual" /> : <Image size={24} aria-hidden="true" />}</div>
-            <MediaField db={db} shop={catalog.id} area="logo"
-              label={<><Upload size={16} aria-hidden="true" /> Enviar logo</>}
-              onUploadChange={busy => updateUpload("logo", busy)}
-              onUploaded={([url]) => update({ logo: url })} />
-            {theme.logo && <button className="appearance-quiet" type="button" onClick={() => update({ logo: undefined })}>Remover logo</button>}
-          </div>
-          {theme.layoutId==="vitrine2"
-            ? <p>Os banners do topo, do meio e do final estão em <strong>Editar a página da Vitrine V2</strong>, logo abaixo da seleção do layout. Configure computador e celular separadamente.</p>
-            : <BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>}
-          <p className="appearance-media-publish-note" role="note">
-            Imagens enviadas aparecem na prévia. Para atualizar a loja pública,
-            salve e publique as alterações. O envio sozinho não publica.
-          </p>
-          <PublishAction revision={revision??JSON.stringify(theme)} publish={publish}
-            label="Salvar e publicar imagens"
-            disabled={saving||uploading.length>0||!theme.name.trim()}/>
-        </section>
-        <section className="appearance-card" id="edit-style">
-          <h2><Palette aria-hidden="true" /> Cores da vitrine</h2>
-          <p>Escolha uma paleta ou ajuste cada cor. As cores acompanham a loja ao trocar de layout.</p>
-          <StorefrontTypePicker theme={theme} update={update} />
-          <PaletteEditor theme={theme} update={update} />
-        </section>
-        <LayoutOptions theme={theme} updateLayout={updateLayout} />
-        {theme.layoutId==="classico" && <ClassicoSectionsEditor
-          db={db} catalog={catalog} categories={categories} updateLayout={updateLayout}
-          refresh={refresh} overrides={categoryOverrides}
-          onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))}
-          onUploadChange={updateUpload}/>}
-
-        <StorefrontSettingsEditor mode={catalog.sales_mode} settings={theme.settings} onChange={settings => update({ settings })} />
-        <section className="appearance-card" id="edit-data">
-          <h2><Store aria-hidden="true" /> Dados da loja</h2>
-          <p>{catalog.sales_mode === "storefront" ? "Loja Virtual" : "Catálogo por WhatsApp"}</p>
-          <div className="form-grid">
-            <label>Nome<input value={theme.name} onChange={e => update({ name: e.target.value })} /></label>
-            <label>Segmento<input value={theme.segment ?? ""} onChange={e => update({ segment: e.target.value })} /></label>
-          </div>
-        </section>
-      </div>
-      <aside className="appearance-card appearance-preview" aria-labelledby="appearance-preview-title">
-        <h2 id="appearance-preview-title"><Eye aria-hidden="true" /> Prévia da vitrine</h2>
-        <p className="appearance-preview-note"><span/> Prévia das alterações · não publica automaticamente</p>
-        <div className="appearance-devices vitrina-segments" aria-label="Formato da prévia" role="group">
-          <AnimatedBackground activeId={view}>{(["mobile","desktop"] as const).map(device=><button key={device} type="button" data-id={device} aria-pressed={view===device} onClick={()=>setView(device)}>{device==="mobile"?<Smartphone size={16}/>:<Monitor size={16}/>} {device==="mobile"?"Celular":"Desktop"}</button>)}</AnimatedBackground>
-        </div>
-        <motion.div layout={reduce?false:"size"} transition={reduce?{duration:0}:{type:"spring",bounce:.06,duration:.4}} className="appearance-preview-window" data-view={view} aria-label={`Prévia em formato ${view==="mobile"?"celular":"desktop"}`}>
-          <StorefrontPreview key={theme.layoutId} catalog={previewCatalog} device={view}/>
-        </motion.div>
-      </aside>
-    </div>
-  </div>;
+export function Appearance({db,catalog,categories=[],refresh=async()=>{},update,updateLayout,publish,save,dirty,loading,loadFailed,revision,saving=false}:{
+ db:SupabaseClient;catalog:Catalog;update:(values:Partial<Theme>)=>void;updateLayout:UpdateLayoutSettings;
+ publish:()=>Promise<boolean>;save:()=>Promise<boolean>;dirty:boolean;loading:boolean;loadFailed:boolean;
+ revision?:string;saving?:boolean;categories?:Category[];refresh?:()=>Promise<void>;
+}){
+ const {theme}=catalog;
+ const [loaded,setLoaded]=useState(false);
+ useEffect(()=>{if(!loading&&!loadFailed)setLoaded(true);},[loading,loadFailed]);
+ const waiting=loading&&!loaded,unavailable=loadFailed&&!loaded;
+ const [uploading,setUploading]=useState<string[]>([]);
+ const [categoryOverrides,setCategoryOverrides]=useState<Record<string,string|null>>({});
+ const [view,setView]=useState<"desktop"|"mobile">("mobile");
+ const [group,setGroup]=useState<Group>("layout"),[sheet,setSheet]=useState(false);
+ const [result,setResult]=useState<{kind:"saved"|"published"|"error";revision:string}>();
+ const [operation,setOperation]=useState<"save"|"publish">();
+ const running=useRef(false),previewRef=useRef<HTMLElement>(null);
+ const currentRevision=revision??JSON.stringify(theme);
+ const updateUpload=(area:string,busy:boolean)=>setUploading(current=>busy?[...new Set([...current,area])]:current.filter(item=>item!==area));
+ const previewCovers:Record<string,string>={...catalog.categoryPhotos};
+ for(const [name,cover] of Object.entries(categoryOverrides)){if(cover)previewCovers[name]=cover;else delete previewCovers[name];}
+ const previewCatalog={...catalog,categoryPhotos:previewCovers,products:catalog.products.length?catalog.products:getStoreDemo(`~${theme.layoutId}`)?.products??[]};
+ const blocked=saving||!!operation||uploading.length>0||!theme.name.trim()||loading||loadFailed;
+ const choose=(id:Group)=>{setGroup(id);setSheet(false);};
+ const openPreview=()=>previewRef.current?.scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+ async function perform(kind:"save"|"publish"){
+  if(running.current||blocked)return false;
+  running.current=true;setOperation(kind);
+  try{const ok=await(kind==="save"?save():publish());setResult({kind:ok?(kind==="save"?"saved":"published"):"error",revision:currentRevision});return ok;}
+  catch{setResult({kind:"error",revision:currentRevision});return false;}
+  finally{running.current=false;setOperation(undefined);}
+ }
+ const selected=sections.find(item=>item.id===group)!;
+ const navigation=(label:string)=><nav className="pt-editor-nav" aria-label={label}>{sections.map(({id,label,description,Icon})=><Button key={id} className="pt-editor-nav-item" aria-current={group===id?"page":undefined} onClick={()=>choose(id)}><Icon className="pt-editor-icon" aria-hidden="true"/><span className="pt-editor-nav-copy"><strong>{label}</strong><small className="pt-editor-note">{description}</small></span><ChevronRight className="pt-editor-chevron" aria-hidden="true"/></Button>)}</nav>;
+ const panel=(id:Group,children:ReactNode)=><section className="sc-editor-group" hidden={group!==id} aria-label={sections.find(item=>item.id===id)!.label}>{children}</section>;
+ return <UiIsland publicPreview={!waiting&&!unavailable?<StorefrontPreview key={theme.layoutId} catalog={previewCatalog} device={view}/>:undefined}>
+ <div className="sc-editor" id="configuracao">
+  <PageHeader title="Aparência" description="Personalize a identidade visual da sua vitrine." action={<div className="pt-editor-toolbar"><Badge tone={dirty?"warning":"neutral"}>{dirty?"Alterações não salvas":"Rascunho salvo"}</Badge><Button disabled={blocked||!dirty} busy={operation==="save"} onClick={()=>void perform("save")}><Save aria-hidden="true"/>Salvar rascunho</Button><Button variant="primary" disabled={blocked} busy={operation==="publish"} onClick={()=>void perform("publish")}><Send aria-hidden="true"/>Publicar alterações</Button></div>}/>
+  {uploading.length>0&&<Notice announce title="Enviando imagens">Aguarde a conclusão dos uploads para salvar ou publicar.</Notice>}
+  {result?.revision===currentRevision&&<Notice announce tone={result.kind==="error"?"danger":"success"} title={result.kind==="error"?"Não foi possível concluir. Confira o aviso e tente novamente.":result.kind==="published"?"Publicado com sucesso":"Rascunho salvo com sucesso"}>{result.kind==="saved"?"A loja pública não foi alterada. Publique quando estiver pronta.":result.kind==="published"?"A publicação foi confirmada no servidor.":undefined}</Notice>}
+  {loaded&&loadFailed&&<Notice tone="danger" announce title="Não foi possível atualizar todos os dados"><Button onClick={()=>void refresh()}>Tentar novamente</Button></Notice>}
+  {waiting?<Card><Skeleton label="Carregando configurações e produtos"/></Card>:unavailable?<State kind="error" title="Não foi possível carregar a vitrine" description="Tente novamente antes de editar a aparência." action={<Button onClick={()=>void refresh()}>Tentar novamente</Button>}/>:<div className="sc-editor-grid">
+   <div className="sc-editor-sidebar">{navigation("Seções de aparência")}</div>
+   <div className="sc-editor-controls">
+    <div className="sc-editor-mobile-nav"><Button className="pt-editor-group-trigger" onClick={()=>setSheet(true)} aria-expanded={sheet}><selected.Icon aria-hidden="true"/>{selected.label}<ChevronRight aria-hidden="true"/></Button><Button onClick={openPreview}><Eye aria-hidden="true"/>Prévia</Button></div>
+    <Dialog title="Seções de aparência" variant="sheet" open={sheet} onClose={()=>setSheet(false)}>{navigation("Escolher configuração")}</Dialog>
+    <fieldset className="pt-editor-fields" disabled={!!operation||saving}><legend className="ui-sr-only">Editar aparência da loja</legend>
+    {panel("layout",<Card title="Layout da loja" description="Escolha como os produtos aparecem. As configurações de cada modelo são preservadas."><ThemePicker theme={theme} update={update}/><Button onClick={openPreview}><Eye aria-hidden="true"/>Ver prévia na minha vitrine</Button><Button onClick={()=>choose("structure")}>Configurar página inicial<ChevronRight aria-hidden="true"/></Button></Card>)}
+    {panel("brand",<Card title="Logo e banners" description="Gerencie as imagens da identidade da sua loja."><div className="pt-editor-media"><div className="pt-editor-logo">{theme.logo?<PreviewImage src={theme.logo} alt="Logo atual" className="pt-editor-media-image"/>:<Image aria-hidden="true"/>}</div><MediaField foundation db={db} shop={catalog.id} area="logo" label={<><Upload aria-hidden="true"/>Enviar logo</>} onUploadChange={busy=>updateUpload("logo",busy)} onUploaded={([url])=>update({logo:url})}/>{theme.logo&&<Button onClick={()=>update({logo:undefined})}>Remover logo</Button>}</div>{theme.layoutId==="vitrine2"?<Notice title="Banners por dispositivo"><Button onClick={()=>choose("structure")}>Editar banners da Vitrine V2</Button></Notice>:<BannerManager db={db} shop={catalog.id} theme={theme} update={update} onUploadChange={busy=>updateUpload("banners",busy)}/>}<Notice title="Envio não significa publicação">As imagens aparecem na prévia. Salve o rascunho ou publique para atualizar a loja pública.</Notice><Button variant="primary" disabled={blocked} onClick={()=>void perform("publish")}>Salvar e publicar imagens</Button></Card>)}
+    {panel("colors",<Card title="Cores da vitrine" description="Escolha uma paleta pronta ou personalize cada cor da sua loja."><PaletteEditor theme={theme} update={update}/></Card>)}
+    {panel("fonts",<Card title="Tipografia e estilo" description="Veja a amostra real das fontes e ajuste os detalhes dos produtos."><StorefrontTypePicker theme={theme} update={update}/></Card>)}
+    {panel("structure",<><LayoutOptions theme={theme} updateLayout={updateLayout}/>{theme.layoutId==="classico"&&<ClassicoSectionsEditor db={db} catalog={catalog} categories={categories} updateLayout={updateLayout} refresh={refresh} overrides={categoryOverrides} onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))} onUploadChange={updateUpload}/>}
+    {theme.layoutId==="vitrine2"&&<Vitrine2SectionsEditor db={db} catalog={catalog} categories={categories} updateLayout={updateLayout} refresh={refresh} overrides={categoryOverrides} onCoverChanged={(name,photo)=>setCategoryOverrides(previous=>({...previous,[name]:photo}))} onUploadChange={updateUpload} publish={()=>perform("publish")} saving={saving||!!operation} uploading={uploading.length>0}/>}</>)}
+    {panel("display",<StorefrontSettingsEditor mode={catalog.sales_mode} settings={theme.settings} onChange={settings=>update({settings})}/>)}
+    {panel("identity",<Card title="Identificação da vitrine" description={catalog.sales_mode==="storefront"?"Loja Virtual":"Catálogo por WhatsApp"}><Field label="Nome"><Input value={theme.name} onChange={e=>update({name:e.target.value})}/></Field><Field label="Segmento"><Input value={theme.segment??""} onChange={e=>update({segment:e.target.value})}/></Field></Card>)}
+    </fieldset>
+   </div>
+   <aside className="sc-editor-preview" ref={previewRef} aria-label="Prévia da vitrine"><Card title="Prévia da vitrine" description="Alterações em tempo real. Não publica automaticamente.">
+    <div className="pt-editor-device-group" role="group" aria-label="Formato da prévia">{(["mobile","desktop"] as const).map(device=><Button key={device} className="pt-editor-device" aria-pressed={view===device} onClick={()=>setView(device)}>{device==="mobile"?<Smartphone aria-hidden="true"/>:<Monitor aria-hidden="true"/>}{device==="mobile"?"Celular":"Desktop"}</Button>)}</div>
+    {!catalog.products.length&&<Notice title="Exemplo de produtos">A prévia usa produtos de demonstração, pois sua vitrine ainda não possui produtos visíveis.</Notice>}
+    <div className="pt-editor-preview-window" data-view={view} role="region" tabIndex={0} aria-label="Prévia do layout selecionado"><slot name="public-preview"/></div>
+   </Card></aside>
+  </div>}
+ </div></UiIsland>;
 }

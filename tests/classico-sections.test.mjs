@@ -25,7 +25,7 @@ test("Classic appearance exposes editable category images, section names and ban
  assert.match(editor,/productsTitle/);
  assert.match(editor,/middleBanner/);
  assert.match(editor,/bottomBanner/);
- assert.match(appearance,/theme\.layoutId==="classico" && <ClassicoSectionsEditor/);
+ assert.match(appearance,/theme\.layoutId==="classico"\s*&&\s*<ClassicoSectionsEditor/);
  assert.match(settings,/categories=\{categories\}/);
  assert.match(classic,/classico\?\.middleBanner/);
  assert.match(classic,/classico\?\.bottomBanner/);

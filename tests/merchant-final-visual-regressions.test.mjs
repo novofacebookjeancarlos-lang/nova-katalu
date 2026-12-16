@@ -87,9 +87,9 @@ test("12 actual type pairings and column selector 1–5",()=>{
  assert.match(types,/font-family:"Instrument Sans"/);
  assert.match(types,/font-family:"DM Sans"/);
  assert.match(types,/font-family:"Playfair Display"/);
- assert.match(picker,/appearance-font-sample/);
+ assert.match(picker,/pt-editor-font-sample/);
  assert.match(layout,/\[1,2,3,4,5\]/);
- assert.match(layout,/appearance-column-choice/);
+ assert.match(layout,/pt-editor-column-option/);
  assert.match(layout,/type="radio"/);
  assert.match(source("src/components/merchant/publish-action.tsx"),/PublishAction/);
  assert.match(source("src/components/merchant/publish-action.tsx"),/ActionButton/);

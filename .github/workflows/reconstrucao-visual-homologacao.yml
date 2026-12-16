@@ -742,6 +742,19 @@ jobs:
           if(!base.includes(marker)||readFileSync("scripts/visual-foundation-scope.mjs","utf8")!==expected)throw Error("Dashboard scope must be exact additive migration");
           writeFileSync(authority,expected);
           NODE
+            elif [ "$RECONSTRUCTION_BRANCH" = "reconstrucao-visual/appearance-flux" ]; then
+              # The existing base authority is preserved; only the two explicit, reviewed
+              # Appearance paths enter the foundation scope. No glob or legacy exclusions.
+              node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from "node:fs";
+          const authority="artifacts/legacy-ratchet-engine/visual-foundation-scope.mjs";
+          const base=readFileSync(authority,"utf8");
+          const marker='  "tests/fixtures/ui-foundation.css",';
+          const extra=['src/ui/patterns/appearance.css','src/ui/screens/appearance.css'].map(p=>'  "'+p+'",\n').join("");
+          const expected=base.includes('  "src/ui/patterns/appearance.css",')?base:base.replace(marker,extra+marker);
+          if(!base.includes(marker)||readFileSync("scripts/visual-foundation-scope.mjs","utf8")!==expected)throw Error("Appearance scope must be exact additive migration");
+          writeFileSync(authority,expected);
+          NODE
             fi
             node artifacts/legacy-ratchet-engine/check-visual-legacy-ratchet.mjs --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" --out artifacts/legacy-ratchet
           elif git merge-base --is-ancestor e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" && { git diff --quiet e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" || { test "$PR_BASE_SHA" = "837c12f5aafe1d3964c63193df7072278f94c484" && git diff --quiet e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795 "$PR_BASE_SHA" -- . ':(exclude)scripts/classify-visual-homologation.mjs' ':(exclude)tests/visual-homologation-classifier.test.mjs'; }; }; then

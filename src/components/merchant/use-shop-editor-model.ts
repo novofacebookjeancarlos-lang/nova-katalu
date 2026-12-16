@@ -75,6 +75,8 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   function showSuccess(message:string){setStatus(message);toast("success",message);}
   function showError(message:string){setStatus(message);toast("error",message);}
   const {revision:editRevision,markEdited}=useActionRevision();
+  const [savedEditRevision,setSavedEditRevision]=useState(editRevision);
+  const hasUnsavedChanges=savedEditRevision!==editRevision;
   const editTheme=(next:SetStateAction<Theme>)=>{markEdited();setTheme(next);};
   const updateTheme=(values:Partial<Theme>)=>editTheme(current=>({...current,...values}));
   const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible) };
@@ -193,6 +195,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
       const revision=Number(data.revision);
       savedDraftRef.current=persisted;
       savedRevisionRef.current=revision;
+      setSavedEditRevision(editRevision);
       const freshTheme={...defaultTheme,...persisted,layoutId:getThemeId(persisted.layoutId)};
       setTheme(freshTheme);
       onSaved(freshTheme,next);
@@ -241,7 +244,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
     }finally{publishInFlight.current=false;setSavingStep(false);}
   }
 
-  return {creatingProduct,navigate,theme,setTheme:editTheme,editRevision,savingStep,salesMode,step,
+  return {creatingProduct,navigate,theme,setTheme:editTheme,editRevision,hasUnsavedChanges,savingStep,salesMode,step,
     panelOpen,products,categoryProducts,categories,hasCategoryData,categoryState,productCountsReady,dataReady,limits,loadFailed,status,setStatus,showSuccess,
     removeCategory:(id:string)=>setCategories(items=>items?.filter(item=>item.id!==id)),
     updateTheme,catalog,refresh,refreshCategories,saveTheme,publish};

@@ -1,57 +1,9 @@
-import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
-import { motion, useReducedMotion } from "motion/react";
-import { ArrowUpRight, Eye, Monitor, Smartphone, X } from "lucide-react";
-import { useId, useState } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { useId } from "react";
 import { storefrontIds, themeNames, type LayoutId } from "../../features/storefront/config/defaults";
-import { getStoreDemo } from "../../features/storefront/demo/catalogs";
-import { StorefrontPreview } from "./storefront-preview";
-import "./theme-picker.css";
-import type { Catalog, Theme } from "../../lib/catalog";
-
-export function ThemePicker({ theme, update, catalog }: { theme: Theme; catalog?: Catalog; update: (values: Partial<Theme>) => void }) {
-  const reduce=useReducedMotion();
-  const selected: LayoutId = theme.layoutId ?? "classico";
-  const [showPreview, setShowPreview] = useState(false);
-  const [view, setView] = useState<"mobile" | "desktop">("mobile");
-  const previewId = useId();
-  const demo = getStoreDemo(`~${selected}`);
-  const previewCatalog = {
-    ...(catalog ?? demo ?? { id: "demo", slug: "~classico" }),
-    theme: { ...theme, banner: theme.banner || demo?.theme.banner, layoutId: selected },
-    products: catalog?.products.length ? catalog.products : demo?.products ?? [],
-  };
-
-  return <fieldset className="appearance-options layout-demo-picker">
-    <legend>Layout da vitrine</legend>
-    <div className="layout-demo-grid">
-      {storefrontIds.map(id => <motion.div whileHover={reduce?undefined:{y:-3}} whileTap={reduce?undefined:{scale:.985}} className="layout-demo-option" key={id} data-selected={selected === id}>
-        <label>
-          <img src={`/landing/${id}.webp`} width={960} height={600} alt="" loading="lazy" />
-          <span><input type="radio" name={`storefront-theme-${previewId}`} checked={selected === id}
-            onChange={() => update({ layoutId: id })} />{themeNames[id]}</span>
-        </label>
-        <a href={`/loja/~${id}`} target="_blank" rel="noopener noreferrer" aria-label={`Ver demo de ${themeNames[id]}`}>
-          Ver demo <ArrowUpRight size={14} aria-hidden="true" />
-        </a>
-      </motion.div>)}
-    </div>
-    <div className="layout-preview-panel">
-      <div className="layout-preview-toolbar">
-        <button type="button" className="layout-preview-toggle" aria-expanded={showPreview} aria-controls={previewId}
-          onClick={() => setShowPreview(current => !current)}>
-          {showPreview ? <X size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
-          {showPreview ? "Fechar prévia" : "Ver prévia na minha vitrine"}
-        </button>
-        {showPreview && <div className="layout-preview-devices vitrina-segments" role="group" aria-label="Formato da prévia"><AnimatedBackground activeId={view}>{(["mobile","desktop"] as const).map(device=><button key={device} type="button" data-id={device} aria-pressed={view===device} onClick={()=>setView(device)}>{device==="mobile"?<Smartphone size={16} aria-hidden="true"/>:<Monitor size={16} aria-hidden="true"/>}{device==="mobile"?"Celular":"Computador"}</button>)}</AnimatedBackground></div>}
-      </div>
-      <div id={previewId} hidden={!showPreview}>
-        {showPreview && <motion.div className="layout-preview-stage" initial={reduce?false:{y:8}} animate={{y:0}}>
-          <div className="appearance-preview-window" data-view={view} role="region" tabIndex={0}
-            aria-label={`Prévia do layout ${themeNames[selected]}`}>
-            <StorefrontPreview key={selected} catalog={previewCatalog} device={view}/>
-          </div>
-        </motion.div>}
-      </div>
-    </div>
-  </fieldset>;
+import { Choice } from "../../ui";
+import type { Theme } from "../../lib/catalog";
+export function ThemePicker({theme,update}:{theme:Theme;update:(values:Partial<Theme>)=>void}){
+ const selected:LayoutId=theme.layoutId??"classico",id=useId();
+ return <fieldset className="pt-editor-fieldset"><legend className="pt-editor-legend">Layout da vitrine</legend><div className="pt-editor-layout-grid">{storefrontIds.map(layout=><div className="pt-editor-layout-option" key={layout} data-selected={selected===layout}><img className="pt-editor-layout-image" src={`/landing/${layout}.webp`} width={960} height={600} alt="" loading="lazy"/><Choice kind="radio" name={id} checked={selected===layout} onChange={()=>update({layoutId:layout})} label={themeNames[layout]}/><a className="pt-editor-demo" href={`/loja/~${layout}`} target="_blank" rel="noopener noreferrer" aria-label={`Ver demo de ${themeNames[layout]}`}>Ver demo <ArrowUpRight className="pt-editor-icon" aria-hidden="true"/></a></div>)}</div></fieldset>;
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { hexColor, paletteContrast, paletteFields, parseStorePalette, storefrontPalettes, type PaletteField, type StorePalette } from "../../features/storefront/config/palette";
 import type { Theme } from "../../lib/catalog";
-import "./palette-editor.css";
+import { Button, Input, Notice } from "../../ui";
 
 export function PaletteEditor({ theme, update }: { theme: Theme; update: (values: Partial<Theme>) => void }) {
   const saved = parseStorePalette(theme.palette);
@@ -17,31 +17,31 @@ export function PaletteEditor({ theme, update }: { theme: Theme; update: (values
     const color = value.startsWith("#") ? value : "#" + value;
     if (hexColor.test(color)) update({ palette: { ...palette, [key]: color.toLowerCase() } });
   }
-  return <div className="palette-editor">
-    <fieldset>
-      <legend>Paletas prontas</legend>
-      <div className="palette-presets">
-        {storefrontPalettes.map(({ name, colors }) => <button type="button" key={name}
+  return <div className="pt-editor-stack">
+    <fieldset className="pt-editor-fieldset">
+      <legend className="pt-editor-legend">Paletas prontas</legend>
+      <div className="pt-editor-palette-grid">
+        {storefrontPalettes.map(({ name, colors }) => <Button className="pt-editor-palette-option" key={name}
           aria-pressed={!!saved && paletteFields.every(({ key }) => saved[key] === colors[key])}
           onClick={() => apply(colors)}>
-          <span className="palette-samples" aria-hidden="true">{paletteFields.map(({ key }) => <i key={key} style={{ backgroundColor: colors[key] }} />)}</span>
+          <span className="pt-editor-swatches" aria-hidden="true">{paletteFields.map(({ key }) => <i className="pt-editor-swatch" key={key} style={{ backgroundColor: colors[key] }} />)}</span>
           <span>{name}</span>
-        </button>)}
+        </Button>)}
       </div>
     </fieldset>
-    <fieldset>
-      <legend>Personalizar cores</legend>
-      <div className="palette-fields">
-        {paletteFields.map(({ key, name, description }) => <div className="palette-field" key={key}>
-          <div><strong>{name}</strong><p>{description}</p></div>
-          <input type="color" aria-label={`Escolher cor de ${name}`} value={palette[key]}
+    <fieldset className="pt-editor-fieldset">
+      <legend className="pt-editor-legend">Personalizar cores</legend>
+      <div className="pt-editor-stack">
+        {paletteFields.map(({ key, name, description }) => <div className="pt-editor-color-row" key={key}>
+          <div><strong>{name}</strong><p className="pt-editor-note">{description}</p></div>
+          <Input className="pt-editor-color-input" type="color" aria-label={`Escolher cor de ${name}`} value={palette[key]}
             onChange={event => apply({ ...palette, [key]: event.target.value })} />
-          <input type="text" aria-label={`Código HEX de ${name}`} value={draft[key] ?? palette[key]} maxLength={7}
+          <Input className="pt-editor-hex" type="text" aria-label={`Código HEX de ${name}`} value={draft[key] ?? palette[key]} maxLength={7}
             spellCheck={false} autoComplete="off" onChange={event => editHex(key, event.target.value)}
             onBlur={() => setDraft(current => ({ ...current, [key]: undefined }))} />
         </div>)}
       </div>
-      {!valid && <p className="palette-warning" role="status">O texto tem pouco contraste com o fundo ou os cards. Escolha um texto mais claro ou mais escuro.</p>}
+      {!valid && <Notice announce tone="warning" title="Contraste baixo">O texto tem pouco contraste com o fundo ou os cards. Escolha um texto mais claro ou mais escuro.</Notice>}
     </fieldset>
   </div>;
 }

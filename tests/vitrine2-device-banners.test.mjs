@@ -36,7 +36,9 @@ test("Vitrine V2 renders independent media for every banner slot",()=>{
  assert.match(appearance,/theme\.layoutId==="vitrine2"/);
  assert.match(appearance,/<BannerManager /);
  assert.match(appearance,/Vitrine2SectionsEditor/);
- assert.match(appearance,/edit-v2-sections/);
+ const editor=read("src/components/merchant/vitrine2-sections-editor.tsx");
+ assert.match(editor,/id="edit-v2-sections"/);
+ assert.match(appearance,/choose\("structure"\).*Editar banners da Vitrine V2/);
  assert.match(schema,/desktopBanners: z\.array/);
  assert.match(schema,/mobileBanners: z\.array/);
 });

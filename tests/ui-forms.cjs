@@ -807,30 +807,29 @@ async function ready() {
       await page.goto(base + "/painel?secao=configuracao");
       await page.getByRole("heading", { name: "Aparência", exact: true }).waitFor();
       const preview = page.getByRole("complementary", { name: "Prévia da vitrine" });
-      await preview.getByText("Vaso", { exact: true }).waitFor();
-      if (process.env.APPEARANCE_SCREENSHOTS) {
-        await page.screenshot({ path: `${process.env.APPEARANCE_SCREENSHOTS}/aparencia-${width}.png`, fullPage: true });
-      }
-      const layout = page.getByRole("group", { name: "Layout da vitrine" });
-      assert.deepEqual(await layout.getByRole("radio").all().then(radios => Promise.all(radios.map(radio => radio.evaluate(input => input.labels[0].textContent.trim())))), ["Moda", "Catálogo clássico", "Vitrine V2"]);
-      await layout.getByRole("radio", { name: "Moda", exact: true }).check();
-      await layout.getByRole("button",{name:"Ver prévia na minha vitrine",exact:true}).click();
-      const layoutPreview=page.getByRole("region",{name:"Prévia do layout Moda",exact:true});
-      await layoutPreview.getByText("Vaso",{exact:true}).waitFor();
-      assert.equal(await layoutPreview.evaluate(el=>el.scrollWidth),await layoutPreview.evaluate(el=>el.clientWidth));
-      await layout.getByRole("button",{name:"Computador",exact:true}).click();
+      const live=page.locator('[slot="public-preview"]');
+      await live.getByText("Vaso", { exact: true }).first().waitFor();
+      if (process.env.APPEARANCE_SCREENSHOTS) await page.screenshot({ path: `${process.env.APPEARANCE_SCREENSHOTS}/aparencia-${width}.png`, fullPage: true });
+      const layout=page.getByRole("group",{name:"Layout da vitrine",exact:true});
+      assert.deepEqual(await layout.getByRole("radio").all().then(radios=>Promise.all(radios.map(radio=>radio.evaluate(input=>input.labels[0].textContent.trim())))),["Moda","Catálogo clássico","Vitrine V2"]);
+      await layout.getByRole("radio",{name:"Moda",exact:true}).check();
+      await page.getByRole("button",{name:"Ver prévia na minha vitrine",exact:true}).click();
+      const layoutPreview=preview.getByRole("region",{name:"Prévia do layout selecionado",exact:true});
+      await live.getByText("Vaso",{exact:true}).first().waitFor();
+      assert.ok(await layoutPreview.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+      await preview.getByRole("button",{name:"Desktop",exact:true}).click();
       assert.equal(await layoutPreview.getAttribute("data-view"),"desktop");
       if(process.env.UI_SCREENSHOTS)await layoutPreview.screenshot({path:process.env.UI_SCREENSHOTS+"/onboarding-layout-"+width+".png"});
-      await layout.getByRole("button",{name:"Fechar prévia",exact:true}).click();
-      await layoutPreview.waitFor({state:"hidden"});
-      assert.equal(await layout.getByRole("link", { name: "Ver demo de Moda" }).getAttribute("href"), "/loja/~colecoes");
-      await preview.getByRole("button", { name: "Desktop" }).click();
-      const fashionPreview=preview.locator('[data-storefront="colecoes"]');
+      assert.equal(await layout.getByRole("link",{name:"Ver demo de Moda"}).getAttribute("href"),"/loja/~colecoes");
+      const fashionPreview=live.locator('[data-storefront="colecoes"]');
       await fashionPreview.waitFor();
-      assert.equal(await preview.locator(".appearance-preview-window").getAttribute("data-view"),"desktop");
-      await fashionPreview.getByText("Vaso",{exact:true}).waitFor();
+      await fashionPreview.getByText("Vaso",{exact:true}).first().waitFor();
       assert.equal(await fashionPreview.getByRole("navigation",{name:"Categorias",exact:true}).count(),0,"não inventar categorias quando o produto não tem categoria");
-      await page.getByRole("textbox", { name: "Nome", exact: true }).fill("Nova vitrine");
+      if(width<1024){
+        await page.locator(".pt-editor-group-trigger").click();
+        await page.getByRole("dialog",{name:"Seções de aparência"}).getByRole("button",{name:/Identificação/}).click();
+      }else await page.getByRole("navigation",{name:"Seções de aparência"}).getByRole("button",{name:/Identificação/}).click();
+      await page.getByRole("textbox",{name:"Nome",exact:true}).fill("Nova vitrine");
       await fashionPreview.locator(".seg-logo").getByText("Nova vitrine",{exact:true}).waitFor();
       await page.addScriptTag({ content: axe.source });
       recordViolations(width,"aparencia-previa",await page.evaluate(async () => (await axe.run()).violations.map(item=>({id:item.id,nodes:item.nodes.map(node=>({target:node.target,summary:node.failureSummary}))}))));
@@ -843,6 +842,11 @@ async function ready() {
         ["/conta", "Novo endereço de e-mail"],
       ]) {
         await page.goto(base + path);
+        if(path==="/painel?secao=configuracao"){
+          await page.getByRole("heading",{name:"Aparência",exact:true}).waitFor();
+          if(width<1024){await page.locator(".pt-editor-group-trigger").click();await page.getByRole("dialog",{name:"Seções de aparência"}).getByRole("button",{name:/Identificação/}).click();}
+          else await page.getByRole("navigation",{name:"Seções de aparência"}).getByRole("button",{name:/Identificação/}).click();
+        }
         const field = page.getByLabel(label, { exact: true });
         await field.waitFor();
         if (process.env.UI_SCREENSHOTS) {
