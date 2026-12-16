@@ -112,9 +112,15 @@ async function fixtures(page,data,calls,errors){
 async function ready(page,section){
  await page.goto(origin+"/painel?secao="+section);await page.locator('[data-workspace-loading="false"]').waitFor({timeout:30000});
 }
+const residualVisualClasses=new Set();
 async function capture(page,width,section,stage){
  await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"overflow "+section+" "+stage);
  await page.screenshot({path:path.join(output,width+"-"+section+"-"+stage+".png"),fullPage:true,animations:"disabled"});
+ if(new URL(page.url()).pathname==="/painel"){
+  const residual=await page.evaluate(()=>{const hits=[];const old=/^(?:vt|ka|kd|kt|km|kl|kat|ss|vs|first|commercial|merchant|appearance|orders|cl|sg|v2|vitrina)-|^katalu-admin$|^sr-only$/;function visit(root){for(const el of root.children??[]){if(el.matches("[data-layout-boundary],[data-layout-bag],[data-zoom-owner]"))continue;for(const cls of el.classList)if(old.test(cls))hits.push(cls);if(el.shadowRoot)visit(el.shadowRoot);visit(el);}}visit(document.body);return [...new Set(hits)].sort();});
+  for(const name of residual)residualVisualClasses.add(name);
+  fs.writeFileSync(path.join(output,"residual-visual-classes.json"),JSON.stringify([...residualVisualClasses].sort(),null,2));
+ }
 }
 (async()=>{
  fs.mkdirSync(output,{recursive:true});
@@ -196,5 +202,7 @@ async function capture(page,width,section,stage){
   }
   await context.close();
  }
+ console.log("MERCHANT_RESIDUAL_CLASSES",JSON.stringify([...residualVisualClasses].sort()));
+ assert.equal(residualVisualClasses.size,0,"Classes visuais antigas ainda renderizadas no painel: "+[...residualVisualClasses].join(", "));
  console.log("INTEGRATED_REPORT",JSON.stringify(report));const expected=widths.length*(5+destinations.common.length*2+destinations.catalog.length+destinations.storefront.length+2);assert.ok(report.length===expected&&report.every(r=>r.ok),"Todas as jornadas dirigidas são obrigatórias");
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{await browser?.close();server.kill();});

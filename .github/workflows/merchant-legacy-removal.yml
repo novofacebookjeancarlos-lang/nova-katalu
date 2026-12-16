@@ -1,0 +1,102 @@
+name: Lojista — auditoria de retirada integral do legado
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: merchant-legacy-removal-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  inventory-and-quality:
+    if: github.event.pull_request.head.ref == 'reconstrucao-visual/lojista-remocao-integral-legado'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Inventário de referências e arquivos alterados
+        run: |
+          mkdir -p artifacts/merchant-legacy
+          git diff --name-status "$BASE_SHA" "$HEAD_SHA" > artifacts/merchant-legacy/changed-files.txt
+          git diff --numstat "$BASE_SHA" "$HEAD_SHA" > artifacts/merchant-legacy/numstat.txt
+          for ref in "$BASE_SHA" "$HEAD_SHA"; do
+            {
+              echo "SHA=$ref"
+              git grep -n -E 'merchant-operations\.css|workspace-drawer\.css|workspace-list\.css|management\.css|settings-forms\.css|merchant-tables\.css|media-field\.css|vitrina/dashboard\.css' "$ref" -- src || test "$?" -eq 1
+              git grep -n -E -- '--vt-|ui/vitrina/|tailwindcss|merchant-content|merchant-topic-|katalu-admin' "$ref" -- src/components/merchant.tsx src/components/merchant src/routes/painel.tsx || test "$?" -eq 1
+            } | tee "artifacts/merchant-legacy/references-$ref.txt"
+          done
+      - name: Inventário oficial e catraca (sem exceções)
+        run: node scripts/check-visual-legacy-ratchet.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --out artifacts/merchant-legacy
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Typecheck
+        if: ${{ !cancelled() }}
+        run: npm run check
+      - name: Gate CSS
+        if: ${{ !cancelled() }}
+        run: npm run check:css
+      - name: Catraca CSS
+        if: ${{ !cancelled() }}
+        run: npm run check:css:ratchet
+      - name: Testes estruturais impactados
+        if: ${{ !cancelled() }}
+        run: node --experimental-strip-types --test tests/merchant-admin-shell-unified.test.mjs tests/merchant-final-visual-regressions.test.mjs
+      - name: Evidências
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: merchant-legacy-inventory
+          path: artifacts/merchant-legacy
+  browser:
+    if: github.event.pull_request.head.ref == 'reconstrucao-visual/lojista-remocao-integral-legado'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 768, 1024, 1440, 1920]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Jornada integral com auditoria de classes, diálogos e overflow
+        env:
+          MERCHANT_TEST_WIDTH: ${{ matrix.width }}
+        run: node tests/ui-merchant-integrated.cjs
+      - name: Shell e navegação SPA
+        if: ${{ !cancelled() }}
+        env:
+          EVA_VIEWPORTS: ${{ matrix.width }}
+          MOBILE_SHELL_ONLY: "1"
+          MIGUEL_VISUAL_DIR: artifacts/merchant-shell
+        run: node tests/ui-merchant-final-visual.cjs
+      - name: Evidências visuais
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: merchant-legacy-visual-${{ matrix.width }}
+          path: |
+            artifacts/lojista-integral
+            artifacts/merchant-shell
