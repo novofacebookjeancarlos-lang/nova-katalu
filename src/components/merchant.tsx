@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ExternalLink, LockKeyhole, RefreshCw, Store } from "lucide-react";
 import { Navigate } from "@tanstack/react-router";
-import { AdminLoading } from "./admin-loading";
+import { AdminLoading } from "../ui/patterns/layout";
 import { sectionLabel } from "./merchant/navigation-model";
 import { OverviewLoading } from "./merchant/overview";
 import { Workspace, type Section } from "./merchant/navigation";

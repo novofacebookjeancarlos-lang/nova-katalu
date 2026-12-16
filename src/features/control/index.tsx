@@ -22,7 +22,7 @@ import { AccountAudit } from "./account-audit";
 import { StoreDetail } from "./store-detail";
 import "./control.css";
 import "./reports.css";
-import { AdminLoading } from "../../components/admin-loading";
+import { AdminLoading } from "../../ui/patterns/layout";
 import { AdminShell, MobileTabLabel } from "../../ui/vitrina/admin-shell";
 import { Link } from "@tanstack/react-router";
 

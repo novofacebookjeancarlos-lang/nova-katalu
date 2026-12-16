@@ -1,4 +1,4 @@
-import { AdminRoutePending } from "../components/admin-loading";
+import { AdminRoutePending } from "../components/merchant/navigation";
 import { userErrorMessage } from "../lib/user-errors";
 import { createFileRoute } from "@tanstack/react-router";
 import { AtSign, ArrowRight, CircleCheck, KeyRound, Mail, ShieldCheck, UserRound } from "lucide-react";
