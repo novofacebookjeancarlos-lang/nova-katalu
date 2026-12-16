@@ -114,7 +114,12 @@
   .pt-setup-step { inline-size:100%; justify-content:flex-start; text-align:start; }
   .pt-setup-step .ui-badge { flex:none; }
   .pt-setup-step[aria-current="step"] { border-color:var(--ui-color-brand); background:var(--ui-color-brand-soft); color:var(--ui-color-brand); }
-  .pt-payment-logos { display:flex; flex-wrap:wrap; align-items:center; gap:var(--ui-space-2); min-inline-size:0; }
+  .pt-payment-options { display:grid; min-inline-size:0; border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); background:var(--ui-color-surface); }
+  .pt-payment-option { display:grid; gap:var(--ui-space-2); min-inline-size:0; padding:var(--ui-space-3) var(--ui-space-4); }
+  .pt-payment-option + .pt-payment-option { border-block-start:var(--ui-border-width) solid var(--ui-color-border); }
+  .pt-payment-details { display:grid; justify-items:start; gap:var(--ui-space-3); min-inline-size:0; }
+  .pt-payment-logos { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--ui-payment-logo-width) + var(--ui-space-4))),1fr)); gap:var(--ui-space-2); inline-size:100%; max-inline-size:calc(5 * (var(--ui-payment-logo-width) + var(--ui-space-4)) + 4 * var(--ui-space-2)); min-inline-size:0; }
+  .pt-payment-brand { display:grid; place-items:center; min-inline-size:0; min-block-size:var(--ui-control-lg); padding:var(--ui-space-1); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-sm); background:var(--ui-color-surface); }
   .pt-payment-logo { display:block; inline-size:var(--ui-payment-logo-width); block-size:var(--ui-payment-logo-height); max-inline-size:100%; object-fit:contain; }
   .pt-dns-record { gap:var(--ui-space-3); overflow-wrap:anywhere; }
   .pt-dns-field { display:grid; gap:var(--ui-space-1); min-inline-size:0; }
