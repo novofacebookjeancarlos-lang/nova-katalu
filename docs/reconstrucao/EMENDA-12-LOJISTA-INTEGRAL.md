@@ -16,7 +16,7 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 | Estoque | estoque, movimentações | commerce/products.jpg | migrado, validar |
 | Importação | importar, planilha/ZIP, erros, progresso | apps/files.jpg | migrado, validar |
 | Compras | compras/fornecedores | commerce/orders.jpg | pendente |
-| Pedidos | pedidos, catalogo-pedidos, loja-pedidos, detalhes | commerce/orders*.jpg | pendente |
+| Pedidos | pedidos, catalogo-pedidos, loja-pedidos, detalhes | commerce/orders*.jpg | listagem, detalhes e envio migrados; validar |
 | Financeiro | faturamento, contas-pagar, relatórios | finance/billing.jpg, overview/charts.jpg | pendente |
 | Minha loja | configurar-loja, configuracao/configurar, catalogo-config, loja-config, loja-frete, loja-integracoes, marketing, dominio, previa | system/settings.jpg, apps/wizard.jpg, apps/forms.jpg | Dados/contatos e pagamento/entrega migrados; demais pendentes |
 | Recursos | marketplaces, ia, upgrades, bling, google_feed, bulk_ai, erp_export | system/settings.jpg | standby: não habilitar; inventariar componentes |
@@ -35,3 +35,5 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 - Editor de produtos: seis etapas, validação nativa e foco, capa/fotos, variantes e seleção de atributos, estoque inicial, preços, frete, lançamento, prévia e envio com o mesmo RPC. Migrados para ilha e componentes oficiais. Testar os fluxos e revisar consumidores dos CSS removidos dos imports.
 
 - Dados e contatos, opções de pagamento e entrega e conteúdo de Minha Conta migrados à fundação, preservando configurações, publicação, email e recuperação. Mantida navegação de Aparência e RemoteSettingsShell para preservar consumidores. Corrigido teste estrutural de currentSection conforme mudança aprovada de carregamento e contrato visual de miniaturas.
+
+- Pedidos: filtros, ordenação, paginação, confirmação/cancelamento, vínculo de cliente e envio migrados; ações e RPC/API originais mantidos. Ordenação acessível também no mobile, sheet compartilhado.

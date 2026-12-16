@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "./button";
-export function Dialog({title,open,onClose,busy=false,variant="dialog",description,children}:{description?:string;title:string;open:boolean;onClose:()=>void;busy?:boolean;variant?:"dialog"|"sheet";children:ReactNode}){
+export function Dialog({title,open,onClose,busy=false,variant="dialog",description,closeLabel="Fechar",children}:{closeLabel?:string;description?:string;title:string;open:boolean;onClose:()=>void;busy?:boolean;variant?:"dialog"|"sheet";children:ReactNode}){
   const ref=useRef<HTMLDialogElement>(null),id=useId();
   useEffect(()=>{
     const dialog=ref.current;
@@ -14,7 +14,7 @@ export function Dialog({title,open,onClose,busy=false,variant="dialog",descripti
   },[open]);
   return <dialog className="ui-dialog" data-variant={variant} ref={ref} aria-labelledby={id} aria-describedby={description?id+"-description":undefined}
     onCancel={event=>{event.preventDefault();if(!busy)onClose();}}>
-    <div className="ui-dialog-header"><h2 id={id}>{title}</h2><Button aria-label="Fechar" disabled={busy} onClick={onClose}><X aria-hidden="true"/></Button></div>
+    <div className="ui-dialog-header"><h2 id={id}>{title}</h2><Button aria-label={closeLabel} disabled={busy} onClick={onClose}><X aria-hidden="true"/></Button></div>
     <div className="ui-dialog-body">{description&&<p className="ui-muted" id={id+"-description"}>{description}</p>}{children}</div>
   </dialog>;
 }

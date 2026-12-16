@@ -7,6 +7,7 @@
   .ui-menu-trigger { display:flex; align-items:center; min-block-size:var(--ui-touch); min-inline-size:var(--ui-touch); border:var(--ui-border-width) solid var(--ui-color-control-border); border-radius:var(--ui-radius-sm); padding:var(--ui-space-2) var(--ui-space-3); background:var(--ui-color-surface); }
   .ui-menu-content { display:grid; gap:var(--ui-space-2); padding:var(--ui-space-2); background:var(--ui-color-surface); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-sm); box-shadow:var(--ui-shadow-card); }
   @media (min-width:768px) {
+    .ui-dialog[data-variant="sheet"] { margin:0 0 0 auto; border-radius:var(--ui-radius-lg) 0 0 var(--ui-radius-lg); block-size:100dvh; max-block-size:100dvh; }
     .ui-dialog[data-variant="dialog"] { margin:auto; border-radius:var(--ui-radius-lg); inline-size:calc(100% - var(--ui-space-8)); }
   }
 }

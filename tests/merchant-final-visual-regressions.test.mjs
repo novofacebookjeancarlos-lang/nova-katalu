@@ -44,9 +44,9 @@ test("stock and order items have real thumb with names and fallback",()=>{
  assert.match(stock,/variant\.variantName/);
  assert.match(stock,/EntityIdentity/);
  assert.match(stock,/ResilientImage/);
- assert.match(details,/ProductThumbnail src=\{item\.photo\}/);
- assert.match(details,/order-line-summary/);
- assert.match(orders,/ProductThumbnail src=\{row\.original\.items/);
+ assert.match(details,/ResilientImage sources=\{item\.photo/);
+ assert.match(details,/EntityIdentity/);
+ assert.match(orders,/ResilientImage sources=\{row\.original\.items/);
 });
 
 test("customer and finance presentation use shared structures and semantic values",()=>{
