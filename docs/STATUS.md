@@ -266,3 +266,5 @@ Branch `reconstrucao-visual/lojista-integral`, fundada em #335 e incluindo #332.
 - Emenda 12 / PR #336: correção de serialização validada nas jornadas; ajuste de seletor de compra e auditoria de isolamento visual nos destinos reais em validação. Nenhum merge/deploy.
 
 - PR #336: matriz funcional integral aprovada no SHA 357e6b1b8aecb1a76883080c2daeee64e87c1d06 (49769824431). Atualização de seletores legados de formulários/autoridade visual; sem merge ou deploy, gates do novo SHA pendentes.
+
+- PR #336 — iteração dirigida: 9/9 formulários/feedback, Control restaurado e 18/18 cliques, 7/7 jobs, comparação Control 27/27. Migração da referência visual fixa (33 cenas nominalmente justificadas, 60 comparações obrigatórias sem tolerância nova), evidência run 49783500319. Publicação bloqueada até parecer do SHA final e autorização.
