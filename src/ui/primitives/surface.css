@@ -32,3 +32,4 @@
   @keyframes ui-skeleton-pulse { 50% { opacity:.65; } }
   @media (prefers-reduced-motion: no-preference) { .ui-skeleton,.ui-loading { animation:ui-skeleton-pulse var(--ui-skeleton-pulse) var(--ui-ease) infinite; }
 }
+}
