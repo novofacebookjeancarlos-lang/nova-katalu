@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Copy, Plus, RotateCcw, Trash2, Undo2, Redo2 } from "lucide-react";
 import { Button, Card, Field, Input, Select, Textarea } from "../../ui";
+import { ActionMenu } from "../../ui/patterns/layout";
 import type { Theme } from "../../lib/catalog";
 import type { UpdateLayoutSettings } from "./layout-settings-patch";
 import { typePairs } from "../../features/storefront/config/identity";
@@ -83,14 +84,13 @@ export function CatalogBuilderEditor({theme,updateLayout,selectedElement,onEleme
    <div className="pt-editor-device-group" role="group" aria-label="O que deseja editar">{([["home","Organizar página"],["style","Mudar aparência"]] as const).map(([value,label])=><Button key={value} className="pt-editor-device" aria-pressed={tab===value} onClick={()=>onTabChange(value)}>{label}</Button>)}</div>
    <div hidden={tab!=="home"} className="pt-editor-stack"><Card title={"Página inicial · "+themeNames[id]} description="Escolha as partes da sua página e a ordem em que aparecem.">
      <div className="pt-workspace-actions"><Button type="button" disabled={!past.length} onClick={undo}><Undo2 size={16}/>Desfazer</Button><Button type="button" disabled={!future.length} onClick={redo}><Redo2 size={16}/>Refazer</Button></div>
-     <p className="ui-muted">Use as setas para mudar a ordem. Clique no nome para editar o texto ou o visual.</p>
+     <p className="ui-muted">Use as setas para mudar a ordem. Toque no nome para editar.</p>
      <ol className="pt-editor-list">{home.map((item,index)=><li key={item.id} className="pt-editor-list-row pt-builder-row" draggable onDragStart={event=>event.dataTransfer.setData("text/plain",item.id)} onDragOver={event=>event.preventDefault()} onDrop={event=>{event.preventDefault();const from=home.findIndex(x=>x.id===event.dataTransfer.getData("text/plain"));if(from>=0)move(from,index-from);}}>
        <Button className="pt-builder-select" type="button" aria-pressed={block?.id===item.id} onClick={()=>{setArea(item.id);}}>{item.title||blockNames[item.kind]}</Button>
        <div className="pt-editor-order-actions">
          <Button type="button" disabled={!index} aria-label={"Subir "+blockNames[item.kind]} onClick={()=>move(index,-1)}><ArrowUp size={16}/></Button>
          <Button type="button" disabled={index===home.length-1} aria-label={"Descer "+blockNames[item.kind]} onClick={()=>move(index,1)}><ArrowDown size={16}/></Button>
-         {item.kind==="text"&&<Button type="button" disabled={home.length>=maxHomeBlocks} aria-label="Duplicar seção de texto" onClick={()=>duplicate(item)}><Copy size={16}/></Button>}
-         <Button type="button" aria-label={"Remover "+blockNames[item.kind]} onClick={()=>remove(item)}><Trash2 size={16}/></Button>
+         {item.kind==="text"?<ActionMenu label={"Mais ações de "+(item.title||blockNames[item.kind])}><Button type="button" disabled={home.length>=maxHomeBlocks} onClick={()=>duplicate(item)}><Copy size={16} aria-hidden="true"/>Duplicar</Button><Button type="button" onClick={()=>remove(item)}><Trash2 size={16} aria-hidden="true"/>Remover</Button></ActionMenu>:<Button type="button" aria-label={"Remover "+blockNames[item.kind]} onClick={()=>remove(item)}><Trash2 size={16}/></Button>}
        </div>
      </li>)}</ol>
      <div className="pt-builder-add"><Field label="Adicionar à página"><Select value={allowed.includes(adding)?adding:allowed[0]??"text"} onChange={event=>setAdding(event.target.value as HomeKind)}>{allowed.map(kind=><option key={kind} value={kind}>{blockNames[kind]}</option>)}</Select></Field><Button type="button" disabled={home.length>=maxHomeBlocks} onClick={()=>add(allowed.includes(adding)?adding:allowed[0]??"text")}><Plus size={16}/>Adicionar</Button></div>

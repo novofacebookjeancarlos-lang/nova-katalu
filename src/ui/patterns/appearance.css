@@ -60,11 +60,6 @@
  .pt-editor-preview-window[data-view="mobile"] { max-inline-size:var(--ui-editor-preview-width); }
  @media (prefers-reduced-motion: reduce) { .pt-editor-layout-option,.pt-editor-font-option { transition:none; } }
  .pt-editor-order-actions { display:flex; align-items:center; gap:var(--ui-space-1); }
- .pt-builder-row { grid-template-columns:minmax(0,1fr); align-items:stretch; }
- .pt-builder-row .pt-builder-select { justify-content:flex-start; text-align:start; min-inline-size:0; }
- .pt-builder-row .pt-builder-select[aria-pressed="true"] { background:var(--ui-color-brand-soft); color:var(--ui-color-brand); border-color:var(--ui-color-brand); }
- .pt-builder-row .pt-editor-order-actions { justify-content:flex-end; flex-wrap:wrap; }
- .pt-builder-row .pt-editor-order-actions .ui-button { min-inline-size:var(--ui-touch); padding-inline:var(--ui-space-2); }
 
  .pt-editor-switch > span { display:grid; gap:var(--ui-space-1); min-inline-size:0; overflow-wrap:anywhere; }
 
@@ -88,11 +83,18 @@
  .pt-builder-swatch { inline-size:100%; block-size:var(--ui-touch); padding:var(--ui-space-1); }
  .pt-builder-reset { border-color:transparent; justify-content:flex-start; font-size:var(--ui-font-size-sm); color:var(--ui-color-muted); }
  .pt-builder-add { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:var(--ui-space-2); }
- .pt-builder-row { grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--ui-space-1); border-color:var(--ui-color-border); padding:var(--ui-space-1); }
- .pt-builder-row .pt-builder-select { border-color:transparent; background:transparent; padding-inline:var(--ui-space-2); }
- .pt-builder-row .pt-builder-select[aria-pressed="true"] { background:var(--ui-color-brand-soft); border-color:transparent; }
- .pt-builder-row .pt-editor-order-actions .ui-button { border-color:transparent; min-inline-size:var(--ui-touch); }
- .pt-builder-row .pt-editor-order-actions { gap:0; }
+ .pt-builder .pt-editor-list { gap:0; border-block:var(--ui-border-width) solid var(--ui-color-border); }
+ .pt-builder-row { grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:0; border:0; border-block-end:var(--ui-border-width) solid var(--ui-color-border); border-radius:0; padding:var(--ui-space-1) 0; min-inline-size:0; }
+ .pt-builder-row:last-child { border-block-end:0; }
+ .pt-builder-row .pt-builder-select { justify-content:flex-start; text-align:start; min-inline-size:0; border-color:transparent; background:transparent; padding-inline:var(--ui-space-2); font-size:var(--ui-font-size-sm); line-height:var(--ui-leading-tight); overflow-wrap:anywhere; }
+ .pt-builder-row .pt-builder-select[aria-pressed="true"] { background:var(--ui-color-brand-soft); color:var(--ui-color-brand); border-color:transparent; }
+ .pt-builder-row .pt-editor-order-actions { justify-content:flex-end; flex-wrap:nowrap; gap:0; }
+ .pt-builder-row .pt-editor-order-actions > .ui-button,.pt-builder-row .pt-editor-order-actions > .pt-action-menu > .pt-action-trigger { inline-size:var(--ui-touch); min-inline-size:var(--ui-touch); min-block-size:var(--ui-touch); padding:0; border-color:transparent; background:transparent; flex:none; color:var(--ui-color-muted); }
+ .pt-builder-row .pt-editor-order-actions > .ui-button:disabled { background:transparent; opacity:.45; }
+ .pt-builder-row .pt-editor-order-actions > .ui-button svg { inline-size:var(--ui-icon-sm); block-size:var(--ui-icon-sm); flex:none; }
+ .pt-builder-row .pt-editor-order-actions > .pt-action-menu { flex:none; }
+ .pt-builder-row .pt-editor-order-actions > .ui-button:not(:disabled):hover,.pt-builder-row .pt-action-trigger:hover { background:var(--ui-color-surface-alt); }
+
  .sc-editor .pt-editor-color-row { grid-template-columns:minmax(0,1fr) auto; }
  .sc-editor .pt-editor-color-row .pt-editor-hex { grid-column:1/-1; }
  .sc-editor .pt-editor-color-row details { grid-column:1/-1; }
@@ -100,7 +102,6 @@
  .sc-editor .pt-editor-color-row details input { margin-block-start:var(--ui-space-2); }
  @container appearance-workspace (max-width: 480px) {
   .pt-builder-properties { grid-template-columns:minmax(0,1fr); }
-  .pt-builder-row { grid-template-columns:minmax(0,1fr); }
  }
 
  .pt-builder-fine-tune { padding-block-start:var(--ui-space-3); margin-block-start:var(--ui-space-3); border-block-start:var(--ui-border-width) solid var(--ui-color-border); }
