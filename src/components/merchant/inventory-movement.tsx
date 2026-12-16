@@ -1,6 +1,6 @@
 import {useRef, useState, type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {ActionFeedback} from "../../ui/vitrina/action-feedback";
+import {ActionFeedback} from "../../components/action-feedback";
 import { Button, Choice, Field, Input, Select, Dialog } from "../../ui";
 import { EntityIdentity, WorkspaceActions, WorkspaceForm } from "../../ui/patterns/layout";
 import { ResilientImage } from "../../features/storefront/shared/resilient-image";

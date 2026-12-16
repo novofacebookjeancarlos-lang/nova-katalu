@@ -1,6 +1,6 @@
 import { previewCategoryProjection } from "./preview-category-projection";
-import { useActionRevision } from "../../ui/vitrina/primitives";
-import { useActionNotification } from "../../ui/vitrina/action-feedback";
+import { useActionRevision } from "../../lib/action-lock";
+import { useActionNotification } from "../../lib/action-feedback-state";
 import { userErrorMessage } from "../../lib/user-errors";
 import { validTikTok } from "../../features/storefront/config/footer";
 import { getThemeId } from "../../features/storefront/config/defaults";

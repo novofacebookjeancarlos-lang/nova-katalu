@@ -1,5 +1,5 @@
-import {useActionLock} from "../../ui/vitrina/primitives";
-import { ActionFeedback } from "../../ui/vitrina/action-feedback";
+import {useActionLock} from "../../lib/action-lock";
+import { ActionFeedback } from "../../components/action-feedback";
 import { useMemo, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Pencil, Trash2, Tags } from "lucide-react";

@@ -1,4 +1,4 @@
-import { useActionNotification } from "../../ui/vitrina/action-feedback";
+import { useActionNotification } from "../../lib/action-feedback-state";
 import {useRef,useState} from "react";
 import {Send} from "lucide-react";
 import {Button} from "../../ui";

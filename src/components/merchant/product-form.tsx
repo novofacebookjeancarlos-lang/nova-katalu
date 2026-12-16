@@ -9,7 +9,7 @@ import { EntityIdentity, WorkspaceActions } from "../../ui/patterns/layout";
 import { userErrorMessage } from "../../lib/user-errors";
 import {motion,AnimatePresence,useReducedMotion} from "motion/react";
 import { ProductEditorActions } from "./product-editor-actions";
-import { useActionLock } from "../../ui/vitrina/primitives";
+import { useActionLock } from "../../lib/action-lock";
 import { money } from "../../lib/brand";
 import { useState, useEffect, useLayoutEffect, useRef, type FormEvent } from "react";
 import { ArrowLeft, ArrowRight, Camera, Check, ClipboardList, Eye, EyeOff, Layers, Save, Tag, Trash2 } from "lucide-react";

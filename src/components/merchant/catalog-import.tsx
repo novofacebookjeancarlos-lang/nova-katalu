@@ -1,5 +1,5 @@
-import {useActionLock} from "../../ui/vitrina/primitives";
-import { ActionFeedback } from "../../ui/vitrina/action-feedback";
+import {useActionLock} from "../../lib/action-lock";
+import { ActionFeedback } from "../../components/action-feedback";
 import { countDistinctPhotos,type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import {readOperationalDecision} from "../../features/commerce/operational-authority.ts";
 import {commercialMessages} from "../../features/commerce/operation-contract.ts";
