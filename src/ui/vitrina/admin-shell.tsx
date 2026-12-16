@@ -32,7 +32,8 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
    const compact=matchMedia(kind==="merchant"?"(max-width: 1023px)":"(max-width: 1279px)");
    const touch=matchMedia("(pointer: coarse)");
    const update=()=>{
-     const el=document.activeElement;
+     let el=document.activeElement;
+     if(kind==="merchant")while(el?.shadowRoot?.activeElement)el=el.shadowRoot.activeElement;
      const editable=el instanceof HTMLElement&&(el.isContentEditable||el.matches("textarea:not([readonly]),input:not([readonly]):not([type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=file],[type=color],[type=range],[type=hidden])"));
      const resized=!!viewport&&window.innerHeight-viewport.height>120&&Math.abs(viewport.scale-1)<.05;
      setKeyboard(compact.matches&&!!editable&&(touch.matches||resized));

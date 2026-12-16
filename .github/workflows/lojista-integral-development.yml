@@ -8,6 +8,25 @@ concurrency:
   group: lojista-integral-development
   cancel-in-progress: true
 jobs:
+  legacy-consumers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Inventory actual consumers before deleting CSS
+        shell: bash
+        run: |
+          mkdir -p artifacts/legacy-consumers
+          for name in bulk-selection.css catalog-operations.css inventory-movement.css products.css store-preview.css customers.css merchant-orders.css merchant-integrations.css merchant-shipping.css setup.css sales-report.css variant-picker.css; do
+            echo "=== $name" | tee -a artifacts/legacy-consumers/references.txt
+            (git grep -n -F "$name" -- src tests scripts .github || true) | tee -a artifacts/legacy-consumers/references.txt
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: merchant-css-consumers
+          path: artifacts/legacy-consumers
   typecheck:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

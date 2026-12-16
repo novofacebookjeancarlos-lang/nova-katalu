@@ -4608,5 +4608,55 @@
     "reviewer": "Revisão técnica F04-B (ChatGPT), 15/12/2026",
     "reason": "start_storefront_checkout: mantém ACL do servidor, runtime, disponibilidade, idempotência, cotação vinculada a loja/chave/carrinho, estoque e preço sob trava; bloqueia novos pedidos online no modo WhatsApp sem apagar anteriores.",
     "evidence": "Revisão estática da definição exata e ACLs herdadas; validação obrigatória de permissões, identidade, isolamento, modos e pedidos em tests/checkout-whatsapp-mode.pg17.sql, workflow WhatsApp checkout - isolated PG17. Não implica resultado antecipado do CI."
+  },
+  {
+    "path": "scripts/check-visual-legacy-ratchet.mjs",
+    "blob": "c4175c8388b292928d63b6ec7a444b9776d3e206",
+    "line": 99,
+    "reason": "Escrita local dos relatórios JSON e Markdown do inventário em ferramenta CLI de CI, não executa shell nem recebe parâmetros de requisição/lojista.",
+    "evidence": "run(base,head,out): SHAs completos verificados, HEAD e ancestralidade conferidos; --out fornecido pelo workflow como artifacts/legacy-ratchet; nomes de ambos os arquivos são literais. Blob idêntico à main publicada; ocorrência dupla no scanner 49703394543.",
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Agente executor — revisão técnica Emenda 12 (não independente)"
+  },
+  {
+    "path": "scripts/check-visual-legacy-ratchet.mjs",
+    "blob": "c4175c8388b292928d63b6ec7a444b9776d3e206",
+    "line": 104,
+    "reason": "Mesmo destino de relatório local na falha; o texto de erro é conteúdo, não caminho nem comando.",
+    "evidence": "catch de run escreve legacy-inventory.json e legacy-inventory.md com nomes fixos dentro do --out da invocação CI; retorna código 2. Blob idêntico à main publicada; ocorrência dupla no scanner 49703394543.",
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Agente executor — revisão técnica Emenda 12 (não independente)"
+  },
+  {
+    "path": "scripts/classify-visual-homologation.mjs",
+    "blob": "1791d5f824fdaca7ea9a43393bed0f93b9173",
+    "line": 105,
+    "reason": "Persistência local do status de processo Playwright no runner, não exposta ao servidor.",
+    "evidence": "runOriginal é chamado com diretório formado por output/candidate ou output/baseline e id validado pelo registro aprovado da base; status.json é literal e contém código/sinal/erro. HOMOLOGATION_DIR é configuração local do runner, não dado do usuário. Scanner 49703394543.",
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Agente executor — revisão técnica Emenda 12 (não independente)"
+  },
+  {
+    "path": "scripts/classify-visual-homologation.mjs",
+    "blob": "1791d5f824fdaca7ea9a43393bed0f93b9173",
+    "line": 127,
+    "reason": "Relatório JSON local do classificador com nome proveniente exclusivamente de chamadas internas fixas.",
+    "evidence": "writeReport chamado apenas com quality-classification ou homologacao-consolidada; output vem de configuração local do runner ou artifacts/homologation; dados do relatório são serializados, nunca usados como nome de arquivo. Scanner 49703394543.",
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Agente executor — revisão técnica Emenda 12 (não independente)"
+  },
+  {
+    "path": "scripts/classify-visual-homologation.mjs",
+    "blob": "1791d5f824fdaca7ea9a43393bed0f93b9173",
+    "line": 132,
+    "reason": "Relatório Markdown local, mesma fronteira de CLI e mesmos nomes fixos da escrita JSON.",
+    "evidence": "writeReport usa nome interno fixo; conteúdo md composto por resultados e bloqueios do teste. Sem request HTTP, sem dado de tenant, sem execução; scanner 49703394543.",
+    "rule": "eva.file-execution",
+    "disposition": "false_positive",
+    "reviewer": "Agente executor — revisão técnica Emenda 12 (não independente)"
   }
 ]

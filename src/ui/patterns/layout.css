@@ -84,6 +84,7 @@
   .pt-product-nav { display:flex; flex-wrap:wrap; gap:var(--ui-space-2); min-inline-size:0; }
   .pt-product-step { justify-content:flex-start; text-align:start; }
   .pt-product-form { display:grid; align-content:start; gap:var(--ui-space-4); min-inline-size:0; }
+  .pt-product-fields[hidden],.pt-form-fieldset[hidden] { display:none; }
   .pt-product-fields { display:grid; align-content:start; gap:var(--ui-space-4); min-inline-size:0; margin:0; padding:var(--ui-space-4); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); background:var(--ui-color-surface); box-shadow:var(--ui-shadow-card); }
   .pt-product-photos { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--ui-editor-option-min)),1fr)); gap:var(--ui-space-3); min-inline-size:0; }
   .pt-product-preview { display:grid; gap:var(--ui-space-3); min-inline-size:0; padding:var(--ui-space-4); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); background:var(--ui-color-surface); }
