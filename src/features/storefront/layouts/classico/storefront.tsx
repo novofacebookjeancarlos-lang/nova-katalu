@@ -1,4 +1,4 @@
-import { SubcategoryNavigation, categoryTitle } from "../../shared/subcategory-navigation";
+import { SubcategoryNavigation, CategoryMenuArrow, categoryTitle, hasSubcategories } from "../../shared/subcategory-navigation";
 import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
 import { ResilientImage } from "./media";
@@ -74,12 +74,13 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
         <h2>{departmentTitle}</h2>
         <ul>{categories.slice(0, 6).map(name => {
           const sources = categoryImageSources(products, name, catalog.categoryPhotos?.[name]);
-          return <li key={name}><button type="button" onClick={() => chooseCategory(name)}>
+          const button=<button type="button" onClick={() => chooseCategory(name)}>
             {sources.length > 0 && <span className="virtual-department-cover">
               <ResilientImage sources={sources} alt="" loading="lazy" fallback={null}/>
             </span>}
             <span>{name}</span>
-          </button></li>;
+          </button>;
+          return <li key={name}>{hasSubcategories(catalog,name)?<div className="shop-category-card">{button}<CategoryMenuArrow catalog={catalog} parent={name} category={category} onSelect={chooseCategory}/></div>:button}</li>;
         })}</ul>
       </nav>
     </div>,

@@ -1,4 +1,4 @@
-import { SubcategoryNavigation, categoryTitle } from "../../shared/subcategory-navigation";
+import { SubcategoryNavigation, CategoryMenuArrow, categoryTitle, hasSubcategories, parentCategory } from "../../shared/subcategory-navigation";
 import {originalProductPrice,discountFacts} from "../../shared/display-price";
 import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
@@ -367,11 +367,7 @@ export function VitrineHome(props: StorefrontProps) {
           </button>
           <nav aria-label="Categorias e navegação" data-open={panel === "menu"}>
             <button onClick={() => choose()}>Início</button>
-            {groups.map((name) => (
-              <button key={name} onClick={() => choose(name)}>
-                {name}
-              </button>
-            ))}
+            {groups.map(name=>{const button=<button type="button" key={name} aria-current={parentCategory(catalog,category)===name?"true":undefined} onClick={()=>choose(name)}>{name}</button>;return hasSubcategories(catalog,name)?<div className="shop-category-item" key={name}>{button}<CategoryMenuArrow catalog={catalog} parent={name} category={category} onSelect={choose}/></div>:button;})}
             <button onClick={() => choose("", true)}>Produtos</button>
           </nav>
           {settings?.showSearch !== false && (

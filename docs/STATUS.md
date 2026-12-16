@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 16/12/2026 — navegação visual de subcategorias
+
+- Ordem do proprietário: substituir o campo select público por submenu horizontal visível ao entrar na categoria, com seleção destacada e seta que abre a lista completa. Categoria principal continua navegável pelo nome, seta independente. Aplicado em Coleções, Clássico e V2, incluindo prévia, sem alterar filtro SQL, dados ou checkout. Popover nativo evita recorte em menus com scroll; respeita teclado, escape e redução de movimento. Somente apresentação; sem novas matrizes manuais. Build e health check pelo release automático.
+
 ## 16/12/2026 — subcategorias (banco publicado, aplicação em candidato)
 
 - Migração `20261216195000_subcategories` aplicada no Supabase oficial. Verificação somente leitura: 1.717 produtos categorizados antes e depois, zero vínculos novos atribuídos automaticamente; RLS ativa e FK composta com SET NULL exclusivamente em subcategory_id. As três lojas disponíveis responderam à consulta pública com arrays válidos de produtos e subcategorias. Não foram alterados dados de clientes nem executadas exclusões de teste em produção.
