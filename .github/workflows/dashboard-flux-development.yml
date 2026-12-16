@@ -36,7 +36,7 @@ jobs:
         run: |
           node scripts/check-ui-css.mjs
           node scripts/check-css-ratchet.mjs
-          node scripts/check-visual-legacy-ratchet.mjs --base 9606eda403fd0374fba33190330f93e632e6b247 --head "$GITHUB_SHA" --out artifacts/dashboard-flux/legacy
+          node scripts/check-visual-legacy-ratchet.mjs --base 9f4a9678ec035ead014461c31081f59a27574c92 --head "$GITHUB_SHA" --out artifacts/dashboard-flux/legacy
       - name: Build
         if: ${{ !cancelled() }}
         run: npm run build

@@ -40,7 +40,14 @@
     --ui-font-weight-semibold: 600;
     --ui-font-weight-bold: 700;
     --ui-leading: 1.5;
-    --ui-leading-tight: 1.25;
+    --ui-leading-tight: 1.3;
+    --ui-tracking-heading: -0.025em;
+    --ui-tracking-number: -0.02em;
+    --ui-tracking-label: 0.015em;
+    --ui-leading-copy: 1.55;
+    --ui-boot-card-min: 168px;
+    --ui-boot-line-long: 70%;
+    --ui-boot-line-short: 40%;
     --ui-space-1: 4px;
     --ui-space-2: 8px;
     --ui-space-3: 12px;
@@ -93,10 +100,10 @@
     --ui-chart-fill: rgb(100 65 219 / 0.17);
     --ui-chart-stroke: #6441db;
     --ui-chart-grid: #eae9f0;
-    --ui-shell-rail: 260px;
+    --ui-shell-rail: 240px;
     --ui-shell-compact: 72px;
     --ui-shell-header: 64px;
-    --ui-shell-rail-pad: 12px;
+    --ui-shell-rail-pad: 8px;
     --ui-shell-search: 290px;
     --ui-dashboard-max: 1920px;
     --ui-dashboard-hero-pad: 32px;

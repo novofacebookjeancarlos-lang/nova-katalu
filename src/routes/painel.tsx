@@ -8,11 +8,13 @@ import {readBlingReturn,type BlingReturn} from "../features/erp-export/bling-ret
 import {isSectionVisible} from "../components/merchant/navigation-model";
 import {isFeatureVisible} from "../lib/product-scope";
 import { useSession } from "../lib/session";
+import { AdminRoutePending } from "../components/admin-loading";
 import "../components/merchant/workspace.css";
 
 
 export const Route = createFileRoute("/painel")({
   component: Panel,
+  pendingComponent: AdminRoutePending,
   ssr: false,
   validateSearch: (search: Record<string, unknown>): { secao?: Section; novo?: boolean; bling?: BlingReturn; conexao?: "ok"|"erro"|"pendente"; motivo?:OAuthFailure; upgrade?: UpgradeKind } => {
     const upgrade = legacyUpgrade(search.secao) ?? (search.secao==="upgrades" ? parseUpgrade(search.upgrade) : undefined);
@@ -32,8 +34,8 @@ export const Route = createFileRoute("/painel")({
 function Panel() {
   const { db, session } = useSession();
   const { secao = "visao-geral", novo, upgrade } = Route.useSearch();
-  if (!db) return <main><p role="alert">Banco indisponível. Tente novamente em instantes.</p></main>;
-  if (session === undefined) return <main><p role="status">Carregando sessão…</p></main>;
+  if (!db) return <main className="ui-root pt-boot-inner"><h1 className="pt-boot-title">Banco indisponível</h1><p className="pt-boot-status" role="alert">Tente novamente em instantes.</p></main>;
+  if (session === undefined) return <AdminRoutePending/>;
   if (!session) return <Navigate to="/acesso" search={{ modo: "entrar" }} replace />;
   return <Merchant db={db} user={session.user.id} section={secao} newProduct={!!novo} upgrade={upgrade} />;
 }

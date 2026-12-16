@@ -1,5 +1,9 @@
 import { createRootRoute, HeadContent, Outlet, Scripts, useLocation } from "@tanstack/react-router";
 import css from "../styles.css?url";
+import criticalTokens from "../ui/tokens.css?inline";
+import criticalLayout from "../ui/patterns/layout.css?inline";
+import { isAdminDocument } from "../components/admin-loading";
+const criticalAdminStyle='@layer theme, base, components, utilities, legacy, reset, tokens, primitives, patterns, screens;@font-face{font-family:Inter;src:url("/fonts/inter-variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}body[data-admin-document]{margin:0}'+criticalTokens+criticalLayout;
 import { NavigationProgress } from "../ui/vitrina/motion/progress";
 import { ActionFeedbackProvider } from "../ui/vitrina/action-feedback";
 import { BrandLink } from "../components/brand-link";
@@ -17,7 +21,8 @@ function PlatformSupport() {
 function PlatformDocument(){
   const pathname=useLocation({select:location=>location.pathname});
   const platform=!storefrontHostContext()&&!/^\/(?:loja|l)(?:\/|$)/.test(pathname);
-  return <html lang="pt-BR"><head><HeadContent /></head><body data-platform-controls={platform?"":undefined}><ActionFeedbackProvider><NavigationProgress/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
+  const admin=platform&&isAdminDocument(pathname);
+  return <html lang="pt-BR"><head>{admin&&<><link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/><style data-admin-critical>{criticalAdminStyle}</style></>}<HeadContent /></head><body data-admin-document={admin?"":undefined} data-platform-controls={platform?"":undefined}><ActionFeedbackProvider><NavigationProgress/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
 }
 
 export const Route = createRootRoute({
