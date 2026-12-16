@@ -54,7 +54,7 @@ export function StoreDetail({ db, slug }: { db: SupabaseClient; slug: string }) 
     {back}
     <section className="control-report-heading">
       <div><h2>{detail.name}</h2><p>{detail.email} · {slug}</p></div>
-      {detail.published && !detail.suspendedAt && <a href={address}>Abrir vitrine ↗</a>}
+      {detail.published && !detail.suspendedAt && <a href={address} target="_blank" rel="noopener noreferrer">Abrir vitrine ↗</a>}
     </section>
     <div className="kd-metrics" data-columns="4">
       <Metric label="Produtos" value={detail.usage.products} icon={<Package size={18}/>} detail={detail.usage.visible_products + " visíveis"} />
