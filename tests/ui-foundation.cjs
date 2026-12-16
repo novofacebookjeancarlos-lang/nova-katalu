@@ -41,6 +41,41 @@ async function checkIsolation(page){
   assert.deepEqual(after,before,"CSS legado atravessou a ilha");
   await hostile.evaluate(e=>e.remove());
 }
+// Exercise the real primitive with normal motion, independent of network timing.
+async function checkButtonStateContrast(page){
+  const result=await page.getByRole("button",{name:"Novo produto"}).evaluate(async source=>{
+    const button=source.cloneNode(true);
+    source.after(button);
+    const samples=[];
+    const luminance=color=>{
+      const channels=color.match(/\d+(?:\.\d+)?/g).slice(0,3).map(Number).map(v=>{
+        const s=v/255;return s<=0.04045?s/12.92:((s+0.055)/1.055)**2.4;
+      });
+      return channels[0]*0.2126+channels[1]*0.7152+channels[2]*0.0722;
+    };
+    const sample=(variant,state,disabled)=>{
+      const style=getComputedStyle(button),foreground=style.color,background=style.backgroundColor;
+      const a=luminance(foreground),b=luminance(background);
+      samples.push({variant,state,disabled,foreground,background,ratio:(Math.max(a,b)+0.05)/(Math.min(a,b)+0.05)});
+    };
+    try{
+      for(const variant of ["primary","secondary","danger"]){
+        for(const [state,disabled] of [["idle",true],["idle",false],["busy",true],["idle",false],["success",false],["idle",false],["error",false],["idle",true]]){
+          button.dataset.variant=variant;button.dataset.state=state;button.disabled=disabled;
+          sample(variant,state,disabled);
+          for(let frame=0;frame<30;frame++){
+            await new Promise(requestAnimationFrame);
+            sample(variant,state,disabled);
+            if(!button.getAnimations().some(a=>a instanceof CSSTransition&&a.playState==="running"))break;
+          }
+        }
+      }
+      return samples;
+    }finally{button.remove();}
+  });
+  assert.deepEqual(result.filter(s=>s.ratio<4.5),[],"Contraste WCAG AA durante todos os estados e transições do Button");
+  console.log("BUTTON_STATE_CONTRAST_PASS",JSON.stringify({samples:result.length,minimum:Math.min(...result.map(s=>s.ratio))}));
+}
 async function checkInteraction(page){
   const root=page.locator(".ui-root");
   await root.getByRole("textbox",{name:"Nome",exact:true}).fill("Camiseta");
@@ -83,6 +118,9 @@ async function checkInteraction(page){
   let browser;const evidence=[];
   try{
     await ready();browser=await chromium.launch({headless:true});
+    const motionPage=await browser.newPage({viewport:{width:768,height:900},reducedMotion:"no-preference"});
+    try{await motionPage.goto(url);await motionPage.getByRole("button",{name:"Novo produto"}).waitFor();await checkButtonStateContrast(motionPage);}
+    finally{await motionPage.close();}
     for(const width of [360,390,768,1024,1440,1920]){
       const page=await browser.newPage({viewport:{width,height:900},deviceScaleFactor:1,reducedMotion:"reduce"});
       const errors=[];page.on("pageerror",e=>errors.push(e.message));

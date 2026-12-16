@@ -5,7 +5,8 @@
     padding:var(--ui-space-2) var(--ui-space-4); border:var(--ui-border-width) solid var(--ui-color-control-border);
     border-radius:var(--ui-radius-sm); background:var(--ui-color-surface); color:var(--ui-color-text);
     font-weight:var(--ui-font-weight-medium); line-height:var(--ui-leading-tight); text-decoration:none;
-    transition:transform var(--ui-duration-fast) var(--ui-ease),background-color var(--ui-duration-fast) var(--ui-ease);
+    /* Foreground and background must change together across disabled/feedback states. */
+    transition:transform var(--ui-duration-fast) var(--ui-ease);
   }
   .ui-button:active:not(:disabled) { transform:var(--ui-dashboard-press); }
   .ui-button[data-variant="primary"] { background:var(--ui-color-brand); border-color:var(--ui-color-brand); color:var(--ui-color-on-brand); }
