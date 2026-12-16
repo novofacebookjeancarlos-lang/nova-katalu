@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import {Children,isValidElement,useEffect,useRef,useState,type ReactNode} from "react";
 import {Ellipsis,Menu,PanelLeftOpen,X} from "lucide-react";
 import {BrandLink} from "../../components/brand-link";
+import {brand} from "../../lib/brand";
 import {PlatformSupportLink} from "../../components/platform-support-link";
 import type {LucideIcon} from "lucide-react";
 import "./admin-shell.css";
@@ -48,32 +49,33 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
  useEffect(()=>{const close=()=>setMobile(false);window.addEventListener("popstate",close);return()=>window.removeEventListener("popstate",close);},[]);
  const href=kind==="control"?"/control":"/painel";
  const merchant=kind==="merchant";
- const skin=(legacy:string,modern:string)=>legacy+(merchant?" "+modern:"");
+ const skin=(legacy:string,modern:string)=>merchant?modern:legacy;
+ const logo=()=>merchant?<a className="pt-shell-logo" href={href}><img className="pt-shell-logo-image" src={brand.logo} alt={brand.name} width={640} height={224}/></a>:<BrandLink href={href}/>;
  const tabs=Children.toArray(mobileTabs);const currentTab=tabs.findIndex(tab=>isValidElement<{"data-active"?:boolean}>(tab)&&tab.props["data-active"]===true);
  const indicatorIndex=mobile||moreActive||currentTab<0?tabs.length:currentTab;
  const toggleRail=()=>{setCollapsed(!collapsed);try{localStorage.setItem("katalu:rail:"+kind,collapsed?"full":"compact");}catch{}};
- return <div className={skin("katalu-admin","ui-root pt-shell")} data-kind={kind} data-admin-appearance="tailadmin" data-immersive={immersive || undefined} data-collapsed={collapsed} data-mobile={mobile} data-shell-keyboard={keyboard||undefined} data-shell-compact={merchant?compactViewport:undefined}>
+ return <div className={skin("katalu-admin","ui-root pt-shell")} data-kind={kind} data-admin-appearance={merchant?undefined:"tailadmin"} data-immersive={immersive || undefined} data-collapsed={collapsed} data-mobile={mobile} data-shell-keyboard={keyboard||undefined} data-shell-compact={merchant?compactViewport:undefined}>
  <a className={skin("ka-skip","pt-shell-skip")} href="#katalu-main">Pular para conteúdo</a>
  <header className={skin("ka-mobile","pt-shell-header")} data-shell-header={kind}>
    <button className={merchant?"pt-shell-mobile-toggle pt-shell-control":undefined} data-shell-mobile-toggle type="button" ref={menu} aria-label="Menu" aria-expanded={mobile} aria-haspopup="dialog" onClick={event=>mobile?setMobile(false):openMenu(event.currentTarget)}>{mobile?<X size={22}/>:<Menu size={22}/>}</button>
    <button className={merchant?"pt-shell-desktop-toggle pt-shell-control":undefined} data-shell-desktop-toggle type="button" aria-label={collapsed?"Expandir menu":"Recolher menu"} aria-expanded={!collapsed} onClick={toggleRail}>{collapsed?<PanelLeftOpen size={22}/>:<Menu size={22}/>}</button>
-   <span className={merchant?"pt-shell-mobile-brand":undefined} data-shell-mobile-brand><BrandLink href={href} className={merchant?"pt-shell-logo":undefined}/></span>
+   <span className={merchant?"pt-shell-mobile-brand":undefined} data-shell-mobile-brand>{logo()}</span>
    {quickSearch&&<div className={merchant?"pt-shell-search-slot":undefined} data-shell-search-slot>{quickSearch}</div>}
    <div className={merchant?"pt-shell-header-content":undefined} data-shell-header-content>{headerAction}{headerContent}{merchant?<a className="pt-shell-account-avatar" data-shell-account-link href="/conta" aria-label="Abrir minha conta"><span aria-hidden="true">K</span></a>:<span>Control</span>}</div>
    {merchant&&<details className="pt-shell-mobile-actions" data-shell-mobile-actions><summary className="pt-shell-control" aria-label="Opções da conta e loja"><Ellipsis size={22} aria-hidden="true"/></summary><div className="pt-shell-action-popover">{accountIdentity}{headerContent}<a className="pt-shell-link" data-shell-account-link href="/conta">Minha conta</a></div></details>}
  </header>
- <aside className={skin("ka-rail","pt-shell-rail")} id="ka-rail" data-shell-rail={kind}><div className={skin("ka-rail-head","pt-shell-rail-head")}><BrandLink href={href} className={merchant?"pt-shell-logo":undefined}/><a className={merchant?"pt-shell-compact-logo":undefined} data-shell-compact-logo href={href} aria-label={merchant?"Katáluu":"Control"}>{merchant?"K":"C"}</a></div>
+ <aside className={skin("ka-rail","pt-shell-rail")} id={merchant?"pt-shell-rail":"ka-rail"} data-shell-rail={kind}><div className={skin("ka-rail-head","pt-shell-rail-head")}>{logo()}<a className={merchant?"pt-shell-compact-logo":undefined} data-shell-compact-logo href={href} aria-label={merchant?"Katáluu":"Control"}>{merchant?"K":"C"}</a></div>
  {!merchant&&<div className="ka-identity"><span className="ka-mark">{kind==="control"?"C":"K"}</span><span className="ka-text"><strong>{kind==="control"?"Control":"Minha loja"}</strong><small>{kind==="control"?"Administração":"Área do lojista"}</small></span></div>}
  <div className={skin("ka-nav","pt-shell-nav")} onClick={e=>{const target=e.target as HTMLElement;if(target.closest("a"))setMobile(false);if(merchant&&collapsed&&target.closest("button[aria-controls]"))toggleRail();}}>{navigation}</div><div className={skin("ka-account","pt-shell-account")}>{accountIdentity}{account}</div></aside>
  {<Dialog.Root open={mobile} onOpenChange={setMobile}>
    <Dialog.Portal>
      <Dialog.Overlay data-kind={kind} className={skin("ka-menu-backdrop","ui-root pt-shell-backdrop")} />
-     <Dialog.Content className={skin("ka-merchant-menu","ui-root pt-shell-sheet")} data-shell-menu data-kind={kind} data-admin-appearance="tailadmin" onCloseAutoFocus={event=>{event.preventDefault();const target=opener.current?.isConnected&&opener.current.getClientRects().length?opener.current:menu.current;target?.focus({preventScroll:true});}}>
+     <Dialog.Content className={skin("ka-merchant-menu","ui-root pt-shell-sheet")} data-shell-menu data-kind={kind} data-admin-appearance={merchant?undefined:"tailadmin"} onCloseAutoFocus={event=>{event.preventDefault();const target=opener.current?.isConnected&&opener.current.getClientRects().length?opener.current:menu.current;target?.focus({preventScroll:true});}}>
        <div className={skin("ka-menu-heading","pt-shell-sheet-heading")}>
          <Dialog.Title className={merchant?"pt-shell-sheet-title":undefined}>{kind==="control"?"Navegação administrativa":"Navegação da loja"}</Dialog.Title>
          <Dialog.Close className={merchant?"pt-shell-control":undefined} aria-label="Fechar menu"><X aria-hidden="true" size={19}/></Dialog.Close>
        </div>
-       <Dialog.Description className="sr-only">{kind==="control"?"Acesse as áreas administrativas e sua conta.":"Acesse sua operação, configurações e conta."}</Dialog.Description>
+       <Dialog.Description className={merchant?"ui-sr-only":"sr-only"}>{kind==="control"?"Acesse as áreas administrativas e sua conta.":"Acesse sua operação, configurações e conta."}</Dialog.Description>
        <div className={skin("ka-nav","pt-shell-nav")} onClick={event=>{if((event.target as HTMLElement).closest("a"))setMobile(false);}}>{navigation}</div>
        <div className={skin("ka-account","pt-shell-account")}>{account}</div>
        {mobileTabs&&<div className={merchant?"pt-shell-support":undefined} data-shell-mobile-support><PlatformSupportLink mobile className={merchant?"pt-shell-support-link":undefined}/></div>}

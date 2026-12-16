@@ -139,8 +139,8 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
             {axis==="Cor"&&<ColorDot value={value}/>}<span>{value}</span>{draft.includes(value)&&<Check size={14} aria-hidden="true"/>}
           </Button>)}
       </div>
-      <div className="pt-workspace-actions"><label className="pt-form-label">Adicionar outro valor<Input maxLength={40} value={extra} onChange={e=>setExtra(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addValue();}}}/></label><Button type="button" className="vt-secondary" disabled={!extra.trim()} onClick={addValue}><Plus size={16} aria-hidden="true"/> Adicionar</Button></div>
-      <WorkspaceActions><Button type="button" className="vt-secondary" onClick={()=>setPickerOpen(false)}>Cancelar</Button><Button type="button" variant="primary" disabled={axis==="custom"&&(!draftName.trim()||!draft.length||/^(cor|tamanho)$/i.test(draftName.trim()))} onClick={confirmPicker}>Confirmar</Button></WorkspaceActions>
+      <div className="pt-workspace-actions"><label className="pt-form-label">Adicionar outro valor<Input maxLength={40} value={extra} onChange={e=>setExtra(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addValue();}}}/></label><Button type="button" variant="secondary" disabled={!extra.trim()} onClick={addValue}><Plus size={16} aria-hidden="true"/> Adicionar</Button></div>
+      <WorkspaceActions><Button type="button" variant="secondary" onClick={()=>setPickerOpen(false)}>Cancelar</Button><Button type="button" variant="primary" disabled={axis==="custom"&&(!draftName.trim()||!draft.length||/^(cor|tamanho)$/i.test(draftName.trim()))} onClick={confirmPicker}>Confirmar</Button></WorkspaceActions>
       </div>
     </Dialog>}
 
@@ -154,7 +154,7 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
           event.preventDefault();
           applyStockToAll();
         }} /></label>
-      <Button type="button" className="kat-outline" disabled={!canApplyStock} onClick={applyStockToAll}>
+      <Button type="button" variant="secondary" disabled={!canApplyStock} onClick={applyStockToAll}>
         Aplicar estoque a todas
       </Button>
     </div>}
