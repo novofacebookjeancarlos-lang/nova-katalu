@@ -1,4 +1,5 @@
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
+import {useActionLock} from "../../ui/vitrina/primitives";
 import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, ArrowUpDown, CheckCircle2, Clock3, Search, ShoppingBag, XCircle } from "lucide-react";
@@ -31,6 +32,7 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
   db: SupabaseClient; shop: string; orders: Order[]; loading: boolean; refresh: () => Promise<void>; notify: (message: string) => void;
 }) {
   const toast=useActionNotification();
+  const mutationLock=useActionLock();
   const [selected, setSelected] = useState<{ order: Order; opener: HTMLElement }>();
   const [closing, setClosing] = useState(false);
   const [search, setSearch] = useState("");
@@ -90,7 +92,7 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
     return () => window.clearTimeout(timeout);
   }, [busy, receipt, error]);
   async function commit(next: OrderAction) {
-    if (!active || busy || receipt) return;
+    if (!active || busy || receipt || !mutationLock.acquire()) return;
     setBusy(true);
     setError("");
     try {
@@ -112,7 +114,7 @@ export function Orders({ db, shop, orders, loading, refresh, notify }: {
     } catch {
       setError("Não foi possível verificar a atualização. Confira a lista antes de tentar novamente.");toast("error","Não foi possível verificar a atualização. Confira a lista antes de tentar novamente.");
     } finally {
-      setBusy(false);
+      mutationLock.release();setBusy(false);
     }
   }
 

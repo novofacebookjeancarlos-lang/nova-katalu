@@ -6,6 +6,8 @@ const path=require("node:path");
 const {spawn}=require("node:child_process");
 const {productRequest,productDeleteRequest}=require("./fixtures/merchant-product-write-fixture.cjs");
 const {productWriteJourney}=require("./merchant-product-write-journey.cjs");
+const {operationRequest}=require("./fixtures/merchant-operations-write-fixture.cjs");
+const {stockWriteJourney,orderWriteJourney}=require("./merchant-operations-write-journey.cjs");
 
 const port=4281;
 const origin="http://127.0.0.1:"+port;
@@ -85,6 +87,7 @@ async function fixtures(page,data,calls){
  await page.route("https://vitrina-test.supabase.co/**",async route=>{
   const request=route.request(),url=new URL(request.url()),key=url.pathname.split("/").at(-1),method=request.method();
   if(await productRequest(route,data,calls,storeId,owner))return;
+  if(await operationRequest(route,data,calls,storeId))return;
   if(method==="POST"&&key==="commercial_category_mutation"){
    const p=request.postDataJSON();calls.push({key,p});if(p.mutation==="new")data.categories.push({id:"created-category",name:p.category_name});else if(p.mutation==="edit")data.categories=data.categories.map(x=>x.id===p.category_id?{...x,name:p.category_name}:x);else data.categories=data.categories.filter(x=>x.id!==p.category_id);return route.fulfill({json:true});
   }
@@ -139,6 +142,13 @@ async function capture(page,width,section,stage){
     row.ok=true;
    }catch(e){row.error=String(e.stack||e);console.error("INTEGRATED_FAILURE",width,section,row.error);await page.screenshot({path:path.join(output,width+"-"+section+"-error.png")}).catch(()=>{});}finally{row.errors=errors.splice(0);if(row.errors.length)row.ok=false;report.push(row);fs.writeFileSync(path.join(output,"report.json"),JSON.stringify(report,null,2));}
   }
+  for(const [section,title,journey] of [["estoque","Estoque",stockWriteJourney],["pedidos","Pedidos",orderWriteJourney]]){
+   const row={width,section,kind:"escrita",ok:false,errors:[]};try{
+    await ready(page,section);await page.getByRole("heading",{name:title,exact:true}).waitFor();
+    row.writes=await journey(page,data,calls,ready,stage=>capture(page,width,section,stage));row.ok=true;
+   }catch(e){row.error=String(e.stack||e);console.error("INTEGRATED_FAILURE",width,section,row.error);await page.screenshot({path:path.join(output,width+"-"+section+"-write-error.png")}).catch(()=>{});}
+   finally{row.errors=errors.splice(0);if(row.errors.length)row.ok=false;report.push(row);fs.writeFileSync(path.join(output,"report.json"),JSON.stringify(report,null,2));}
+  }
   await context.close();
  }
  // Test every enabled destination in both sales modes, retaining business feature gates.
@@ -169,5 +179,5 @@ async function capture(page,width,section,stage){
   }
   await context.close();
  }
- console.log("INTEGRATED_REPORT",JSON.stringify(report));const expected=widths.length*(3+destinations.common.length*2+destinations.catalog.length+destinations.storefront.length+2);assert.ok(report.length===expected&&report.every(r=>r.ok),"Todas as jornadas dirigidas são obrigatórias");
+ console.log("INTEGRATED_REPORT",JSON.stringify(report));const expected=widths.length*(5+destinations.common.length*2+destinations.catalog.length+destinations.storefront.length+2);assert.ok(report.length===expected&&report.every(r=>r.ok),"Todas as jornadas dirigidas são obrigatórias");
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{await browser?.close();server.kill();});
