@@ -30,7 +30,7 @@ export function MerchantSettings({ db, catalog, categories=[], refresh, update, 
     event.currentTarget.querySelectorAll<HTMLButtonElement>('[role=tab]')[next]?.focus();
   }
   return <div className="merchant-settings-page">
-    <header className="merchant-settings-heading"><span className="merchant-settings-eyebrow">Catálogo e loja virtual</span><h1>Configurações gerais</h1><p>Aparência, contatos, redes sociais e políticas compartilhadas entre as modalidades.</p></header>
+    <header className="merchant-settings-heading" hidden={tab==="aparencia"}><span className="merchant-settings-eyebrow">Catálogo e loja virtual</span><h1>Configurações gerais</h1><p>Aparência, contatos, redes sociais e políticas compartilhadas entre as modalidades.</p></header>
     <div className="merchant-settings-tabs vitrina-segments" role="tablist" aria-label="Áreas de configuração" onKeyDown={keyboard}>
       <AnimatedBackground activeId={tab}>{visible.map(({id,dom,label:caption,icon:Icon})=><button key={id} data-id={id} type="button" role="tab" id={"settings-tab-"+dom} aria-controls={"settings-"+dom} aria-selected={tab===id} tabIndex={tab===id?0:-1} onClick={()=>setTab(id)}><Icon size={17} aria-hidden="true"/>{caption}</button>)}</AnimatedBackground>
     </div>
