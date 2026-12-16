@@ -1,12 +1,12 @@
-import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
+import { UiIsland, PageHeader, Stack, Card, Button, InlineNotice } from "../../ui";
 import { motion, useReducedMotion } from "motion/react";
-import { RippleButton } from "../../ui/vitrina/motion/ripple-button";
+
 import { useState } from "react";
 import { ArrowUpRight, Check, Copy, Laptop, Monitor, Smartphone } from "lucide-react";
 import { publicStoreDomain, storeAddress } from "../../lib/host-routing";
 import type { Catalog } from "../../lib/catalog";
 import { StorefrontPreview } from "./storefront-preview";
-import "./store-preview.css";
+
 
 type Device = "desktop" | "tablet" | "mobile";
 const devices = [
@@ -31,41 +31,10 @@ export function StorePreview({ catalog }: { catalog: Catalog }) {
     }
   }
 
-  return <div className="store-preview">
-    <header className="store-preview-head">
-      <div>
-        <span className="store-preview-eyebrow">Minha vitrine</span>
-        <h1>Veja sua loja pelos olhos do cliente</h1>
-        <p>Confira como seus produtos, banner e identidade visual aparecem antes de compartilhar.</p>
-      </div>
-      <a href={path} target="_blank" rel="noopener noreferrer" className="store-preview-open">
-        Abrir vitrine <ArrowUpRight size={17} aria-hidden="true" />
-      </a>
-    </header>
-    <div className="store-preview-toolbar">
-      <div className="store-preview-devices vitrina-segments" role="group" aria-label="Largura da visualização">
-        <AnimatedBackground activeId={device}>{devices.map(({ id, label, icon: Icon }) => <button key={id} data-id={id} type="button"
-          aria-pressed={device === id} onClick={() => setDevice(id)}>
-          <Icon size={17} aria-hidden="true" />{label}
-        </button>)}</AnimatedBackground>
-      </div>
-      <div className="store-preview-link">
-        <span title={path}>{path}</span>
-        <RippleButton type="button" onClick={() => void copyLink()}>
-          {feedback.startsWith("Link copiado") ? <Check size={16} aria-hidden="true" /> : <Copy size={16} aria-hidden="true" />}
-          Copiar link
-        </RippleButton>
-      </div>
-    </div>
-    {feedback && <p className="store-preview-feedback" role="status">{feedback}</p>}
-    <div className="store-preview-stage" data-device={device}>
-      <motion.div layout={reduce?false:"size"} transition={reduce?{duration:0}:{type:"spring",bounce:.05,duration:.45}} className="store-preview-frame">
-        <div className="store-preview-browser" aria-hidden="true">
-          <span className="store-preview-dots"><i /><i /><i /></span>
-          <span>{path}</span>
-        </div>
-        <StorefrontPreview catalog={catalog} device={device}/>
-      </motion.div>
-    </div>
-  </div>;
+  return <UiIsland publicPreview={<StorefrontPreview catalog={catalog} device={device}/>}><Stack>
+    <PageHeader title="Minha vitrine" description="Confira como seus produtos, banner e identidade visual aparecem antes de compartilhar." action={<a className="ui-button" data-variant="primary" href={path} target="_blank" rel="noopener noreferrer">Abrir vitrine <ArrowUpRight size={17} aria-hidden="true"/></a>}/>
+    <Card><div className="pt-workspace-actions" role="group" aria-label="Largura da visualização">{devices.map(({id,label,icon:Icon})=><Button key={id} variant={device===id?"primary":"secondary"} aria-pressed={device===id} onClick={()=>setDevice(id)}><Icon size={17} aria-hidden="true"/>{label}</Button>)}</div>
+    <div className="pt-workspace-actions"><span className="pt-entity-copy">{path}</span><Button onClick={()=>void copyLink()}>{feedback.startsWith("Link copiado")?<Check size={16} aria-hidden="true"/>:<Copy size={16} aria-hidden="true"/>}Copiar link</Button></div>{feedback&&<InlineNotice tone={feedback.startsWith("Link copiado")?"success":"info"}>{feedback}</InlineNotice>}</Card>
+    <div className="pt-preview-stage"><motion.div layout={reduce?false:"size"} transition={reduce?{duration:0}:{type:"spring",bounce:.05,duration:.45}} className="pt-preview-frame" data-device={device}><div className="pt-preview-address" aria-hidden="true">{path}</div><slot name="public-preview"/></motion.div></div>
+  </Stack></UiIsland>;
 }

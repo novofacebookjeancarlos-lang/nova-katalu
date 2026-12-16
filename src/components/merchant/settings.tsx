@@ -40,7 +40,7 @@ export function MerchantSettings({ db, catalog, categories=[], refresh, update, 
       <UiIsland><Stack><PageHeader title="Dados e contatos" description="Contatos e políticas utilizados em ambas as modalidades." action={<PublishAction revision={revision??JSON.stringify(catalog.theme)} disabled={saving} publish={publish} label="Salvar configurações"/>}/>
       <FooterSettingsEditor scope="general" value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/></Stack></UiIsland>}
     </motion.div>)}
-  </Stack></UiIsland>;
+  </div>;
 }
 
 export function SalesSettings({db,catalog,mode,update,publish,revision,saving=false}:{db?:SupabaseClient;catalog:Catalog;mode:SalesMode;update:(change:Partial<Theme>)=>void;publish:()=>Promise<boolean>;revision?:string;saving?:boolean}){
@@ -50,5 +50,5 @@ export function SalesSettings({db,catalog,mode,update,publish,revision,saving=fa
  const manual=mode==="catalog"||checkoutMode==="whatsapp";
  return <UiIsland><Stack><PageHeader title={manual?"Pagamento e recebimento pelo WhatsApp":"Meios de pagamento da loja virtual"} description={manual?"Defina como o cliente pede e recebe pelo catálogo.":"Gerencie a apresentação das formas de pagamento; o checkout depende do Mercado Pago."} action={active&&<PublishAction revision={revision??JSON.stringify(catalog.theme)} disabled={saving} publish={publish} label="Salvar configurações"/>}/>
  {active?<FooterSettingsEditor scope="sales" catalogMode={manual} value={catalog.theme.settings?.footer} onChange={footer=>update({settings:{...catalog.theme.settings,footer}})} whatsapp={catalog.theme.whatsapp} onWhatsappChange={whatsapp=>update({whatsapp})}/>:<State kind="empty" title="Modalidade não ativa" description="Esta configuração pertence a outra modalidade."/>}
- </div>;
+ </Stack></UiIsland>;
 }

@@ -79,6 +79,9 @@
     --ui-picker-max: 288px;
     --ui-variant-choice-min: 96px;
     --ui-product-preview-width: 240px;
+  --ui-store-preview-desktop:1500px;
+  --ui-store-preview-tablet:768px;
+  --ui-store-preview-mobile:390px;
     --ui-content-max: 1280px;
     --ui-logo-width: 112px;
     --ui-skeleton-height: 20px;
