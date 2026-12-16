@@ -1,3 +1,4 @@
+import { PendingProducts } from "../../../../components/page-pending";
 import { SubcategoryNavigation, CategoryMenuArrow, categoryTitle, hasSubcategories, parentCategory } from "../../shared/subcategory-navigation";
 import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
@@ -55,7 +56,7 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
     <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":categoryTitle(catalog,category)||sectionTitle(theme,"products",preset.title,catalog.sales_mode)}</h2><span role="status" data-store-count>{results.length} produtos</span></div>
     {!onlyFavorites&&settings?.showCategories!==false&&<SubcategoryNavigation catalog={catalog} category={category} onSelect={chooseCategory}/>}
     {results.length?<div className="seg-grid">{results.map(card)}</div>:remoteListing?.loading?null:<p className="seg-empty">Nenhum produto encontrado.</p>}
-    {<>{remoteListing?.loading && <p role="status">Carregando produtos…</p>}
+    {<>{remoteListing?.loading && <PendingProducts/>}
       {remoteListing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={remoteListing.retry}>Tentar novamente</button></p>}
       {!remoteListing?.loading && !remoteListing?.failed && remoteListing?.hasMore && <button className="button" data-layout-control="colecoes" data-control-kind="button" data-variant="primary" type="button" onClick={remoteListing.loadMore}>Carregar mais produtos</button>}</>}
   </section>;

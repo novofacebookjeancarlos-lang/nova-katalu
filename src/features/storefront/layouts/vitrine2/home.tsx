@@ -1,3 +1,4 @@
+import { PendingProducts } from "../../../../components/page-pending";
 import { SubcategoryNavigation, CategoryMenuArrow, categoryTitle, hasSubcategories, parentCategory } from "../../shared/subcategory-navigation";
 import {originalProductPrice,discountFacts} from "../../shared/display-price";
 import {FloatingContact} from "./floating-contact";
@@ -428,7 +429,7 @@ export function VitrineHome(props: StorefrontProps) {
             ) : !listing?.loading && (
               <p>Nenhum produto encontrado.</p>
             )}
-            {<>{listing?.loading && <p role="status">Carregando produtos…</p>}
+            {<>{listing?.loading && <PendingProducts/>}
       {listing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={listing.retry}>Tentar novamente</button></p>}
       {!listing?.loading && !listing?.failed && listing?.hasMore && <button className="button" data-layout-control="vitrine2" data-control-kind="button" data-variant="primary" type="button" onClick={listing.loadMore}>Carregar mais produtos</button>}</>}
           </section>

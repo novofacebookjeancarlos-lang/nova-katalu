@@ -1,0 +1,11 @@
+/* Render-blocking public CSS; import the existing isolated layout styles, never copy selectors. */
+@import "./subcategory-navigation.css";
+@import "./store-footer.css";
+@import "../layouts/vitrine2/floating-contact.css";
+@import "../layouts/vitrine2/foundation.css";
+@import "../layouts/vitrine2/media.css";
+@import "../layouts/vitrine2/banner-carousel.css";
+@import "../layouts/vitrine2/photo-zoom.css";
+@import "../layouts/vitrine2/detail.css";
+@import "../layouts/vitrine2/builder.css";
+@import "../layouts/vitrine2/home.css";
