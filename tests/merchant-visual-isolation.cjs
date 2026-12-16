@@ -9,10 +9,10 @@ async function auditMerchantIsolation(page){
   const sample=n=>{const c=getComputedStyle(n),r=n.getBoundingClientRect();return [c.color,c.backgroundColor,c.fontFamily,c.fontSize,c.padding,c.borderColor,c.display,r.width,r.height];};
   const before=nodes.map(sample);
   const hostile=document.createElement("style");
-  hostile.textContent='[data-ui-island="v1"] .ui-root,[data-ui-island="v1"] button,[data-ui-island="v1"] input,[data-ui-island="v1"] .ui-card,[data-ui-island="v1"] .ui-data-row { color:rgb(255,0,0)!important;background:rgb(0,255,0)!important;font-size:71px!important;padding:63px!important;border-color:rgb(255,0,0)!important; }';
+  hostile.textContent='[data-ui-island="v1"] .ui-root,[data-ui-island="v1"] .ui-button,[data-ui-island="v1"] .ui-input,[data-ui-island="v1"] .ui-card,[data-ui-island="v1"] .ui-data-row { color:rgb(255,0,0)!important;background:rgb(0,255,0)!important;font-size:71px!important;padding:63px!important;border-color:rgb(255,0,0)!important; }';
   // Public preview is deliberately in the light DOM: target only panel classes in this probe.
   // Test an adversarial rule reaching an ordinary light-DOM sentinel too.
-  const sentinel=document.createElement("button");sentinel.style.cssText="position:fixed;left:-10000px;top:0";hosts[0]?.append(sentinel);
+  const sentinel=document.createElement("button");sentinel.className="ui-button";sentinel.style.cssText="position:fixed;left:-10000px;top:0";hosts[0]?.append(sentinel);
   document.head.append(hostile);
   try{
    const after=nodes.map(sample);

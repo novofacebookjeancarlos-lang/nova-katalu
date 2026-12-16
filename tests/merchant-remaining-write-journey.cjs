@@ -3,15 +3,16 @@ const {zipSync,strToU8}=require("fflate");
 const {state}=require("./fixtures/merchant-remaining-write-fixture.cjs");
 const writes=(calls,key)=>calls.filter(c=>c.key===key);
 const button=(p,name)=>p.getByRole("button",{name,exact:true});
+async function dismissImportError(page){const notice=page.getByRole("region",{name:"Notificações"}).locator('.kt-notice[data-kind="error"]');await notice.first().waitFor();while(await notice.count()){await notice.first().getByRole("button",{name:"Fechar notificação"}).click();}await notice.first().waitFor({state:"hidden"});}
 async function imported(page,data,calls,ready,capture){
  const s=state(data),before=data.products.length,name="Importado QA",start=writes(calls,"commercial_import_catalog_atomic").length;
  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3oUAAAAASUVORK5CYII=","base64");
  const manifest={version:1,categories:[{external_id:"qa",name:"Importação QA",image:"foto.png"}],products:[{name,category_external_id:"qa",price:39.9,images:["foto.png"],variants:[{label:"P",stock:3,image:"foto.png"}]}]};
  const file={name:"catalogo-qa.zip",mimeType:"application/zip",buffer:Buffer.from(zipSync({"catalogo.json":strToU8(JSON.stringify(manifest)),"foto.png":png}))};
  const select=async(file)=>{await page.getByLabel("Arquivo de backup",{exact:true}).setInputFiles(file);await page.getByRole("heading",{name:"Arquivo verificado",exact:true}).waitFor();};
- await page.getByLabel("Arquivo de backup",{exact:true}).setInputFiles({name:"invalido.json",mimeType:"application/json",buffer:Buffer.from("{")});await page.getByRole("alert").first().waitFor();assert.equal(writes(calls,"commercial_import_catalog_atomic").length,start);
+ await page.getByLabel("Arquivo de backup",{exact:true}).setInputFiles({name:"invalido.json",mimeType:"application/json",buffer:Buffer.from("{")});await page.getByRole("alert").first().waitFor();assert.equal(writes(calls,"commercial_import_catalog_atomic").length,start);await dismissImportError(page);
  await select(file);s.failImportAfterCommit=true;await button(page,"Importar catálogo").click();await button(page,"Tentar novamente").waitFor();
- assert.equal(data.products.length,before+1);await capture("importacao-resposta-perdida");
+ assert.equal(data.products.length,before+1);await capture("importacao-resposta-perdida");await dismissImportError(page);
  await button(page,"Tentar novamente").click();await page.getByText("Este arquivo já foi importado nesta loja.",{exact:true}).waitFor();
  assert.equal(writes(calls,"commercial_import_catalog_atomic").length,start+1);assert.equal(data.products.length,before+1);
  await ready(page,"produtos");await page.getByRole("table",{name:"Lista de produtos"}).getByText(name,{exact:true}).waitFor();
