@@ -44,6 +44,7 @@
  .pt-chart-period { display:flex; flex-wrap:wrap; gap:var(--ui-space-1); }
  .pt-catalog-photo { inline-size:100%; block-size:100%; object-fit:contain; }
  @media (min-width:1024px) {
+  .pt-dashboard-action { display:none; }
   .pt-dashboard-hero { padding:var(--ui-dashboard-hero-pad); gap:var(--ui-space-6); }
   .pt-dashboard-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--ui-space-4); }
   .pt-dashboard-metric { padding:var(--ui-space-4); }
