@@ -1,8 +1,7 @@
 import {useState,type FormEvent} from "react";
-import "./bulk-selection.css";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {WorkspaceDrawer} from "../../ui/vitrina/workspace-drawer";
-import {ActionButton,InlineStatus} from "../../ui/vitrina/primitives";
+import { UiIsland, Button, InlineNotice as InlineStatus, Dialog, Card, Field, Input, Select, Choice } from "../../ui";
+import { WorkspaceActions, WorkspaceForm } from "../../ui/patterns/layout";
 import {deleteSelectedProducts} from "./bulk-product-delete";
 import {money} from "../../lib/brand";
 import {emptyMeasures,readShippingMeasures,ShippingMeasureFields} from "./product-shipping-fields";
@@ -79,25 +78,25 @@ export function BulkProductEditor({db,shop,products:candidates,close,onSaved,del
    await onSaved(products.length===1?"Produto atualizado.":products.length+" produtos atualizados.");
   }catch{setError("Não foi possível confirmar a atualização. Confira a lista antes de repetir.");}finally{setBusy(false);}
  }
- return <WorkspaceDrawer title="Editar produtos em massa" description={products.length+" produto(s) selecionado(s)"} busy={busy} onClose={close}>
-  <form onSubmit={save} aria-busy={busy}>
-   <div className="vt-entry-fields">
-    <section className="bulk-selection-review" aria-label="Revisar produtos selecionados">
-     <div className="bulk-selection-head"><strong>Produtos selecionados ({products.length} de {candidates.length})</strong><button type="button" className="vt-secondary" disabled={busy} onClick={()=>{setExcluded(products.length===candidates.length?candidates.map(p=>p.id):[]);setConfirmed(false);}}>{products.length===candidates.length?"Desmarcar todos":"Marcar todos"}</button></div>
-     <div className="bulk-selection-list">{candidates.map(p=><label key={p.id}><input type="checkbox" checked={!excluded.includes(p.id)} disabled={busy} onChange={e=>{setExcluded(old=>e.target.checked?old.filter(id=>id!==p.id):[...old,p.id]);setConfirmed(false);}}/><span>{p.name}</span></label>)}</div>
-    </section>
-    <label>O que deseja alterar?<select value={operation} disabled={busy} onChange={e=>{setOperation(e.target.value as Operation);setAmount("");setError("");setConfirmed(false);}}>{operations.filter(([value])=>!deleteOnly||value==="delete").map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+ return <UiIsland><Dialog open title="Editar produtos em massa" description={products.length+" produto(s) selecionado(s)"} busy={busy} onClose={close}>
+  <WorkspaceForm onSubmit={save} aria-busy={busy}>
+   <div className="pt-form-fieldset">
+    <Card title="Revisar produtos selecionados">
+     <div className="pt-workspace-actions"><strong>Produtos selecionados ({products.length} de {candidates.length})</strong><Button type="button"  disabled={busy} onClick={()=>{setExcluded(products.length===candidates.length?candidates.map(p=>p.id):[]);setConfirmed(false);}}>{products.length===candidates.length?"Desmarcar todos":"Marcar todos"}</Button></div>
+     <div className="pt-picker-list">{candidates.map(p=><label className="pt-picker-option" key={p.id}><input className="ui-choice-input" type="checkbox" checked={!excluded.includes(p.id)} disabled={busy} onChange={e=>{setExcluded(old=>e.target.checked?old.filter(id=>id!==p.id):[...old,p.id]);setConfirmed(false);}}/><span>{p.name}</span></label>)}</div>
+    </Card>
+    <Field label="O que deseja alterar?"><Select value={operation} disabled={busy} onChange={e=>{setOperation(e.target.value as Operation);setAmount("");setError("");setConfirmed(false);}}>{operations.filter(([value])=>!deleteOnly||value==="delete").map(([value,label])=><option key={value} value={value}>{label}</option>)}</Select></Field>
     {deleting?<><InlineStatus tone="warning"><span>Esta ação é irreversível. Exclui produtos, variações, estoque associado e imagens que não estiverem em uso. Pedidos, devoluções e fotos compartilhadas serão preservados.</span></InlineStatus>
-     <label><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Confirmo a exclusão definitiva de {products.length} produto(s).</label>
+     <label className="ui-choice"><input className="ui-choice-input" type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Confirmo a exclusão definitiva de {products.length} produto(s).</label>
      {busy&&<p role="status">{processed} de {products.length} produtos processados.</p>}</>:
      shipping?<><p>As mesmas medidas serão aplicadas aos produtos selecionados. Informe o tamanho e o peso de cada produto já embalado.</p><ShippingMeasureFields values={measures} disabled={busy} change={(key,value)=>setMeasures(old=>({...old,[key]:value}))}/></>:
      clear?<p>Os preços normais serão mantidos e os preços promocionais serão removidos.</p>:
-     <><label>{percent?"Percentual (%)":"Valor (R$)"}<input type="number" min="0.01" max={percent?"100":"21474836.47"} step="0.01" value={amount} required disabled={busy} onChange={e=>setAmount(e.target.value)}/></label>
+     <><Field label={percent?"Percentual (%)":"Valor (R$)"}><Input type="number" min="0.01" max={percent?"100":"21474836.47"} step="0.01" value={amount} required disabled={busy} onChange={e=>setAmount(e.target.value)}/></Field>
      {promotion?<p>O desconto é aplicado sobre o preço normal de cada produto e das suas variações, sem acumular promoções anteriores.</p>:<p>Altera o preço normal, inclusive os preços próprios das variações, e remove promoções anteriores dos produtos selecionados.</p>}
-     {amount.trim()&&numeric>0&&<div className="vt-surface"><strong>Prévia de preços</strong>{products.slice(0,3).map(product=>{const next=nextPrice(product.price_cents);return <p key={product.id}>{product.name}: {money(product.price_cents)} → {next!==null&&next>0&&next<=2147483647?money(next):"Valor inválido"}</p>;})}{products.length>3&&<p>e mais {products.length-3} produto(s).</p>}</div>}</>}
+     {amount.trim()&&numeric>0&&<Card title="Prévia de preços">{products.slice(0,3).map(product=>{const next=nextPrice(product.price_cents);return <p key={product.id}>{product.name}: {money(product.price_cents)} → {next!==null&&next>0&&next<=2147483647?money(next):"Valor inválido"}</p>;})}{products.length>3&&<p>e mais {products.length-3} produto(s).</p>}</Card>}</>}
     {error&&<InlineStatus tone="danger">{error}</InlineStatus>}
    </div>
-   <footer><button type="button" className="vt-secondary" disabled={busy} onClick={close}>Cancelar</button><ActionButton type="submit" variant={deleting?"danger":"primary"} busy={busy} disabled={!products.length||(deleting&&!confirmed)} feedback={{busyLabel:deleting?"Excluindo…":"Aplicando…"}}>{deleting?"Excluir definitivamente":"Aplicar alterações"}</ActionButton></footer>
-  </form>
- </WorkspaceDrawer>;
+   <WorkspaceActions><Button type="button"  disabled={busy} onClick={close}>Cancelar</Button><Button type="submit" variant={deleting?"danger":"primary"} busy={busy} disabled={!products.length||(deleting&&!confirmed)} feedback={{busyLabel:deleting?"Excluindo…":"Aplicando…"}}>{deleting?"Excluir definitivamente":"Aplicar alterações"}</Button></WorkspaceActions>
+  </WorkspaceForm>
+ </Dialog></UiIsland>;
 }

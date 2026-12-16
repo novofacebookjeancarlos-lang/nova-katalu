@@ -58,4 +58,19 @@
   .pt-workspace-filters { display:grid; gap:var(--ui-space-3); min-inline-size:0; }
   .pt-money { display:grid; gap:var(--ui-space-1); font-variant-numeric:tabular-nums; }
   @media (min-width:1024px) { .pt-workspace-filters { grid-template-columns:2fr 1fr 1fr; } }
+
+  .pt-form-grid { display:grid; gap:var(--ui-space-3); min-inline-size:0; }
+  .pt-form-label { display:grid; gap:var(--ui-space-2); font-size:var(--ui-font-size-sm); font-weight:var(--ui-font-weight-medium); min-inline-size:0; }
+  .pt-form-fieldset { display:grid; gap:var(--ui-space-3); padding:0; margin:0; border:0; min-inline-size:0; }
+  .pt-picker-list { display:grid; gap:var(--ui-space-2); max-block-size:var(--ui-picker-max); overflow:auto; overscroll-behavior:contain; padding:var(--ui-space-1); min-inline-size:0; }
+  .pt-picker-option { display:flex; align-items:center; gap:var(--ui-space-3); min-inline-size:0; min-block-size:var(--ui-touch); padding:var(--ui-space-2); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-sm); cursor:pointer; }
+  .pt-picker-option:focus-within { outline:var(--ui-focus-width) solid var(--ui-color-focus); outline-offset:var(--ui-focus-offset); }
+  .pt-stat-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--ui-space-3); }
+  .pt-stat-tile { display:grid; align-content:start; gap:var(--ui-space-1); padding:var(--ui-space-3); min-inline-size:0; border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-sm); background:var(--ui-color-surface); }
+  .pt-stat-label { font-size:var(--ui-font-size-sm); color:var(--ui-color-muted); }
+  .pt-import-drop { display:grid; justify-items:center; text-align:center; gap:var(--ui-space-3); border:var(--ui-border-width) dashed var(--ui-color-control-border); border-radius:var(--ui-radius-md); padding:var(--ui-space-6); background:var(--ui-color-surface-alt); color:var(--ui-color-text); cursor:pointer; min-inline-size:0; }
+  .pt-import-drop[data-dragging="true"] { border-color:var(--ui-color-brand); background:var(--ui-color-brand-soft); }
+  .pt-import-drop:focus-within { outline:var(--ui-focus-width) solid var(--ui-color-focus); outline-offset:var(--ui-focus-offset); }
+  .pt-workspace-list { display:grid; gap:var(--ui-space-3); list-style:none; padding:0; margin:0; min-inline-size:0; }
+  @media (min-width:768px) { .pt-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .pt-stat-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 }

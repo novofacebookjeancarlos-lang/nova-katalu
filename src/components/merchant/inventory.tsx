@@ -1,11 +1,11 @@
-import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
+import { ResilientImage } from "../../features/storefront/shared/resilient-image";
+import { Package } from "lucide-react";
+import { UiIsland, Button, Badge, Card, DataList, Field, Input, PageHeader, State, Stack } from "../../ui";
+import { EntityIdentity, WorkspaceActions } from "../../ui/patterns/layout";
 import { productPhoto } from "../../lib/product-photo";
 import { useEffect, useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { InventoryMovement } from "./inventory-movement";
-import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
-import "./products.css";
-import "./catalog-operations.css";
 import type { MerchantProduct } from "./types";
 
 type Adjustment = { id: string; variant_id: string; delta: number; balance: number; reason: string; created_at: string };
@@ -40,70 +40,27 @@ export function Inventory({ db, shop, products, refresh, notify }: {
   const visible = variants.filter(variant => (availability === "all" || (variant.stock > 0) === (availability === "available")) && variant.title.toLocaleLowerCase("pt-BR").includes(filter.trim().toLocaleLowerCase("pt-BR")));
   const visiblePage = visible.slice(0, visibleLimit);
   const unavailable = variants.filter(variant => variant.stock === 0).length;
-  return <section className="vt-catalog vt-stock" aria-label="Controle de estoque">
-    <header className="vt-catalog-heading">
-      <div><h2>Saldos por variação</h2><p>{variants.length} variações · {unavailable} sem estoque</p></div>
-      <button type="button" disabled={!variants.length} onClick={() => setOpen(true)}>Registrar movimentação</button>
-    </header>
-    <div className="vt-surface">
-      <div className="products-status vitrina-segments" role="group" aria-label="Disponibilidade em estoque">
-        <AnimatedBackground activeId={availability}>{[["all", "Todas"], ["available", "Em estoque"], ["out", "Sem estoque"]].map(([id, label]) =>
-          <button key={id} data-id={id} type="button" aria-pressed={availability === id} onClick={() => {setAvailability(id);setVisibleLimit(100);}}>{label}</button>
-        )}</AnimatedBackground>
-      </div>
-      <div className="vt-toolbar"><label>Buscar variações<input type="search" value={filter} onChange={event => {setFilter(event.target.value);setVisibleLimit(100);}} /></label></div>
-      {visible.length ? <>
-        <ul className="vt-stock-mobile-list" aria-label="Saldos por variação">
-          {visiblePage.map(variant => <li className="vt-stock-mobile-card" key={variant.id}>
-            <ProductThumbnailLabel src={variant.thumbnail} size={46}><strong>{variant.productName}</strong><small>{[variant.variantName,variant.sku].filter(Boolean).join(" · ")}</small></ProductThumbnailLabel>
-            <div className="vt-stock-mobile-meta">
-              <div><span>Saldo atual</span><strong>{variant.stock} un.</strong></div>
-              <span className="vt-stage" data-visible={variant.stock>0}>
-                {variant.stock>0?"Disponível":"Sem estoque"}
-              </span>
-            </div>
-          </li>)}
-        </ul>
-        <div className="vt-table-scroll vt-stock-desktop-table" tabIndex={0} role="region" aria-label="Saldos por variação">
-          <table className="vt-table"><thead><tr><th scope="col">Produto e variação</th><th scope="col">Saldo</th><th scope="col">Disponibilidade</th></tr></thead>
-            <tbody>{visiblePage.map(variant => <tr key={variant.id}><th scope="row"><ProductThumbnailLabel src={variant.thumbnail} size={46}><strong>{variant.productName}</strong><small>{[variant.variantName,variant.sku].filter(Boolean).join(" · ")}</small></ProductThumbnailLabel></th><td>{variant.stock} un.</td>
-              <td><span className="vt-stage" data-visible={variant.stock>0}>{variant.stock>0?"Em estoque":"Sem estoque"}</span></td></tr>)}</tbody>
-          </table>
-        </div>
-        {visible.length > visibleLimit && <button type="button" className="vt-secondary" onClick={() => setVisibleLimit(count => count + 100)}>
-          Mostrar mais {Math.min(100, visible.length - visibleLimit)} de {visible.length} variações
-        </button>}
-      </> : <p>{variants.length ? "Nenhuma variação corresponde à busca." : "Cadastre um produto para movimentar o estoque."}</p>}
-    </div>
-    <InventoryMovement key={shop} db={db} shop={shop} variants={variants} open={open} busy={busy} setBusy={setBusy} onClose={() => setOpen(false)} refresh={refresh} notify={notify} />
-    <section className="vt-surface vt-stock-history" aria-label="Movimentações recentes">
-    <h3>Movimentações recentes</h3>
-    {historyError ? <p role="alert">{historyError}</p> : !history.length ? <p>Nenhuma movimentação registrada.</p> : <>
-      <ul className="vt-stock-mobile-list vt-stock-history-cards" aria-label="Últimas movimentações de estoque">
-        {history.map(entry => {
-          const variant=variants.find(item=>item.id===entry.variant_id);
-          return <li key={entry.id} className="vt-stock-mobile-card vt-stock-history-card">
-            <ProductThumbnailLabel src={variant?.thumbnail} size={42}><strong>{variant?.productName??"Variação removida"}</strong><small>{[variant?.variantName,variant?.sku].filter(Boolean).join(" · ")}</small></ProductThumbnailLabel>
-            <time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"})}</time>
-            <div className="vt-stock-history-facts">
-              <span>Movimento <strong data-positive={entry.delta>0}>{entry.delta>0?"+":""}{entry.delta} un.</strong></span>
-              <span>Saldo após <strong>{entry.balance} un.</strong></span>
-            </div>
-            <p className="vt-stock-history-reason">Motivo: {entry.reason}</p>
-          </li>;
-        })}
-      </ul>
-      <div className="vt-table-scroll vt-stock-desktop-table" tabIndex={0} role="region" aria-label="Movimentações recentes">
-        <table className="vt-table">
-          <thead><tr>{["Produto", "Data", "Movimento", "Saldo", "Motivo"].map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
-          <tbody>{history.map(entry => <tr key={entry.id}>
-            <th scope="row"><ProductThumbnailLabel src={variants.find(variant => variant.id === entry.variant_id)?.thumbnail} size={42}><strong>{variants.find(variant => variant.id === entry.variant_id)?.productName ?? "Variação removida"}</strong><small>{variants.find(variant => variant.id === entry.variant_id)?.variantName ?? ""}</small></ProductThumbnailLabel></th>
-            <td>{new Date(entry.created_at).toLocaleString("pt-BR")}</td>
-            <td>{entry.delta > 0 ? "+" : ""}{entry.delta}</td><td>{entry.balance}</td><td>{entry.reason}</td>
-          </tr>)}</tbody>
-        </table>
-      </div>
-    </>}
-    </section>
-  </section>;
+  const thumbnail=(src?:string|null)=><ResilientImage sources={src?[src]:[]} alt="" loading="lazy" className="pt-entity-image" fallback={<Package aria-hidden="true"/>}/>;
+  return <UiIsland><Stack>
+    <PageHeader title="Estoque" description={variants.length+" variações · "+unavailable+" sem estoque"} action={<Button variant="primary" disabled={!variants.length} onClick={()=>setOpen(true)}>Registrar movimentação</Button>}/>
+    <Card title="Saldos por variação">
+      <WorkspaceActions>{[["all","Todas"],["available","Em estoque"],["out","Sem estoque"]].map(([id,label])=><Button key={id} variant={availability===id?"primary":"secondary"} aria-pressed={availability===id} onClick={()=>{setAvailability(id);setVisibleLimit(100);}}>{label}</Button>)}</WorkspaceActions>
+      <Field label="Buscar variações"><Input type="search" value={filter} onChange={event=>{setFilter(event.target.value);setVisibleLimit(100);}}/></Field>
+      {visible.length?<><DataList caption="Saldos por variação" rows={visiblePage} rowKey={variant=>variant.id} columns={[
+        {key:"product",label:"Produto e variação",render:variant=><EntityIdentity image={thumbnail(variant.thumbnail)} description={[variant.variantName,variant.sku].filter(Boolean).join(" · ")}>{variant.productName}</EntityIdentity>},
+        {key:"stock",label:"Saldo",render:variant=><span className="pt-money">{variant.stock} un.</span>},
+        {key:"status",label:"Disponibilidade",render:variant=><Badge tone={variant.stock>0?"success":"warning"}>{variant.stock>0?"Em estoque":"Sem estoque"}</Badge>}
+      ]}/>{visible.length>visibleLimit&&<Button onClick={()=>setVisibleLimit(count=>count+100)}>Mostrar mais {Math.min(100,visible.length-visibleLimit)} de {visible.length} variações</Button>}</>:<State kind="empty" title={variants.length?"Nenhuma variação corresponde à busca.":"Nenhum produto cadastrado."} description="Cadastre um produto ou ajuste a busca para movimentar o estoque."/>}
+    </Card>
+    <InventoryMovement key={shop} db={db} shop={shop} variants={variants} open={open} busy={busy} setBusy={setBusy} onClose={()=>setOpen(false)} refresh={refresh} notify={notify}/>
+    <Card title="Movimentações recentes">
+      {historyError?<p role="alert" className="ui-field-error">{historyError}</p>:!history.length?<p className="ui-muted">Nenhuma movimentação registrada.</p>:<DataList caption="Movimentações recentes" rows={history} rowKey={entry=>entry.id} columns={[
+       {key:"product",label:"Produto",render:entry=>{const variant=variants.find(item=>item.id===entry.variant_id);return <EntityIdentity image={thumbnail(variant?.thumbnail)} description={variant?.variantName}>{variant?.productName??"Variação removida"}</EntityIdentity>;}},
+       {key:"date",label:"Data",render:entry=><time dateTime={entry.created_at}>{new Date(entry.created_at).toLocaleString("pt-BR")}</time>},
+       {key:"delta",label:"Movimento",render:entry=><Badge tone={entry.delta>0?"success":"neutral"}>{entry.delta>0?"+":""}{entry.delta}</Badge>},
+       {key:"balance",label:"Saldo",render:entry=>entry.balance},
+       {key:"reason",label:"Motivo",render:entry=>entry.reason}
+      ]}/>}
+    </Card>
+  </Stack></UiIsland>;
 }

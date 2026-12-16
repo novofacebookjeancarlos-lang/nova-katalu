@@ -10,11 +10,11 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 |---|---|---|---|
 | Dashboard | visao-geral, métricas, gráficos, erro, skeleton | overview/dashboard.jpg | herdado, dirigido aprovado |
 | Aparência | configuracao/aparencia, layouts, cores, fontes, banners, prévia/publicação | system/settings--appearance.jpg, apps/files.jpg | herdado, dirigido aprovado |
-| Produtos | produtos, novo, edição, duplicar, arquivar/restaurar, filtros, seleção, lote, fotos, variações | commerce/products*.jpg | listagem migrada; formulário/lote pendentes |
+| Produtos | produtos, novo, edição, duplicar, arquivar/restaurar, filtros, seleção, lote, fotos, variações | commerce/products*.jpg | listagem/lote migrados; formulário pendente |
 | Categorias | categorias, busca, capa, contagem, criar/editar/excluir | commerce/products--category.jpg | migrado, validar |
 | Clientes | clientes, busca, CSV, CRUD, histórico | commerce/customers*.jpg | migrado, validar |
-| Estoque | estoque, movimentações | commerce/products.jpg | pendente |
-| Importação | importar, planilha/ZIP, erros, progresso | apps/files.jpg | pendente |
+| Estoque | estoque, movimentações | commerce/products.jpg | migrado, validar |
+| Importação | importar, planilha/ZIP, erros, progresso | apps/files.jpg | migrado, validar |
 | Compras | compras/fornecedores | commerce/orders.jpg | pendente |
 | Pedidos | pedidos, catalogo-pedidos, loja-pedidos, detalhes | commerce/orders*.jpg | pendente |
 | Financeiro | faturamento, contas-pagar, relatórios | finance/billing.jpg, overview/charts.jpg | pendente |
@@ -29,3 +29,5 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 - Não considerar conclusão antes de todos os módulos, evidências em sete resoluções, testes críticos e autorização final.
 
 - Produtos: listagem, filtros, seleção, ações e paginação migrados à fundação; cadastro/edição e editor em massa mantidos como próximos consumidores a migrar. Não alterados writers, consulta paginada, limites ou rotas.
+
+- Estoque e movimentação, importação (ZIP/CSV/JSON) e lote: componentes oficiais, data lists responsivas, modais e campos; preservados processamento, locks, confirmação, retomada e limites. Validação dirigida ainda necessária.

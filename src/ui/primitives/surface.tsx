@@ -21,3 +21,5 @@ export function State({kind,title,description,action}:{kind:"empty"|"error"|"suc
   return <div className="ui-state" data-kind={kind}><Icon className="ui-state-icon" aria-hidden="true"/><h3>{title}</h3><p>{description}</p>{action}</div>;
 }
 export function Loading({label="Carregando"}:{label?:string}){return <span className="ui-loading" role="status">{label}…</span>;}
+
+export function InlineNotice({tone="info",children}:{tone?:"info"|"success"|"warning"|"danger";children:ReactNode}){const Icon=icons[tone];return <div className="ui-notice" data-tone={tone} role={tone==="danger"?"alert":"status"}><Icon className="ui-notice-icon" aria-hidden="true"/><div className="ui-notice-body">{children}</div></div>;}

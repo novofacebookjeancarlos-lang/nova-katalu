@@ -49,7 +49,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const needsCategories = section === "categorias" || section === "produtos";
   return <PrivatePreviewProvider db={db} shop={store.id}>
     <p className="merchant-feedback" role="status">{status}</p>
-    {panelOpen && section !== "categorias" && section !== "clientes" && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "configurar-loja" && section !== "ia" && section !== "marketing" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
+    {panelOpen && section !== "estoque" && section !== "importar" && section !== "categorias" && section !== "clientes" && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "configurar-loja" && section !== "ia" && section !== "marketing" && <h1 className="merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {panelOpen && waitsForWorkspace && (!dataReady || (needsCategories && !hasCategoryData && categoryState === "loading")) && <LoadingState label="Carregando dados da loja"/>}
     {panelOpen && (waitsForWorkspace || section === "produtos") && loadFailed && <div className="card" role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <button type="button" onClick={() => void refresh()}>Tentar novamente</button></div>}

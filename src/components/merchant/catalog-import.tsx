@@ -1,13 +1,14 @@
-import {ActionButton,useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../ui/vitrina/primitives";
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { countDistinctPhotos,type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import {readOperationalDecision} from "../../features/commerce/operational-authority.ts";
 import {commercialMessages} from "../../features/commerce/operation-contract.ts";
 import { userErrorMessage } from "../../lib/user-errors";
 import { useEffect, useState } from "react";
-import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
-import "./catalog-operations.css";
-import { FileArchive, Upload } from "lucide-react";
+import { ResilientImage } from "../../features/storefront/shared/resilient-image";
+import { UiIsland, Button, Card, Badge, PageHeader, Stack } from "../../ui";
+import { EntityIdentity, WorkspaceActions } from "../../ui/patterns/layout";
+import { FileArchive, Upload, Package } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { readBackup } from "../../lib/catalog-import/archive";
 import {uploadImportImage,cancelImportImages} from "../../lib/media";
@@ -17,7 +18,7 @@ import {uploadMissingImportPhotos} from "../../lib/catalog-import/parallel";
 function ImportProductPreview({name,file}:{name:string;file?:File}) {
   const [src,setSrc]=useState<string>();
   useEffect(()=>{if(!file){setSrc(undefined);return;}const url=URL.createObjectURL(file);setSrc(url);return()=>URL.revokeObjectURL(url);},[file]);
-  return <ProductThumbnailLabel src={src}>{name}</ProductThumbnailLabel>;
+  return <EntityIdentity image={<ResilientImage sources={src?[src]:[]} alt="" className="pt-entity-image" fallback={<Package aria-hidden="true"/>}/>} >{name}</EntityIdentity>;
 }
 
 export function CatalogImport({ db, shop, refresh, limits }: {
@@ -168,43 +169,24 @@ export function CatalogImport({ db, shop, refresh, limits }: {
     }
   }
 
-  return <section className="vt-catalog vt-import" aria-label="Importar backup de catálogo">
-    <ol className="vt-import-steps" aria-label="Etapas da importação">
-      <li aria-current={!backup ? "step" : undefined}>Selecionar arquivo</li>
-      <li aria-current={backup ? "step" : undefined}>Conferir e importar</li>
-    </ol>
-    <div className="vt-surface vt-import-work">
-      {!backup ? <>
-        <FileArchive size={28} aria-hidden="true" />
-        <h2>Escolha um backup</h2>
-        <p>Importe backup ZIP/JSON ou planilha CSV UTF-8. O contrato determina os limites de produtos e fotos por produto; categorias e variações seguem limites técnicos. ZIP até 150 MB (até 1.000 produtos por arquivo); JSON até 5 MB; CSV até 2 MB.</p>
-        <label className="vt-import-drop" data-dragging={dragging} data-busy={busy}
-          onDragOver={event => { event.preventDefault(); if (!busy) setDragging(true); }}
-          onDragLeave={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false); }}
-          onDrop={event => { event.preventDefault(); setDragging(false); void select(event.dataTransfer.files[0]); }}>
-          <Upload size={21} aria-hidden="true" />
-          <strong>Arquivo de backup</strong>
-          <small>Arraste o arquivo ou escolha no dispositivo</small>
-          <input type="file" aria-label="Arquivo de backup" accept=".zip,.json,.csv" disabled={busy}
-            onChange={event => { const file = event.currentTarget.files?.[0]; event.currentTarget.value = ""; void select(file); }} />
-        </label>
-      </> : <>
-        <div><strong>Arquivo verificado</strong><h2>{filename}</h2></div>
-        <dl className="vt-import-summary">
-          <div><dt>Produtos</dt><dd>{backup.products.length}</dd></div>
-          <div><dt>Categorias</dt><dd>{backup.categories.length}</dd></div>
-          <div><dt>Fotos</dt><dd>{backup.photos.size}</dd></div>
-          <div><dt>Categorias com foto</dt><dd>{backup.categoryPhotos.length}</dd></div>
-        </dl>
-        <ul className="vt-import-products">{backup.products.slice(0, 5).map((product, index) => <li key={index}><ImportProductPreview name={product.name} file={backup.photos.get(product.photos[0] || product.variants.find(v=>v.photo)?.photo || "")} /></li>)}</ul>
+  return <UiIsland><Stack>
+    <PageHeader title="Importar produtos" description="Traga seu catálogo a partir de um arquivo de backup ou planilha."/>
+    <WorkspaceActions><Badge tone={!backup?"info":"success"}>1. Selecionar arquivo</Badge><Badge tone={backup?"info":"neutral"}>2. Conferir e importar</Badge></WorkspaceActions>
+    <Card title={!backup?"Escolha um backup":"Arquivo verificado"} description={backup?filename:undefined}>
+      {!backup?<><p>Importe backup ZIP/JSON ou planilha CSV UTF-8. O contrato determina os limites de produtos e fotos por produto; categorias e variações seguem limites técnicos. ZIP até 150 MB (até 1.000 produtos por arquivo); JSON até 5 MB; CSV até 2 MB.</p>
+      <label className="pt-import-drop" data-dragging={dragging} data-busy={busy}
+        onDragOver={event=>{event.preventDefault();if(!busy)setDragging(true);}} onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node|null))setDragging(false);}} onDrop={event=>{event.preventDefault();setDragging(false);void select(event.dataTransfer.files[0]);}}>
+        <FileArchive aria-hidden="true"/><strong>Arquivo de backup</strong><small>Arraste o arquivo ou escolha no dispositivo</small>
+        <input className="ui-sr-only" type="file" aria-label="Arquivo de backup" accept=".zip,.json,.csv" disabled={busy} onChange={event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";void select(file);}}/>
+        <span className="ui-button" data-variant="primary"><Upload aria-hidden="true"/>Escolher arquivo</span>
+      </label></>:<>
+        <dl className="pt-stat-grid">{[["Produtos",backup.products.length],["Categorias",backup.categories.length],["Fotos",backup.photos.size],["Categorias com foto",backup.categoryPhotos.length]].map(([label,value])=><div key={label} className="pt-stat-tile"><dt className="pt-stat-label">{label}</dt><dd className="pt-stat-value">{value}</dd></div>)}</dl>
+        <ul className="pt-workspace-list">{backup.products.slice(0,5).map((product,index)=><li key={index}><ImportProductPreview name={product.name} file={backup.photos.get(product.photos[0]||product.variants.find(v=>v.photo)?.photo||"")}/></li>)}</ul>
         <p>Categorias com o mesmo nome serão reaproveitadas. Fotos existentes serão preservadas.</p>
-        <div className="vt-actions">
-          <button type="button" className="vt-secondary" disabled={busy} onClick={() => { if(operation)void cancelImportImages(db,shop,operation).catch(()=>false);setOperation(null);setBackup(undefined);setUploaded(new Map());setError("");setProgress(""); }}>Trocar arquivo</button>
-          <ActionButton type="button" busy={busy} feedback={{busyLabel:"Importando…",errorLabel:"Tentar novamente",failed:!!error}} onClick={() => void run()}><Upload size={17} aria-hidden="true" /> Importar catálogo</ActionButton>
-        </div>
+        <WorkspaceActions><Button disabled={busy} onClick={()=>{if(operation)void cancelImportImages(db,shop,operation).catch(()=>false);setOperation(null);setBackup(undefined);setUploaded(new Map());setError("");setProgress("");}}>Trocar arquivo</Button>
+        <Button variant="primary" busy={busy} feedback={{busyLabel:"Importando…",errorLabel:"Tentar novamente",failed:!!error}} onClick={()=>void run()}><Upload aria-hidden="true"/>Importar catálogo</Button></WorkspaceActions>
       </>}
-      <p className="vt-import-progress" role="status">{progress}</p>
-      <ActionFeedback kind="error" className="vt-error" message={error}/>
-    </div>
-  </section>;
+      <p className="ui-muted" role="status">{progress}</p><ActionFeedback kind="error" className="ui-field-error" message={error}/>
+    </Card>
+  </Stack></UiIsland>;
 }
