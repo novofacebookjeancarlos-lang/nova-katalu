@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
+import {isFoundationPath} from "./visual-foundation-scope.mjs";
 
 const budgetPath="docs/ui-css-budget.json";
 const allowedSpacing=new Set(["0px","4px","8px","12px","16px","24px","32px","44px","48px"]);
@@ -28,11 +29,11 @@ function snapshot(files,load){
  return {prefixes:new Set([...owners.keys()].map(name=>name.includes("-")?name.slice(0,name.indexOf("-")):name)),totals:{offscale,important,duplicateClasses:duplicateNames.size,cssFiles:files.length},
   per:Object.fromEntries(Object.entries(per).map(([f,s])=>[f,{offscale:s.offscale,important:s.important,localDuplicates:s.localDuplicates,duplicated:[...s.selectors].filter(n=>duplicateNames.has(n)).length}]))};
 }
-const currentFiles=walk("src");
+const currentFiles=walk("src").filter(p=>!isFoundationPath(p));
 const current=snapshot(currentFiles,p=>fs.readFileSync(p,"utf8"));
 let baseSha;
 try{baseSha=git("merge-base","origin/main","HEAD");}catch(e){console.error("Não há origin/main; não é seguro aferir regressão.");process.exit(2);}
-const originalFiles=git("ls-tree","-r","--name-only",baseSha,"src").split("\n").filter(p=>p.endsWith(".css"));
+const originalFiles=git("ls-tree","-r","--name-only",baseSha,"src").split("\n").filter(p=>p.endsWith(".css")&&!isFoundationPath(p));
 const baseline=snapshot(originalFiles,p=>{try{return git("show",baseSha+":"+p);}catch{return "";}});
 const keys=["offscale","important","duplicateClasses"];
 const problems=[];

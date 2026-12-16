@@ -1,15 +1,16 @@
 ---
 name: vitrina-design-system
-description: Mandatory design system and rendered acceptance process for Nova Katáluu.
+description: Autoridade única da reconstrução visual da Nova Katálu, compatibilidade legada e aceite renderizado.
 ---
-# Nova Katáluu — autoridade visual
-A referência Remote aprovada (https://mobbin.com/flows/5feb96ae-a312-46ea-ae3e-fd9177463f31) orienta composição, densidade, hierarquia e acessibilidade; não recrie seu shell nem importe estilos aposentados. A autoridade atual é src/ui/vitrina (tokens e primitives), com src/styles.css para fundação. Preserve a identidade Katáluu e os layouts públicos Moda e Clássico.
- 
-## Regras obrigatórias
-- Antes de alterar componentes, consulte frontend-design, ui-ux-pro-max, bencium-controlled-ux-designer, composition-patterns, react-best-practices e web-design-guidelines conforme AGENTS.md.
-- Elimine estilos substituídos e consumidores mortos; não mantenha dois shells, dois estilos de botão ou cascatas de remendos. Verifique referências reais antes de excluir. Não reintroduza remote-* nem seletores de shell aposentados.
-- Use ActionButton para ações principais, secundárias e destrutivas; estado ocupado, foco, contraste AA e alvo de toque de 44px. Controles de grade precisam de opções reconhecíveis, rótulos, seleção visível e teclado.
-- Prévia e vitrine pública usam o mesmo renderer e a configuração efetivamente publicada. Teste 1 a 5 colunas no desktop, responsividade real, persistência após salvar/publicar/reabrir, fontes e banners. Não confunda largura do painel com largura simulada do dispositivo.
-- Imagens usam referências reais da própria loja e autorização de mídia; não mascare arquivo ausente com imagem arbitrária nem torne bucket privado público. Carregamento, falha e alternativas devem ser explícitos.
-- Aceite somente evidência real em 390/768/1440/1920, com screenshots preenchidos, CSS computado, teclado, axe, typecheck, build e testes de persistência. Registre diferenças e lacunas; não declare aprovação visual sem inspeção.
-- Preserve isolamento multi-tenant, contratos financeiros e plataforma original katalu.com.br.
+# Katálu — autoridade da fundação integrada (Emenda 11)
+
+Leia [AGENTS](../../../AGENTS.md) e [contrato de fundação](../../../docs/reconstrucao/F1-FUNDACAO-INTEGRADA.md). Valores exclusivamente em `src/ui/tokens.css`; componentes públicos por `src/ui/index.ts`. A proposta desta branch exige aprovação do proprietário antes de virar a identidade publicada. Remote/TailAdmin são referências históricas do legado, não autorizações para criar outra paleta.
+
+- Crie código novo somente com tokens semânticos `--ui-*`, primitivos `ui-`, padrões `pt-`, telas `sc-` de disposição. Ilha `.ui-root`; sem utilitários Tailwind novos, literal visual, estilo inline visual, !important, ID, seletor estrutural de outro componente.
+- Reuse Field (rótulo separado da dica/erro, descrição ARIA), Button com estado ocupado, DataList responsiva, Dialog/Sheet e estados semânticos oficiais. Uma ação primária por contexto; confirmação destrutiva; foco e toque de 44px; tipografia base 16px; estados assíncronos somente após confirmação real do servidor; edição numérica admite vazio.
+- Prévia e vitrine pública usam o mesmo renderer e a configuração efetivamente publicada. Preserve 1 a 5 colunas, responsividade real, persistência após salvar/publicar/reabrir, fontes, banners, identidade `--shop-*`; não antecipar Fase 8. Imagens de origem autorizada, nunca tornar bucket privado público.
+- Técnicas de outras skills não prevalecem sobre este contrato. Não executar scripts de geração de design system ou instalar bibliotecas de UI sem autorização.
+- Teste a ilha em 360/390/768/1024/1440/1920, CSS computado, teclado, foco, contraste, axe, modais, redução de movimento, paridade SPA, typecheck, build. Catraca do legado e linter novo devem passar. Não retirar gate antigo até prova de equivalência.
+- Não excluir CSS em uso nem classe com consumidor literal ou dinâmico. Preserve licenças, contratos funcionais, segurança, isolamento multi-tenant, Asaas, Mercado Pago, Supabase e plataforma original katalu.com.br.
+
+A descrição histórica anterior permanece no Git e em docs/fundacao/eva/ui-css-authority.md (marcada como compatibilidade).

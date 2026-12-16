@@ -5,7 +5,9 @@
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { legacyCssLayers } from "./scripts/legacy-css-layer";
 
 export default defineConfig({ nitro: true, vite: {
+  css: { postcss: { plugins: [legacyCssLayers()] } },
   optimizeDeps: { exclude: ["cloudflare:workers"], include: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime", "@supabase/supabase-js", "motion/react", "lucide-react"] },
 } });

@@ -1,0 +1,19 @@
+@layer primitives {
+  .ui-button {
+    display:inline-flex; align-items:center; justify-content:center; gap:var(--ui-space-2);
+    min-block-size:var(--ui-touch); min-inline-size:var(--ui-touch); max-inline-size:100%;
+    padding:var(--ui-space-2) var(--ui-space-4); border:var(--ui-border-width) solid var(--ui-color-control-border);
+    border-radius:var(--ui-radius-sm); background:var(--ui-color-surface); color:var(--ui-color-text);
+    font-weight:var(--ui-font-weight-semibold); line-height:var(--ui-leading-tight); text-decoration:none;
+    transition:background-color var(--ui-duration-fast) var(--ui-ease);
+  }
+  .ui-button[data-variant="primary"] { background:var(--ui-color-brand); border-color:var(--ui-color-brand); color:var(--ui-color-on-brand); }
+  .ui-button[data-variant="primary"]:hover:not(:disabled) { background:var(--ui-color-brand-hover); }
+  .ui-button[data-variant="danger"] { background:var(--ui-color-danger); border-color:var(--ui-color-danger); color:var(--ui-color-on-danger); }
+  .ui-button[data-variant="danger"]:hover:not(:disabled) { background:var(--ui-color-danger-hover); }
+  .ui-button[data-variant="secondary"]:hover:not(:disabled) { background:var(--ui-color-surface-alt); }
+  .ui-button:disabled { background:var(--ui-color-disabled-bg); color:var(--ui-color-disabled-text); border-color:var(--ui-color-control-border); }
+  .ui-button-spinner { animation:ui-spin var(--ui-duration-normal) linear infinite; }
+  @keyframes ui-spin { to { transform:var(--ui-spin-end); } }
+  @media (prefers-reduced-motion: reduce) { .ui-button { transition:none; } .ui-button-spinner { animation:none; } }
+}

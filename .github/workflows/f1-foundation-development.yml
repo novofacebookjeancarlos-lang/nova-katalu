@@ -1,0 +1,57 @@
+name: F1 — desenvolvimento direcionado da fundação
+on:
+  push:
+    branches: [reconstrucao-visual/f1-fundacao-integrada]
+permissions:
+  contents: read
+concurrency:
+  group: f1-foundation-development
+  cancel-in-progress: true
+jobs:
+  foundation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Lint e testes negativos da fundação e camadas
+        run: |
+          node --experimental-strip-types --test tests/ui-foundation-policy.test.mjs tests/legacy-css-layer.test.mjs tests/ui-css-ratchet.test.mjs tests/visual-legacy-ratchet.test.mjs
+          node scripts/check-ui-foundation.mjs
+      - name: Catracas antiga e nova em coexistência
+        if: ${{ !cancelled() }}
+        env:
+          FOUNDATION_BASE: e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795
+          CANDIDATE: ${{ github.sha }}
+        run: |
+          node scripts/check-ui-css.mjs
+          node scripts/check-css-ratchet.mjs
+          node scripts/check-visual-legacy-ratchet.mjs --base "$FOUNDATION_BASE" --head "$CANDIDATE" --out artifacts/ui-foundation/legacy
+      - name: Typecheck da fundação
+        if: ${{ !cancelled() }}
+        run: npm run check
+      - name: Build da aplicação com camadas
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Instalar Chromium
+        if: ${{ !cancelled() }}
+        run: npx playwright install --with-deps chromium
+      - name: Catálogo real, contraste, toque, isolamento e seis larguras
+        if: ${{ !cancelled() }}
+        run: node tests/ui-foundation.cjs
+      - name: Evidências da proposta e dos testes
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: f1-foundation-${{ github.run_id }}
+          path: artifacts/ui-foundation/
+          if-no-files-found: error
+          retention-days: 14

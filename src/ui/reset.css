@@ -1,0 +1,26 @@
+@layer reset {
+  :host { display:block; min-inline-size:0; }
+  .ui-root {
+    all:initial; display:block; min-inline-size:0; color-scheme:light;
+    font-family:var(--ui-font-family); font-size:var(--ui-font-size-base);
+    font-weight:var(--ui-font-weight-normal); line-height:var(--ui-leading);
+    background:var(--ui-color-canvas); color:var(--ui-color-text);
+    text-align:start; direction:ltr; isolation:isolate;
+  }
+  .ui-root :where(*, *::before, *::after) { box-sizing:border-box; }
+  .ui-root :where(h1,h2,h3,p,ul,ol,dl,dd,figure,fieldset) { margin:0; }
+  .ui-root :where(button,input,select,textarea) { font:inherit; color:inherit; }
+  .ui-root :where(button,summary) { cursor:pointer; }
+  .ui-root :where(button:disabled,input:disabled,select:disabled,textarea:disabled) { cursor:not-allowed; }
+  .ui-root :where(img,svg) { max-inline-size:100%; }
+  .ui-root :where(button svg) { inline-size:var(--ui-icon); block-size:var(--ui-icon); flex:none; }
+  .ui-root :where(button,a,input,select,textarea,summary,[tabindex]):focus-visible {
+    outline:var(--ui-focus-width) solid var(--ui-color-focus); outline-offset:var(--ui-focus-offset);
+  }
+  .ui-root ::selection { background:var(--ui-color-selection); color:var(--ui-color-text); }
+  .ui-root [hidden] { display:none; }
+  .ui-sr-only { position:absolute; inline-size:var(--ui-border-width); block-size:var(--ui-border-width); overflow:hidden; clip-path:var(--ui-sr-clip); white-space:nowrap; }
+  @media (prefers-reduced-motion: reduce) {
+    .ui-root :where(*, *::before, *::after) { animation-duration:0s; transition-duration:0s; scroll-behavior:auto; }
+  }
+}

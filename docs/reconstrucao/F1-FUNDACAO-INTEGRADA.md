@@ -1,0 +1,22 @@
+# F1 — Fundação integrada da Nova Katálu (Emenda 11)
+
+**Estado:** proposta estética e candidato de desenvolvimento; ainda não homologado integralmente nem autorizado para produção. Base F1-1: e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795; produção permanece 7123272b2706021acb7d49f4c31d2db0623b77c0. Esta entrega não inicia Fase 2, Fase 8 nem Trilha B.
+
+## Contrato único do sistema novo
+
+- Autoridade de valores: `src/ui/tokens.css`, prefixo semântico `--ui-`. Paleta, estados, foco, espaçamento, tipografia, raios, sombras, movimento, sobreposição e três breakpoints (768/1024/1440). CSS não suporta var() como condição de media query; a validação exige correspondência dos valores de media query aos tokens versionados. Somente tokens administrativos; nenhum `--shop-*` reescrito.
+- Componentes oficiais: `src/ui/index.ts`. Primitivos Field/Input/Select/Textarea/Choice, Button, Card/Badge/Notice/Notification/Skeleton/State/Loading, Dialog/Sheet, Menu, Tabs/Pagination, DataList. Padrões PageHeader, SearchField, FilterBar, Stack e Navigation. Dialog usa a API nativa showModal e restaura foco; DataList usa uma árvore semântica com adaptação responsiva. Formulários recebem dados/handlers do consumidor; nenhum acesso ao servidor no sistema visual.
+- CSS em ordem `theme, base, components, utilities, legacy, reset, tokens, primitives, patterns, screens`. O plugin PostCSS em scripts/legacy-css-layer.ts envolve regras antigas sem camada na camada legacy, preserva ordem relativa, imports, Tailwind existente e declarações. A prova de paridade real ainda é obrigatória. Nova ilha React/Shadow DOM escopa CSS e impede que seletores e !important legados alcancem descendentes; overlay permanece dentro da ilha. A ilha atual é montada no cliente; SSR/hidratação de shells reais deve ser comprovada antes de migração de rota. Nenhuma rota de produção mudou.
+- Proposta: branco/gelo, azul Katálu, sistema tipográfico nativo, densidade compacta, raios discretos, bordas de controles contrastantes, feedback textual, navegação inferior com cinco destinos e adaptação desktop. Identidade ainda requer aceite do proprietário.
+- Catálogo `tests/fixtures/ui-foundation.html`: servidor local de desenvolvimento em loopback, não é rota TanStack nem endpoint de produção. Usar apenas dados fictícios. Não expor catálogo nem adicionar bypass de autorização.
+- Regras UX: mínimo de 44px de toque, foco visível, rótulos separados e descrições, teclado, redução de movimento, WCAG AA, safe area, ausência de overflow indevido. Uma ação primária por contexto, destrutivas com confirmação, sucesso apenas após confirmação real, campos numéricos aceitam vazio.
+
+## Gates
+
+`node scripts/check-ui-foundation.mjs` e `tests/ui-foundation-policy.test.mjs`: CSS em camada correta, namespace, proibição de cores e comprimentos fixos, tokens indefinidos, classes antigas, dependência visual nova, !important, IDs e combinadores estruturais, orçamento de linhas, contraste e autoridade por componente. Frações de grid são disposição estrutural, não aparência. O conjunto inicial exato de caminhos está em scripts/visual-foundation-scope.mjs; não há exclusão por glob de diretório. `check-visual-legacy-ratchet.mjs` mantém inventário completo e métricas separadas, rejeita movimentações e cópias do legado, não aumenta a âncora histórica. Catracas antigas permanecem no escopo legado, sem excluir arquivos legados. Negativos originais continuam executados.
+
+`tests/ui-foundation.cjs`: Chromium, seis larguras, toque, axe, foco, atualização central de cor sem alteração de geometria, erros acessíveis, campo numérico vazio, busca/filtro, abas, diálogo e navegação. `f1-foundation-development.yml` é CI dirigido sem produção. `reconstrucao-visual-homologacao.yml` preserva gates integrais; conclusão exige comparadores originais e gate novo. Emenda 10 continua classificando somente cinco assinaturas aprovadas.
+
+## Autoridades antigas e exclusões
+
+O inventário F1-1 versionado lista os 65 candidatos e sua classificação. AGENTS, STATUS, skill vitrina-design-system, guias bencium/ui-ux-pro-max e documentos centrais de CSS/UX recebem a precedência da nova autoridade; preservam as regras funcionais e o histórico. Não apagar documento que possui consumidor de teste, regra de segurança, contrato, licença ou histórico de auditoria. Não apagar CSS em uso. Revisão individual dos demais arquivos e prova de consumidores permanecem obrigatórias antes de declarar F1-9 concluída.

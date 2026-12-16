@@ -20,8 +20,8 @@ Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/`
 
 | Trabalho | Skills a consultar |
 |---|---|
-| Identidade visual e redesign | vitrina-design-system (referência Remote obrigatória) |
-| Layout, fluxos e formulários | vitrina-design-system, frontend-design, ui-ux-pro-max, bencium-controlled-ux-designer |
+| Identidade visual e redesign | vitrina-design-system (autoridade única da reconstrução, Emenda 11) |
+| Layout, fluxos e formulários | vitrina-design-system; frontend-design, ui-ux-pro-max e bencium-controlled-ux-designer apenas como técnicas subordinadas |
 | Componentes e revisão da interface | composition-patterns, react-best-practices, web-design-guidelines |
 | Segurança, segredos, webhooks, Cloudflare e revisão defensiva | cloudflare-security-audit |
 | Banco, Auth, RPCs e RLS | supabase, supabase-postgres-best-practices |
@@ -29,32 +29,15 @@ Antes de editar, abra o `SKILL.md` de cada skill aplicável em `.agents/skills/`
 | Paridade funcional | migracao-katalu |
 | Planejamento, erros e entrega | writing-plans, systematic-debugging ao investigar falhas, requesting-code-review e verification-before-completion |
 
-## Reconstrução da apresentação
+## Reconstrução da apresentação — Emenda 11
 
-No frontend reconstruído, use os componentes e tokens de `src/ui/vitrina`. A implementação rejeitada serve apenas para levantar regras, dados e contratos. Remova arquivos visuais substituídos quando a paridade for verificada. As referências da Remote orientam princípios de composição; a Vitrina tem composição e identidade próprias.
+A autoridade visual da reconstrução é [o contrato da fundação integrada](docs/reconstrucao/F1-FUNDACAO-INTEGRADA.md), com valores exclusivamente em `src/ui/tokens.css`, componentes oficiais de `src/ui/index.ts` e skill `vitrina-design-system`. Esta branch contém proposta ainda sujeita à aprovação estética, homologação e autorização de publicação; não use a proposta para mudar telas de produção antes dessas decisões.
 
-Inclua navegação por teclado e estados de carregamento, vazio e erro. Na homologação visual agrupada, registre a evidência na matriz e verifique 390, 768, 1440 e 1920 px. Preserve isolamento entre lojas e autorização do Control durante a substituição.
+O CSS e os componentes de `src/ui/vitrina` continuam sendo compatibilidade **somente para telas não migradas**. As referências Remote/TailAdmin e demonstrações antigas são históricas, não concorrentes para novos componentes. Tailwind permanece até a Fase 7 para preservar o legado; não usar utilitários em componentes novos. Não criar novo tema, biblioteca ou shell paralelo.
 
-## Direção visual
+O novo sistema tem ilhas `.ui-root`, tokens `--ui-*`, classes de primitivos `ui-`, padrões `pt-` e disposição de tela `sc-`; sem cor fixa, estilo inline visual, seletor por ID ou `!important`. Isolamento de loja e personalização `--shop-*` permanecem intactos; os layouts públicos são reservados à Fase 8. Provar compatibilidade de CSS legado, navegação SPA, modais, foco, contraste e largura em 360, 390, 768, 1024, 1440 e 1920 px.
 
-A referência visual aprovada pelo proprietário é o fluxo Remote documentado em `.agents/skills/vitrina-design-system/SKILL.md`. Ela substitui a direção visual anterior para o redesign; os tokens abaixo são provisórios até a verificação dos prints. A referência do legado permanece funcional, não visual. Landing page por último. Não alterar Katálu original.
-
-Reconstrua o UX do painel do lojista do zero. Use a auditoria do legado como referência funcional. Substitua as telas antigas por etapas à medida que os fluxos novos estiverem disponíveis. Preserve os dados e os contratos usados pela vitrine durante essa troca.
-
-| Uso | Cor |
-|---|---|
-| Fundo geral gelo | #F7F8FA |
-| Superfície e formulários | #FFFFFF |
-| Texto principal | #1F2937 |
-| Texto secundário | #475569 |
-| Divisórias decorativas | #E2E8F0 |
-| Contorno de controles | #64748B |
-| Ação principal e foco | #245EDB |
-| Sucesso | #166534 |
-| Atenção | #92400E |
-| Erro | #B91C1C |
-
-Centralize as cores em tokens. Use tipografia de sistema (`system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`), texto base de 16 px e entrelinha 1,5. Use estados com texto ou ícone além da cor, foco visível e contraste WCAG AA. Revise desktop e celular com Playwright e axe-core quando validar a interface. Use a Katálu do ZIP como referência visual de navegação, densidade, tabelas e ícones Lucide. A paleta deve continuar centralizada em tokens.
+Mobile first: branco/gelo, azul da marca, tipografia legível, controles de toque 44px, sombras discretas, hierarquia de ação e estados acessíveis. A paleta central muda apenas apresentação, nunca contratos, dados ou dimensões. Uma direção visual por aprovação do proprietário. Nenhuma exclusão sem comprovar consumidores literais e dinâmicos.
 
 ## Operação
 
@@ -62,7 +45,7 @@ Reavalie arquivos manuscritos acima de 300 linhas. Use dados fictícios e recurs
 
 ## Verificação de interface
 
-Use o padrão de campos compartilhado em `src/styles.css`. Em formulários com mais de uma coluna, use `form-grid` e verifique a quebra em telas pequenas. Na homologação visual agrupada, execute `npm run check:ui` com Chromium do Playwright instalado (`npx playwright install chromium`). O comando verifica navegação, acessibilidade, largura dos campos e ausência de rolagem horizontal na página em 1440 e 390 px. Para telas ou estados adicionais, registre também a verificação específica no navegador e na matriz do projeto.
+Nas telas ainda não migradas, preserve o formulário, os gaps e a geometria legados já homologados. Para código novo, usar Field, Button, DataList e demais componentes de `src/ui/index.ts`, somente dentro da ilha isolada. Execute testes direcionados durante o desenvolvimento; na conclusão da missão, execute o workflow integral de reconstrução visual e os gates críticos. Evidências são screenshots reais, axe WCAG AA, teclado, foco, áreas de toque, overflow e estados, além de typecheck, testes e build. Classificar somente as cinco falhas conhecidas por assinatura exata e evidência da Emenda 10; qualquer falha desconhecida ou crítica bloqueia. A classificação não altera as asserções originais.
 
 ## Tipografia da vitrine pública
 
@@ -81,16 +64,16 @@ Todas as missões que alterem interfaces devem cumprir [a diretriz e gates de qu
 A árvore completa é revisada, inclusive código anterior à mudança. Execute `node scripts/fundacao/structural-audit.mjs eva-structure.json` com o TypeScript do lockfile, além de check, testes, build e gates de segurança. Arquivos manuscritos >300 linhas, funções >50 linhas ou complexidade >15 exigem revisão obrigatória, com SHA256 do conteúdo, responsável revisor independente, justificativa, ticket e prazo em `docs/fundacao/eva/architecture-reviews.json`. Nenhuma exceção presumida; arquivos gerados identificados e SQL transacional têm revisão separada. Não comprimir linhas, mover código mecanicamente ou repartir arquivos para maquiar métricas. Ciclos de dependência runtime bloqueiam; imports cruzados, rotas com efeitos, duplicação de código/CSS, componentes mortos e candidatos a remoção exigem triagem documentada. Usar domínio, contratos, componentes e tokens compartilhados, uma autoridade de negócio por assunto. Manter matriz de sucessão/compatibilidade, dependências e condições de remoção; não apagar fallback, recuperação ou adaptador enquanto não houver evidência de paridade, rollback e ausência de consumidores. Revisar UX em 390/768/1440/1920 e exigir aprovação humana, não apenas axe. Nenhum merge/deploy sem autorização explícita do coordenador e gates do SHA efetivamente homologado.
 
 ## Regra permanente do fundador — ações visíveis e hierarquia (UI-ACTION-01)
-É proibido apresentar ações principais (salvar, criar, publicar, confirmar, avançar, pagar) como texto solto, botão transparente ou controle indistinguível do fundo. Utilize ActionButton de src/ui/vitrina/primitives.tsx com variante explícita; secundários têm superfície e contorno visíveis, destrutivos têm tratamento de perigo e confirmação quando necessária. Navegação, abas e links de conteúdo podem ser discretos se claramente reconhecíveis. Não use componente de animação isolado como estilo de botão. Títulos, descrições e instruções precisam de hierarquia, espaçamento e tipografia secundária; estados operacionais usam InlineStatus ou componente semântico equivalente. Aplicar a toda interface nova ou alterada (lojista, Control, auth, checkout e vitrine, preservando identidade pública). Exigir evidência de CSS computado, contraste WCAG AA, foco, área de toque 44px para ações principais, screenshots de conteúdo preenchido e revisão humana; não aceitar apenas existência de elementos. Gate visual do editor registrado em tests/ui-panel-layout.cjs. Corrigir origem e não adicionar cascatas de remendos.
+É proibido apresentar ações principais (salvar, criar, publicar, confirmar, avançar, pagar) como texto solto, botão transparente ou controle indistinguível do fundo. Utilize Button de src/ui/index.ts para código novo; ActionButton de src/ui/vitrina/primitives.tsx permanece apenas nos consumidores legados ainda não migrados. Use variante explícita; secundários têm superfície e contorno visíveis, destrutivos têm tratamento de perigo e confirmação quando necessária. Navegação, abas e links de conteúdo podem ser discretos se claramente reconhecíveis. Não use componente de animação isolado como estilo de botão. Títulos, descrições e instruções precisam de hierarquia, espaçamento e tipografia secundária; estados operacionais usam InlineStatus ou componente semântico equivalente. Aplicar a toda interface nova ou alterada (lojista, Control, auth, checkout e vitrine, preservando identidade pública). Exigir evidência de CSS computado, contraste WCAG AA, foco, área de toque 44px para ações principais, screenshots de conteúdo preenchido e revisão humana; não aceitar apenas existência de elementos. Gate visual do editor registrado em tests/ui-panel-layout.cjs. Corrigir origem e não adicionar cascatas de remendos.
 
 ## Regra permanente — autoridade única de CSS, UX e espaçamento
 
 - `src/styles.css` é **a única folha global referenciada pela rota raiz**; importar nela as folhas globais necessárias uma única vez. Não adicionar múltiplos links `rel="stylesheet"` à `__root`, nem importar `primitives.css` novamente dentro dos componentes.
-- `src/ui/vitrina/tokens.css` é a única autoridade para valores visuais `--vt-*`, principalmente cores, tipografia, bordas e escala `--vt-space-*`. Não criar um novo tema paralelo, variáveis globais duplicadas nem novas escalas arbitrárias nas features.
-- `Panel` de `src/ui/vitrina/primitives.tsx` aplica `vt-panel` e **gap entre todos os filhos**. Fluxos que usem cards devem preservar o ritmo vertical, não empilhar regras de `margin-top` improvisadas. Status `InlineStatus` já possui ícone próprio; não inserir um segundo.
+- `src/ui/tokens.css` é a única autoridade do novo sistema, com `--ui-*`. `src/ui/vitrina/tokens.css` é compatibilidade congelada de `--vt-*`, não autoridade para novo código. A paleta de cada loja continua independente. Não criar tema concorrente.
+- Nos consumidores legados, `Panel` de `src/ui/vitrina/primitives.tsx` aplica `vt-panel` e **gap entre todos os filhos**. Fluxos que usem cards devem preservar o ritmo vertical, não empilhar regras de `margin-top` improvisadas. Status `InlineStatus` já possui ícone próprio; não inserir um segundo.
 - CSS específico das features permanece em arquivos separados, **com escopo local**, sem resets globais. As vitrines de cliente mantêm `--shop-*` e layouts próprios; uma folha gigante não é objetivo nem autorização para remover personalização.
 - Não exibir códigos internos de ofertas, status do provedor, SQL, nomes técnicos ou identificadores ao comprador: usar rótulos de apresentação em português; valores e direitos continuam vindos do servidor.
 - Todo PR que toque CSS ou TSX precisa passar `.github/workflows/visual-authority-gate.yml` (testes de estrutura, typecheck/build e Chromium medindo **gaps reais de no mínimo 12px** entre ações, títulos e conteúdo; 390, 768, 1440 e 1920px). A matriz rende o painel real preenchido, Control e checkout; screenshots e auditoria de contraste são complementares, não substituídos por regex.
-- O PR não pode ser integrado se o gate visual ou os testes existentes falharem. Não afirmar que todas as telas foram verificadas sem evidência de cada rota/estado. A empresa não deve precisar descobrir manualmente títulos colados a botões ou ícones duplicados depois de cada alteração.
+- O PR não pode ser integrado com gate crítico ou regressão nova. Para os cinco erros preexistentes formalmente aceitos pela Emenda 10, o parecer consolidado exige assinatura exata e preserva a reprovação original; mudanças relacionadas exigem nova reprodução direcionada. Não afirmar que todas as telas foram verificadas sem evidência de cada rota/estado. A empresa não deve precisar descobrir manualmente títulos colados a botões ou ícones duplicados depois de cada alteração.
 
 Referência técnica: [autoridade visual da Katáluu](docs/fundacao/eva/ui-css-authority.md).

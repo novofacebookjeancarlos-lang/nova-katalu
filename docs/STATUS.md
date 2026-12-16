@@ -1,5 +1,11 @@
 # STATUS — Nova Katáluu
 
+## 15/12/2026 — Reconstrução visual, Emendas 9–11
+
+- Produção oficial permanece no SHA `7123272b2706021acb7d49f4c31d2db0623b77c0` (F1-0b). F1-1 PR #330, SHA `e5218f490e920acc4f73ffa8b0bbf3a0d8f2d795`: parecer consolidado `accepted`, 716 testes, 5 falhas preexistentes, zero bloqueios, 204 comparações visuais sem violações, execução 49671656043 / job 153012476546. Aguarda autorização de merge/deploy; não presumir publicada.
+- F1-2 a F1-9: missão integrada em `reconstrucao-visual/f1-fundacao-integrada`, derivada do candidato F1-1. [Contrato da fundação](reconstrucao/F1-FUNDACAO-INTEGRADA.md). Proposta estética e homologação integral pendentes. Nenhuma rota de produção migrou e nenhuma alteração funcional foi autorizada.
+- As seções de visual abaixo são histórico de entregas anteriores, não autoridade de aparência para componentes novos. As decisões funcionais, segurança, dados e incidentes permanecem válidos conforme sua vigência.
+
 ## Refinamento visual completo — etapa 01: campanhas e cupons
 
 - Referência atual TailAdmin (https://demo.tailadmin.com/), preservando tokens e identidade existentes. Causa: marketing usava cards empilhados, linhas flex e botões nativos em vez dos primitives aprovados; checkbox herdava estilos de campos; suporte fixo sobrepunha ações.

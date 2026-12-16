@@ -1,5 +1,7 @@
 # Skills de projeto
 
+> A skill local `vitrina-design-system` é a única autoridade visual da reconstrução (Emenda 11). As skills de referência abaixo fornecem técnicas subordinadas e preservam suas licenças/origens; não geram paleta, CSS ou componentes concorrentes. Skills funcionais e de segurança não foram alteradas.
+
 | Skill | Origem e revisão |
 |---|---|
 | frontend-design | [e4bb5d960d87126ff3b3a8af1a104b7db67560ba](https://github.com/anthropics/skills/tree/e4bb5d960d87126ff3b3a8af1a104b7db67560ba/skills/frontend-design) |

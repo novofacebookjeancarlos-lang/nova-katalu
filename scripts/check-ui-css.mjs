@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import {execFileSync} from "node:child_process";
+import {isFoundationPath} from "./visual-foundation-scope.mjs";
 
 /** Verifica acréscimos reais por arquivo, inclusive declarações em linhas reformatadas.
  * Histórico anterior entra no baseline: não é permissão para introduzir nova dívida.
@@ -8,7 +9,7 @@ import {execFileSync} from "node:child_process";
 const root="src";
 const walk=(dir)=>fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>
  e.isDirectory()?walk(path.join(dir,e.name)):e.name.endsWith(".css")?[path.join(dir,e.name)]:[]);
-const files=walk(root);
+const files=walk(root).filter(p=>!isFoundationPath(p));
 const rules=/\b(margin(?:-[\w-]+)?|padding(?:-[\w-]+)?|gap|row-gap|column-gap|font-size|border-radius(?:-[\w-]+)?)\s*:\s*([^;{}]+)/g;
 const scale=new Set(["0","4","8","12","16","24","32","48"]);
 const typeScale=new Set(["12","14","16","20","24"]);
@@ -44,7 +45,7 @@ try{
  base=main===head?git("rev-parse","HEAD^"):git("merge-base","origin/main","HEAD");
 }catch(error){console.error("Falha ao determinar baseline Git do CSS: "+error.message);process.exit(2);}
 let changed=[];
-try{changed=git("diff","--name-only","--diff-filter=ACMR",base,"HEAD","--","src").split("\n").filter(x=>x.endsWith(".css"));}
+try{changed=git("diff","--name-only","--diff-filter=ACMR",base,"HEAD","--","src").split("\n").filter(x=>x.endsWith(".css")&&!isFoundationPath(x));}
 catch(error){console.error("Falha ao ler diff do CSS: "+error.message);process.exit(2);}
 const failures=[];
 for(const file of changed){
