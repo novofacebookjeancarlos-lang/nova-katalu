@@ -10,7 +10,7 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 |---|---|---|---|
 | Dashboard | visao-geral, métricas, gráficos, erro, skeleton | overview/dashboard.jpg | herdado, dirigido aprovado |
 | Aparência | configuracao/aparencia, layouts, cores, fontes, banners, prévia/publicação | system/settings--appearance.jpg, apps/files.jpg | herdado, dirigido aprovado |
-| Produtos | produtos, novo, edição, duplicar, arquivar/restaurar, filtros, seleção, lote, fotos, variações | commerce/products*.jpg | pendente |
+| Produtos | produtos, novo, edição, duplicar, arquivar/restaurar, filtros, seleção, lote, fotos, variações | commerce/products*.jpg | listagem migrada; formulário/lote pendentes |
 | Categorias | categorias, busca, capa, contagem, criar/editar/excluir | commerce/products--category.jpg | migrado, validar |
 | Clientes | clientes, busca, CSV, CRUD, histórico | commerce/customers*.jpg | migrado, validar |
 | Estoque | estoque, movimentações | commerce/products.jpg | pendente |
@@ -27,3 +27,5 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 - Categorias e Clientes: migração da apresentação a UiIsland, DataList responsiva, Dialog, Field/Input, Button e componentes compartilhados. Mesmas funções de leitura e escrita, sem mudanças de contrato. CSS compartilhado antigo mantido onde outros consumidores ainda usam. customers.css deve ser removido após auditoria de importadores.
 - Validar escopo exato da fundação para candidato integrado; nenhuma exclusão ampla. Revisar sete ocorrências Semgrep herdadas (dois scripts de relatório) sem dispensar verificações.
 - Não considerar conclusão antes de todos os módulos, evidências em sete resoluções, testes críticos e autorização final.
+
+- Produtos: listagem, filtros, seleção, ações e paginação migrados à fundação; cadastro/edição e editor em massa mantidos como próximos consumidores a migrar. Não alterados writers, consulta paginada, limites ou rotas.

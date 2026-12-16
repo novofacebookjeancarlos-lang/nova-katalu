@@ -44,7 +44,7 @@ export function EntityIdentity({image,children,description}:{image:ReactNode;chi
  return <span className="pt-entity"><span className="pt-entity-thumb" aria-hidden="true">{image}</span><span className="pt-entity-copy"><strong>{children}</strong>{description&&<small className="pt-entity-caption">{description}</small>}</span></span>;
 }
 export function WorkspaceActions({children}:{children:ReactNode}){return <div className="pt-workspace-actions">{children}</div>;}
-export function WorkspaceForm({children,onSubmit}:{children:ReactNode;onSubmit:React.FormEventHandler<HTMLFormElement>}){return <form className="pt-workspace-form" onSubmit={onSubmit}>{children}</form>;}
+export function WorkspaceForm({children,...props}:React.FormHTMLAttributes<HTMLFormElement>){return <form {...props} className="pt-workspace-form">{children}</form>;}
 export function ActionMenu({label,children}:{label:string;children:ReactNode}){
- return <details className="pt-action-menu"><summary className="pt-action-trigger" aria-label={label}><span aria-hidden="true">•••</span></summary><div className="pt-action-content" onClick={event=>{if((event.target as HTMLElement).closest("button:not(:disabled)"))event.currentTarget.parentElement?.removeAttribute("open");}}>{children}</div></details>;
+ return <details className="pt-action-menu" onKeyDown={event=>{if(event.key==="Escape"&&event.currentTarget.open){event.preventDefault();event.stopPropagation();event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}}}><summary className="pt-action-trigger" aria-label={label}><span aria-hidden="true">•••</span></summary><div className="pt-action-content" onClick={event=>{if((event.target as HTMLElement).closest("button:not(:disabled)")){const details=event.currentTarget.parentElement;details?.removeAttribute("open");details?.querySelector("summary")?.focus();}}}>{children}</div></details>;
 }

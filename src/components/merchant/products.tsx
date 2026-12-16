@@ -1,17 +1,13 @@
-import {ActionButton, EmptyMessage} from "../../ui/vitrina/primitives";
+import { UiIsland, Button, Card, Badge, Choice, DataList, Field, Input, Select, PageHeader, Skeleton, State, Dialog, Stack } from "../../ui";
+import { EntityIdentity, WorkspaceActions, ActionMenu } from "../../ui/patterns/layout";
+import { ResilientImage } from "../../features/storefront/shared/resilient-image";
 import { useActionNotification } from "../../ui/vitrina/action-feedback";
 import type { MerchantLimits } from "../../features/platform-subscription/merchant-limits";
-import { ProductThumbnailLabel } from "../../ui/vitrina/product-thumbnail";
 import { productPhotoSources } from "../../lib/product-photo";
 import { userErrorMessage } from "../../lib/user-errors";
-import * as Menu from "@radix-ui/react-dropdown-menu";
-import { AnimatedBackground } from "../../ui/vitrina/motion/animated-background";
-import "./products.css";
-import "../../ui/vitrina/workspace-list.css";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { WorkspaceDrawer } from "../../ui/vitrina/workspace-drawer";
-import { Archive, ArchiveRestore, Copy, Eye, EyeOff, Image, Pencil, Plus, Search, Ellipsis } from "lucide-react";
+import { Archive, ArchiveRestore, Copy, Eye, EyeOff, Image, Pencil, Plus } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { money } from "../../lib/brand";
 import { ProductForm } from "./product-form";
@@ -121,98 +117,34 @@ export function Products({ db, shop, categories, refresh, notify, startNew, onCl
     product={editor.product} copying={editor.copy} close={closeEditor}
     onSaved={async () => { closeEditor(); notify("Produto salvo."); await refreshList(); }} />;
 
-  const Title = onboarding ? "h2" : "h1";
-  return <section className="vt-catalog vt-product-list">
-    <header className="vt-catalog-heading">
-      <div><Title>Produtos</Title>{limits && <p>{limits.productCount}{limits.maxProducts!==null?` / ${limits.maxProducts}`:""} produtos cadastrados · {limits.maxPhotos} fotos por produto</p>}</div>
-      <div className="vt-actions">
-        {editorReady && <Link to="/painel" search={{ secao: "produtos", novo: true }} className="button vt-primary"><Plus aria-hidden="true" /> Novo produto</Link>}
-        {full&&<p role="status">Limite de produtos atingido. Fale com o parceiro responsável.</p>}
-      </div>
-    </header>
-    <div className="vt-surface" data-admin-list-card>
-    <div className="products-status vitrina-segments" role="group" aria-label="Visibilidade dos produtos">
-      <AnimatedBackground activeId={visibility}>{[["", "Todos"], ["visible", "Ativos"], ["hidden", "Ocultos"], ["archived","Arquivados"]].map(([id, label]) =>
-        <button type="button" key={id} data-id={id} aria-pressed={visibility === id}
-          onClick={() => { setSelection([]); setVisibility(id); setPage(1); }}>{label}</button>)}</AnimatedBackground>
-    </div>
-    <div className="vt-filter-strip">
-      <label>Buscar produto <span className="vt-search"><Search aria-hidden="true" /><input type="search" value={query}
-        placeholder="Nome, SKU ou código de barras…" onChange={event => { setQuery(event.target.value); setSelection([]); setPage(1); }} /></span></label>
-      <label>Categoria <select value={category} onChange={event => { setCategory(event.target.value); setSelection([]); setPage(1); }}>
-        <option value="">Todas as categorias</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </select></label>
-      <label>Ordem <select value={sort} onChange={event => { setSort(event.target.value); setPage(1); }}>
-        <option value="name">Nome</option><option value="price">Menor preço</option>
-      </select></label>
-    </div>
-    {!loading&&!failed&&pageProducts.length>0&&<div className="vt-bulk">
-      <span>{selection.length} selecionados</span>
-      <button type="button" className="vt-secondary" disabled={saving||!!bulkEditor} onClick={()=>void prepareBulk(true)}>Selecionar todos</button>
-      {selection.length>0&&<>
-        {visibility!=="archived"&&<>
-        <button type="button" className="vt-primary" disabled={saving} onClick={()=>void prepareBulk(false)}>Editar em massa</button>
-        <button type="button" className="vt-secondary" disabled={saving||selection.length>100} onClick={() => void updateVisibility(selection, true, true)}>Exibir</button>
-        <button type="button" className="vt-secondary" disabled={saving||selection.length>100} onClick={() => void updateVisibility(selection, false, true)}>Ocultar</button>
-        </>}
-        <ActionButton type="button" variant="danger" disabled={saving} onClick={()=>void prepareBulk(false,true)}>Excluir em massa</ActionButton>
-        <button type="button" className="vt-secondary" onClick={() => setSelection([])}>Limpar</button>
-      </>}
-    </div>}
-    {loading ? <div className="products-skeleton" role="status" aria-label="Carregando produtos">
-      {Array.from({ length: 5 }, (_, index) => <span key={index} aria-hidden="true" />)}
-    </div> : failed ? <div className="products-empty" role="alert"><p>Não foi possível carregar os produtos.</p><button type="button" className="vt-secondary" onClick={reload}>Tentar novamente</button></div> : !pageProducts.length ? <EmptyMessage className="products-empty" icon={<Image size={25} aria-hidden="true" />}
-      title={limits?.productCount === 0 ? "Cadastre o primeiro produto da loja." : "Nenhum produto encontrado."}
-      action={limits?.productCount !== 0 && <button type="button" className="vt-secondary" onClick={() => {
-        setQuery(""); setCategory(""); setVisibility(""); setPage(1);
-      }}>Limpar filtros</button>} /> :
-      <div className="vt-table-scroll" tabIndex={0} role="region" aria-label="Lista de produtos">
-        <table className="vt-table">
-          <thead><tr><th className="vt-select-row" scope="col"><input type="checkbox" disabled={saving} aria-label="Selecionar produtos desta página" checked={allSelected}
-            onChange={() => setSelection(current => allSelected ? current.filter(id => !pageProducts.some(item => item.id === id)) :
-              [...new Set([...current, ...pageProducts.map(item => item.id)])])} /></th>{["Produto / SKU", "Categoria", "Preço", "Estoque", "Status", "Ações"].map((heading, index) => <th scope="col" key={heading} data-product-column={index} data-table-actions={heading==="Ações"?"":undefined}>{heading}</th>)}</tr></thead>
-          <tbody>{pageProducts.map(product => <tr key={product.id}>
-            <td className="vt-select-row"><input type="checkbox" disabled={saving} aria-label={`Selecionar ${product.name}`} checked={selection.includes(product.id)}
-              onChange={event => { const checked = event.target.checked; setSelection(current => checked ? [...current, product.id] : current.filter(id => id !== product.id)); }} /></td>
-            <th scope="row"><ProductThumbnailLabel sources={productPhotoSources(product)} className="vt-item-name" textClassName="">
-              {product.name}{(product.sku || product.variants.length > 1) && <small className="vt-item-meta">{[product.sku, product.variants.length > 1 ? `${product.variants.length} variações` : ""].filter(Boolean).join(" · ")}</small>}
-            </ProductThumbnailLabel></th>
-            <td data-product-column="1">{categories.find(item => item.id === product.category_id)?.name ?? "—"}</td>
-            <td className="products-price">{product.sale_price_cents != null
-              ? <><strong>{money(product.sale_price_cents)}</strong><del>{money(product.price_cents)}</del></>
-              : <strong>{money(product.price_cents)}</strong>}</td>
-            <td data-product-column="3">{product.variants.reduce((total, variant) => total + variant.stock, 0)} un.</td>
-            <td><span className="vt-stage" data-visible={product.visible}>{product.archived_at?"Arquivado":product.visible ? "Ativo" : "Oculto"}</span></td>
-            <td data-table-actions><Menu.Root>
-              <Menu.Trigger className="products-menu-trigger" aria-label={`Ações de ${product.name}`}><Ellipsis size={18} aria-hidden="true" /></Menu.Trigger>
-              <Menu.Portal><Menu.Content className="products-menu" data-admin-appearance="tailadmin" sideOffset={6} align="end" collisionPadding={10}>
-                {product.archived_at?<Menu.Item disabled={saving} onSelect={()=>void changeArchive(product)}><ArchiveRestore size={15} aria-hidden="true"/> Restaurar</Menu.Item>:<>
-                <Menu.Item disabled={!editorReady || saving} onSelect={() => void openProduct(product)}><Pencil size={15} aria-hidden="true" /> Editar</Menu.Item>
-                <Menu.Item disabled={!editorReady || full || saving} onSelect={() => void openProduct(product, true)}><Copy size={15} aria-hidden="true" /> Duplicar</Menu.Item>
-                <Menu.Separator />
-                <Menu.Item disabled={saving} onSelect={() => void updateVisibility([product.id], !product.visible)}>
-                  {product.visible ? <EyeOff size={15} aria-hidden="true" /> : <Eye size={15} aria-hidden="true" />}
-                  {product.visible ? "Ocultar" : "Exibir"}
-                </Menu.Item>
-                <Menu.Item disabled={saving} onSelect={()=>setPending(product)}><Archive size={15} aria-hidden="true"/> Arquivar</Menu.Item>
-                </>}
-              </Menu.Content></Menu.Portal>
-            </Menu.Root></td>
-          </tr>)}</tbody>
-        </table>
-      </div>}
-    {!loading && !failed && pageProducts.length > 0 && <nav className="vt-pagination" aria-label="Paginação de produtos">
-      <small>{(currentPage - 1) * merchantProductPageSize + 1}–{(currentPage - 1) * merchantProductPageSize + pageProducts.length} produtos</small>
-      <button className="vt-secondary" type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Anterior</button>
-      <span>Página {currentPage}</span>
-      <button className="vt-secondary" type="button" disabled={!state?.hasNext} onClick={() => setPage(currentPage + 1)}>Próxima</button>
-    </nav>}
-    </div>
+  return <>
+    <UiIsland><Stack>
+      <PageHeader title="Produtos" description={limits?limits.productCount+(limits.maxProducts!==null?" / "+limits.maxProducts:"")+" produtos cadastrados · "+limits.maxPhotos+" fotos por produto":"Gerencie os produtos da sua loja."}
+       action={editorReady&&<Link to="/painel" search={{secao:"produtos",novo:true}} className="ui-button" data-variant="primary"><Plus aria-hidden="true"/>Novo produto</Link>}/>
+      {full&&<p role="status" className="ui-muted">Limite de produtos atingido. Fale com o parceiro responsável.</p>}
+      <Card>
+        <div className="pt-workspace-actions" role="group" aria-label="Visibilidade dos produtos">{[["","Todos"],["visible","Ativos"],["hidden","Ocultos"],["archived","Arquivados"]].map(([id,label])=><Button key={id} variant={visibility===id?"primary":"secondary"} aria-pressed={visibility===id} onClick={()=>{setSelection([]);setVisibility(id);setPage(1);}}>{label}</Button>)}</div>
+        <div className="pt-workspace-filters">
+          <Field label="Buscar produto"><Input type="search" value={query} placeholder="Nome, SKU ou código de barras…" onChange={event=>{setQuery(event.target.value);setSelection([]);setPage(1);}}/></Field>
+          <Field label="Categoria"><Select value={category} onChange={event=>{setCategory(event.target.value);setSelection([]);setPage(1);}}><option value="">Todas as categorias</option>{categories.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</Select></Field>
+          <Field label="Ordem"><Select value={sort} onChange={event=>{setSort(event.target.value);setPage(1);}}><option value="name">Nome</option><option value="price">Menor preço</option></Select></Field>
+        </div>
+        {!loading&&!failed&&pageProducts.length>0&&<WorkspaceActions><Choice label="Selecionar produtos desta página" checked={allSelected} disabled={saving} onChange={()=>setSelection(current=>allSelected?current.filter(id=>!pageProducts.some(item=>item.id===id)):[...new Set([...current,...pageProducts.map(item=>item.id)])])}/><span className="ui-muted">{selection.length} selecionados</span><Button disabled={saving||!!bulkEditor} onClick={()=>void prepareBulk(true)}>Selecionar todos</Button>
+          {selection.length>0&&<>{visibility!=="archived"&&<><Button variant="primary" disabled={saving} onClick={()=>void prepareBulk(false)}>Editar em massa</Button><Button disabled={saving||selection.length>100} onClick={()=>void updateVisibility(selection,true,true)}>Exibir</Button><Button disabled={saving||selection.length>100} onClick={()=>void updateVisibility(selection,false,true)}>Ocultar</Button></>}<Button variant="danger" disabled={saving} onClick={()=>void prepareBulk(false,true)}>Excluir em massa</Button><Button onClick={()=>setSelection([])}>Limpar</Button></>}
+        </WorkspaceActions>}
+        {loading?<Skeleton label="Carregando produtos"/>:failed?<State kind="error" title="Não foi possível carregar os produtos." description="Tente atualizar a lista." action={<Button onClick={reload}>Tentar novamente</Button>}/>:!pageProducts.length?<State kind="empty" title={limits?.productCount===0?"Cadastre o primeiro produto da loja.":"Nenhum produto encontrado."} description="Os produtos cadastrados aparecem nesta lista." action={limits?.productCount!==0&&<Button onClick={()=>{setQuery("");setCategory("");setVisibility("");setPage(1);}}>Limpar filtros</Button>}/>:<DataList caption="Lista de produtos" rows={pageProducts} rowKey={product=>product.id} columns={[
+          {key:"selection",label:"Seleção",render:product=><Choice label={<span className="ui-sr-only">{"Selecionar "+product.name}</span>} disabled={saving} checked={selection.includes(product.id)} onChange={event=>{const checked=event.target.checked;setSelection(current=>checked?[...current,product.id]:current.filter(id=>id!==product.id));}}/>},
+          {key:"product",label:"Produto / SKU",render:product=><EntityIdentity image={<ResilientImage sources={productPhotoSources(product)} alt="" loading="lazy" className="pt-entity-image" fallback={<Image aria-hidden="true"/>}/>} description={[product.sku,product.variants.length>1?product.variants.length+" variações":""].filter(Boolean).join(" · ")}>{product.name}</EntityIdentity>},
+          {key:"category",label:"Categoria",render:product=>categories.find(item=>item.id===product.category_id)?.name??"—"},
+          {key:"price",label:"Preço",render:product=><span className="pt-money">{product.sale_price_cents!=null?<><strong>{money(product.sale_price_cents)}</strong><del className="ui-muted">{money(product.price_cents)}</del></>:<strong>{money(product.price_cents)}</strong>}</span>},
+          {key:"stock",label:"Estoque",render:product=>product.variants.reduce((total,variant)=>total+variant.stock,0)+" un."},
+          {key:"status",label:"Status",render:product=><Badge tone={product.archived_at?"neutral":product.visible?"success":"warning"}>{product.archived_at?"Arquivado":product.visible?"Ativo":"Oculto"}</Badge>},
+          {key:"actions",label:"Ações",render:product=><ActionMenu label={"Ações de "+product.name}>{product.archived_at?<Button disabled={saving} onClick={()=>void changeArchive(product)}><ArchiveRestore aria-hidden="true"/>Restaurar</Button>:<><Button disabled={!editorReady||saving} onClick={()=>void openProduct(product)}><Pencil aria-hidden="true"/>Editar</Button><Button disabled={!editorReady||full||saving} onClick={()=>void openProduct(product,true)}><Copy aria-hidden="true"/>Duplicar</Button><Button disabled={saving} onClick={()=>void updateVisibility([product.id],!product.visible)}>{product.visible?<EyeOff aria-hidden="true"/>:<Eye aria-hidden="true"/>}{product.visible?"Ocultar":"Exibir"}</Button><Button disabled={saving} onClick={()=>setPending(product)}><Archive aria-hidden="true"/>Arquivar</Button></>}</ActionMenu>}
+        ]}/>}
+        {!loading&&!failed&&pageProducts.length>0&&<nav className="ui-pagination" aria-label="Paginação de produtos"><span className="ui-muted">{(currentPage-1)*merchantProductPageSize+1}–{(currentPage-1)*merchantProductPageSize+pageProducts.length} produtos</span><Button disabled={currentPage===1} onClick={()=>setPage(currentPage-1)}>Anterior</Button><span>Página {currentPage}</span><Button disabled={!state?.hasNext} onClick={()=>setPage(currentPage+1)}>Próxima</Button></nav>}
+      </Card>
+      {pending&&<Dialog open title="Arquivar produto" description="Você pode restaurar o produto em Arquivados." busy={saving} onClose={()=>setPending(undefined)}><p>Arquivar <strong>{pending.name}</strong>? O produto sairá da vitrine e da lista principal. O estoque e o histórico serão preservados. Ele continuará contando no limite do plano.</p><WorkspaceActions><Button disabled={saving} onClick={()=>setPending(undefined)}>Cancelar</Button><Button variant="danger" busy={saving} onClick={()=>void changeArchive(pending)}>Arquivar produto</Button></WorkspaceActions></Dialog>}
+    </Stack></UiIsland>
     {bulkEditor&&<BulkProductEditor db={db} shop={shop} products={bulkEditor} deleteOnly={bulkDeleteOnly} close={()=>setBulkEditor(undefined)} onSaved={async message=>{setBulkEditor(undefined);setSelection([]);notify(message);await refreshList();}}/>}
-    {pending&&<WorkspaceDrawer title="Arquivar produto" description="Você pode restaurar o produto em Arquivados." busy={saving} onClose={()=>setPending(undefined)}>
-      <p>Arquivar <strong>{pending.name}</strong>? O produto sairá da vitrine e da lista principal. O estoque e o histórico serão preservados. Ele continuará contando no limite do plano.</p>
-      <footer><button type="button" className="vt-secondary" disabled={saving} onClick={()=>setPending(undefined)}>Cancelar</button>
-      <button type="button" disabled={saving} onClick={()=>void changeArchive(pending)}>Arquivar produto</button></footer>
-    </WorkspaceDrawer>}
-  </section>;
+  </>;
 }

@@ -29,7 +29,7 @@ test("category uses its own photo first and actual related product alternatives"
  assert.match(body,/category\.photo/);
  assert.match(body,/productPhotoSources/);
  assert.match(body,/category_id/);
- assert.match(body,/kind="category"/);
+ assert.match(body,/ResilientImage sources=\{covers\.get\(category\.id\)/);
  assert.match(body,/Foto de produto relacionado/);
  assert.match(body,/commercial_category_mutation/);
  assert.match(body,/Gerenciar/);
@@ -53,7 +53,7 @@ test("customer and finance presentation use shared structures and semantic value
  const finance=source("src/features/billing-reports/catalog-finance.tsx");
  const sales=source("src/features/billing-reports/sales-report.tsx");
  const metric=source("src/features/billing-reports/finance-metrics.tsx");
- assert.match(customers,/vt-customers-table/);
+ assert.match(customers,/DataList caption="Clientes da loja"/);
  assert.match(customers,/Gerenciar/);
  assert.match(customers,/role="search"/);
  assert.match(metric,/label:string;value:ReactNode;detail:string/);

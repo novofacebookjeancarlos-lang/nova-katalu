@@ -108,7 +108,7 @@ async function collectCase(width,stage,run){
 }
 async function assertScreenshot(page,section,mode,width){
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"overflow "+section+" "+mode+" "+width);
- if(section==="produtos"){await page.locator(".vt-product-list").waitFor();assert.ok(await page.locator(".vt-product-list .product-thumbnail img").count()>=2,"products display genuine images");}
+ if(section==="produtos"){await page.getByRole("table",{name:"Lista de produtos"}).waitFor();assert.ok(await page.locator(".pt-entity-thumb img").count()>=2,"products display genuine images");}
  if(section==="categorias"){
   await page.locator(".pt-entity").first().waitFor();
   await page.locator(".pt-entity-thumb img").nth(1).waitFor();
@@ -301,8 +301,8 @@ async function assertScreenshot(page,section,mode,width){
       await collectCase(width,mode+"-"+section,async()=>{
       await page.goto(origin+"/painel?secao="+section,{waitUntil:"domcontentloaded"});
       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
-      await page.waitForFunction(()=>!document.body.textContent.includes("Carregando lojas"));
-      if(section==="produtos")await page.locator(".vt-product-list tbody tr").filter({hasText:"Camisa Linho Areia"}).waitFor();
+      await page.waitForFunction(()=>document.querySelector('[data-workspace-loading="false"]')!==null);
+      if(section==="produtos")await page.locator(".ui-data-row").filter({hasText:"Camisa Linho Areia"}).waitFor();
       if(section==="categorias")await page.getByText("Camisas",{exact:true}).first().waitFor();
       if(section==="estoque")await page.getByText("Saldos por variação").first().waitFor();
       if(section==="pedidos")await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).waitFor();
@@ -315,10 +315,10 @@ async function assertScreenshot(page,section,mode,width){
       if(!baseline&&section==="categorias"){
        const manage=page.getByRole("button",{name:"Gerenciar Camisas",exact:true});
        await manage.click();
-       await page.getByRole("menuitem",{name:"Editar",exact:true}).waitFor();
-       await page.getByRole("menuitem",{name:"Excluir",exact:true}).waitFor();
+       await page.getByRole("button",{name:"Editar",exact:true}).waitFor();
+       await page.getByRole("button",{name:"Excluir",exact:true}).waitFor();
        await page.keyboard.press("Escape");
-       await page.getByRole("menu").waitFor({state:"hidden"});
+       await page.getByRole("button",{name:"Editar",exact:true}).waitFor({state:"hidden"});
       }
       if(section==="pedidos"){
        await page.getByRole("button",{name:/Ver pedido de Carla Teste/}).click();
