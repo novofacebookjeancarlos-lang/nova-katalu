@@ -31,7 +31,7 @@ jobs:
           git diff --name-status "$base" HEAD
           while IFS= read -r -d '' path; do
             case "$path" in
-              tests/ui-forms.cjs|.github/workflows/lojista-336-directed-iteration.yml) ;;
+              tests/ui-forms.cjs|src/ui/primitives/button.css|src/features/purchases/index.tsx|src/features/billing-reports/catalog-finance.tsx|src/ui/patterns/layout.css|.github/workflows/lojista-336-directed-iteration.yml) ;;
               *) echo "Fora do escopo dirigido: $path. Exige avaliação dos gates afetados."; exit 1 ;;
             esac
           done < <(git diff --name-only -z --no-renames "$base" HEAD)
@@ -57,3 +57,29 @@ jobs:
           path: artifacts/directed-forms/
           if-no-files-found: ignore
           retention-days: 7
+
+  affected-css-and-feedback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:css
+      - run: npm run check:css:ratchet
+      - run: node --test tests/design-system-authority.test.mjs
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-ux-01.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: affected-feedback-${{ github.sha }}
+          path: artifacts/ux-01/
+          if-no-files-found: ignore
