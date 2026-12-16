@@ -172,6 +172,14 @@ async function ready() {
         assert.equal(await page.getByRole("row",{name:/Paga/}).count(),0,"Não apresentar cobrança legada como conciliada");
        }
        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,`Control ${area} ${width}px`);
+       if(width>=1280){
+        const layout=await page.locator('.katalu-admin[data-kind="control"]').evaluate(root=>{
+          const rail=root.querySelector("[data-shell-rail]").getBoundingClientRect(), main=root.querySelector("[data-shell-main]").getBoundingClientRect(), header=root.querySelector("[data-shell-header]").getBoundingClientRect();
+          return {display:getComputedStyle(root).display,railRight:rail.right,railWidth:rail.width,mainLeft:main.left,mainWidth:main.width,headerLeft:header.left};
+        });
+        assert.equal(layout.display,"grid",JSON.stringify(layout));
+        assert.ok(layout.railWidth>0&&layout.mainWidth>layout.railWidth&&layout.mainLeft>=layout.railRight-1&&layout.headerLeft>=layout.railRight-1,JSON.stringify(layout));
+       }
        if(process.env.MOBILE_SHELL_CONTROL==="1"){
         const bottom=page.locator("[data-shell-bottom]");assert.equal(await bottom.isVisible(),width<1280);
         if(width<1280){assert.equal(await bottom.locator("[data-active=true]").count(),1);assert.equal(await bottom.locator("[data-shell-tab]").count(),5);}
