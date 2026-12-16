@@ -24,8 +24,8 @@
  .pt-shell-tab { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:var(--ui-space-1); min-block-size:var(--ui-shell-nav-cell); min-inline-size:0; border:0; border-radius:var(--ui-radius-lg); background:transparent; color:var(--ui-color-muted); font-family:var(--ui-font-family); font-size:var(--ui-font-size-xs); font-weight:var(--ui-font-weight-medium); line-height:var(--ui-leading-tight); text-decoration:none; text-align:center; padding:var(--ui-space-1); touch-action:manipulation; transition:transform var(--ui-duration-fast) var(--ui-ease-spring); }
  .pt-shell-tab[data-active="true"] { color:var(--ui-color-brand); font-weight:var(--ui-font-weight-semibold); }
  .pt-shell-tab:active { transform:var(--ui-dashboard-press); }
- .pt-shell-tab-icon { flex:none; inline-size:var(--ui-icon); block-size:var(--ui-icon); }
- .pt-shell-tab-label { overflow-wrap:anywhere; }
+ .pt-shell-tab .pt-shell-tab-icon { flex:none; inline-size:var(--ui-icon); block-size:var(--ui-icon); }
+ .pt-shell-tab .pt-shell-tab-label { overflow-wrap:anywhere; }
  .pt-shell[data-shell-keyboard="true"] .pt-shell-bottom { display:none; }
  .pt-shell[data-shell-keyboard="true"] .pt-shell-main { padding-block-end:0; }
  .pt-shell-backdrop { position:fixed; inset:0; background:var(--ui-color-overlay); z-index:var(--ui-shell-z-backdrop); }

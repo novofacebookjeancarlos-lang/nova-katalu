@@ -217,7 +217,7 @@ async function assertScreenshot(page,section,mode,width){
   for(const width of widths){
    for(const mode of modes){
     const fixture=makeFixtures(mode);
-    const page=await browser.newPage({viewport:{width,height:mobileShellOnly&&width===844?390:mobileShellOnly?Math.max(640,width):1000},reducedMotion:"reduce",...(mobileShellOnly&&width<1280?{hasTouch:true,isMobile:true}:{})});
+    const page=await browser.newPage({viewport:{width,height:mobileShellOnly&&width===844?390:mobileShellOnly?Math.max(640,width):1000},reducedMotion:"reduce",...(mobileShellOnly&&width<1024?{hasTouch:true,isMobile:true}:{})});
     try{
      await page.addInitScript(user=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({
       access_token:"test-token",token_type:"bearer",refresh_token:"test",
@@ -234,7 +234,7 @@ async function assertScreenshot(page,section,mode,width){
       await page.goto(origin+"/painel");
       const bottom=page.locator("[data-shell-bottom]");
       await bottom.waitFor({state:"attached"});
-      const mobile=width<1280;
+      const mobile=width<1024;
       if(!mobile){assert.equal(await bottom.isVisible(),false);await screenshot(page,mode+"-desktop-"+width);continue;}
       const products=bottom.getByRole("link",{name:"Produtos",exact:true});
       await products.waitFor({timeout:15000});
@@ -276,7 +276,7 @@ async function assertScreenshot(page,section,mode,width){
       await products.waitFor();await page.waitForFunction(()=>document.querySelector('[data-shell-bottom] a[data-active="true"]')?.textContent?.includes("Produtos"));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
       const geometry=await page.evaluate(()=>{const main=document.querySelector("[data-shell-main]"),nav=document.querySelector("[data-shell-bottom]");return {padding:parseFloat(getComputedStyle(main).paddingBottom),height:nav.getBoundingClientRect().height,bottom:nav.getBoundingClientRect().bottom,viewport:innerHeight};});
-      assert.ok(geometry.padding>=geometry.height-1&&Math.abs(geometry.bottom-geometry.viewport)<=1,JSON.stringify(geometry));
+      assert.ok(geometry.padding>=geometry.height+(geometry.viewport-geometry.bottom)-1&&geometry.bottom<geometry.viewport&&geometry.bottom>=geometry.viewport-48,JSON.stringify(geometry));
       await page.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:"instant"}));
       const lastAction=await page.locator("[data-shell-main]").evaluate(el=>{const nav=document.querySelector("[data-shell-bottom]").getBoundingClientRect();const bounds=el.getBoundingClientRect();return {bottom:bounds.bottom-parseFloat(getComputedStyle(el).paddingBottom),navTop:nav.top};});
       assert.ok(lastAction.bottom<=lastAction.navTop+1,JSON.stringify(lastAction));

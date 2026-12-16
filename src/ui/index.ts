@@ -1,5 +1,6 @@
 import "./tokens.css";
 import "./patterns/admin-shell.css";
+import "./screens/dashboard.css";
 export { UiIsland } from "./island";
 export { Button } from "./primitives/button";
 export type { ButtonProps } from "./primitives/button";

@@ -1,7 +1,7 @@
 /* Content-only merchant styling. The sole panel layout and navigation live in
    src/ui/vitrina/admin-shell.css and AdminShell; never branch on subscription
    or onboarding step to mount a different sidebar. */
-.merchant-content{min-width:0}.merchant-content:not([data-dashboard-active]){background:var(--vt-canvas)}
+.merchant-content:not([data-dashboard-active]){min-width:0;background:var(--vt-canvas)}
 .merchant-content:not([data-dashboard-active]) .merchant-content-inner{max-width:1536px;margin:0 auto;padding:var(--vt-page-gutter);min-width:0}
 .merchant-page-title{font-size:clamp(var(--vt-text-title),2.4vw,var(--vt-text-display));letter-spacing:var(--vt-heading-tracking,-.035em);font-weight:var(--vt-heading-weight,700);line-height:1.2;margin:0 0 var(--vt-space-4)}
 .shop-settings{max-width:1100px}
