@@ -13,9 +13,9 @@ export function CountValue({value,format}:{value:number;format:(n:number)=>strin
  },[value]);
  return <><span className="ui-sr-only">{format(value)}</span><span ref={element} aria-hidden="true">{format(shown)}</span></>;
 }
-type HeroMetric={label:string;value:ReactNode;detail:string;icon:ReactNode;action:ReactNode};
+type HeroMetric={label:string;value:ReactNode;detail:string;icon:ReactNode;action:(content:ReactNode)=>ReactNode};
 export function DashboardHero({title,description,metrics,action}:{title:string;description:string;metrics:readonly HeroMetric[];action?:ReactNode}){
- return <section className="pt-dashboard-hero"><div className="pt-dashboard-hero-head"><div className="pt-dashboard-copy"><h1 className="pt-dashboard-title">{title}</h1><p className="pt-dashboard-caption">{description}</p></div>{action}</div><div className="pt-dashboard-metrics">{metrics.map(m=><article className="pt-dashboard-metric" key={m.label}><div className="pt-metric-label">{m.icon}<span>{m.label}</span></div><strong className="pt-metric-number">{m.value}</strong><div className="pt-metric-footer"><span>{m.detail}</span>{m.action}</div></article>)}</div></section>;
+ return <section className="pt-dashboard-hero"><div className="pt-dashboard-hero-head"><div className="pt-dashboard-copy"><h1 className="pt-dashboard-title">{title}</h1><p className="pt-dashboard-caption">{description}</p></div>{action}</div><div className="pt-dashboard-metrics">{metrics.map(m=>m.action(<><div className="pt-metric-label">{m.icon}<span>{m.label}</span></div><strong className="pt-metric-number">{m.value}</strong><div className="pt-metric-footer"><span>{m.detail}</span><span aria-hidden="true">↗</span></div></>))}</div></section>;
 }
 export function DashboardPanel({title,description,action,children}:{title:string;description?:string;action?:ReactNode;children:ReactNode}){
  const id=useId();return <section className="pt-dashboard-panel" aria-labelledby={id}><header className="pt-panel-header"><div className="pt-panel-copy"><h2 className="pt-panel-title" id={id}>{title}</h2>{description&&<p className="pt-panel-caption">{description}</p>}</div>{action}</header>{children}</section>;
@@ -41,4 +41,14 @@ export function RevenueChart({points,format,selected,onSelect}:{points:readonly 
  <div className="pt-chart-controls"><Button aria-label="Dia anterior" disabled={selected<=0} onClick={()=>onSelect(selected-1)}>Anterior</Button><span className="pt-chart-current">{active?.label}</span><Button aria-label="Próximo dia" disabled={selected>=points.length-1} onClick={()=>onSelect(selected+1)}>Próximo</Button></div>
  <label className="pt-chart-slider"><span className="ui-sr-only">Selecionar dia do gráfico</span><input className="pt-chart-range" type="range" min={0} max={Math.max(0,points.length-1)} value={selected} onChange={e=>onSelect(Number(e.currentTarget.value))} aria-valuetext={active?active.label+" "+format(active.value):undefined}/></label>
  </div>;
+}
+
+export function OrderProgress({sold,pending,orders}:{sold:number;pending:number;orders:number}){
+ const other=Math.max(0,orders-sold-pending),sum=Math.max(1,sold+pending+other),parts=[{label:"Confirmados",n:sold,tone:"confirmed"},{label:"Pendentes",n:pending,tone:"pending"},{label:"Outros",n:other,tone:"other"}];
+ let offset=0;
+ return <div className="pt-order-progress"><svg className="pt-order-progress-svg" viewBox="0 0 100 4" preserveAspectRatio="none" role="img" aria-label={parts.map(p=>p.label+": "+p.n).join(", ")}>{parts.map(p=>{const x=offset;offset+=p.n/sum*100;return <rect key={p.tone} className="pt-chart-part" data-tone={p.tone} x={x} y="0" width={p.n/sum*100} height="4"/>})}</svg><div className="pt-order-progress-legend">{parts.map(p=><span key={p.tone} className="pt-order-progress-label"><span className="pt-chart-dot" data-tone={p.tone} aria-hidden="true"/>{p.label} ({p.n})</span>)}</div></div>;
+}
+export function CatalogBars({items}:{items:readonly {label:string;value:number}[]}){
+ const max=Math.max(1,...items.map(i=>i.value));
+ return <div className="pt-catalog-bars">{items.map(i=><div className="pt-catalog-bar-row" key={i.label}><span className="pt-catalog-bar-label">{i.label}</span><svg className="pt-catalog-bar-svg" viewBox="0 0 100 6" preserveAspectRatio="none" role="img" aria-label={i.label+": "+i.value}><rect className="pt-catalog-bar-bg" x="0" y="0" width="100" height="6"/><rect className="pt-catalog-bar-fill" x="0" y="0" width={i.value/max*100} height="6"/></svg><strong className="pt-catalog-bar-value">{i.value.toLocaleString("pt-BR")}</strong></div>)}</div>;
 }

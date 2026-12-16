@@ -10,4 +10,4 @@ export { Tabs, Pagination } from "./primitives/navigation";
 export { DataList } from "./primitives/data-list";
 export type { Column } from "./primitives/data-list";
 export { PageHeader, SearchField, FilterBar, Stack, Navigation } from "./patterns/layout";
-export { CountValue, DashboardHero, DashboardPanel, DashboardRows, DashboardRow, RevenueChart } from "./patterns/dashboard";
+export { CountValue, DashboardHero, DashboardPanel, DashboardRows, DashboardRow, RevenueChart, OrderProgress, CatalogBars } from "./patterns/dashboard";

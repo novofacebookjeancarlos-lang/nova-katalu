@@ -46,8 +46,8 @@ function MerchantQuickSearch({mode,ready}:{mode:SalesMode;ready?:boolean}){
 /** Single visual authority for the merchant panel.
  * Commercial status gates navigation and actions, never the shell.
  * Onboarding progress stays in ShopEditor and must not select a second layout. */
-export function Workspace({section,ready,storefrontHref,signOut,children,mode="catalog",headerContent}:{
- section:Section;ready?:boolean;storefrontHref?:string;signOut?:()=>void;children:ReactNode;mode?:SalesMode;headerContent?:ReactNode;
+export function Workspace({section,ready,storefrontHref,signOut,children,mode="catalog",headerContent,accountIdentity}:{
+ section:Section;ready?:boolean;storefrontHref?:string;signOut?:()=>void;children:ReactNode;mode?:SalesMode;headerContent?:ReactNode;accountIdentity?:ReactNode;
 }){
  const previewHref=storefrontHref??"/painel?secao=previa";
  const allowed=new Set<Section>(ready?["visao-geral",...visibleGroups(mode).flatMap(group=>group.items)]:["visao-geral"]);
@@ -58,9 +58,9 @@ export function Workspace({section,ready,storefrontHref,signOut,children,mode="c
    const label=id==="visao-geral"?"Início":item.label;
    return <Link className="pt-shell-tab" key={id} to="/painel" search={id==="visao-geral"?{}:{secao:id}} activeOptions={{exact:true,includeSearch:true}} data-shell-tab data-active={current===id} aria-current={current===id?"page":undefined}><MobileTabLabel icon={item.icon} label={label}/></Link>;
  });
- return <AdminShell kind="merchant" mobileTabs={mobileTabs} moreActive={!tabs.some(id=>id===current)} immersive={ready&&section==="ia"} title={sectionLabel(section,mode)} headerContent={headerContent} headerAction={ready&&section==="visao-geral"?<Link className="pt-shell-header-action" to="/painel" search={{secao:"produtos",novo:true}}><Plus className="pt-shell-icon" aria-hidden="true"/>Novo produto</Link>:undefined} quickSearch={<MerchantQuickSearch mode={mode} ready={ready}/>}
+ return <AdminShell kind="merchant" mobileTabs={mobileTabs} moreActive={!tabs.some(id=>id===current)} immersive={ready&&section==="ia"} title={sectionLabel(section,mode)} headerContent={headerContent} accountIdentity={accountIdentity} headerAction={ready&&section==="visao-geral"?<Link className="pt-shell-header-action" to="/painel" search={{secao:"produtos",novo:true}}><Plus className="pt-shell-icon" aria-hidden="true"/>Novo produto</Link>:undefined} quickSearch={<MerchantQuickSearch mode={mode} ready={ready}/>}
   navigation={<MerchantNavigation section={section} ready={ready} mode={mode} previewHref={previewHref}/>}
   account={<nav className="pt-shell-nav-list" aria-label="Conta"><a className="pt-shell-link" href="/conta"><UserRound className="pt-shell-icon" aria-hidden="true"/><span className="ka-text pt-shell-text">Minha conta</span></a>{signOut&&<button className="pt-shell-link" type="button" onClick={signOut}><LogOut className="pt-shell-icon" aria-hidden="true"/><span className="ka-text pt-shell-text">Sair da conta</span></button>}</nav>}>
-  <div className="merchant-content">{children}</div>
+  <div className="merchant-content" data-dashboard-active={ready&&section==="visao-geral"?true:undefined}>{children}</div>
  </AdminShell>;
 }

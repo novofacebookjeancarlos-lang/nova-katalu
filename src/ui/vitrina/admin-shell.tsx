@@ -9,7 +9,7 @@ import "./admin-shell.css";
 export function MobileTabLabel({icon:Icon,label}:{icon:LucideIcon;label:string}){
  return <><Icon className="pt-shell-tab-icon" size={22} strokeWidth={1.8} aria-hidden="true"/><span className="pt-shell-tab-label">{label}</span></>;
 }
-export function AdminShell({kind,title,navigation,account,children,immersive=false,headerContent,quickSearch,mobileTabs,moreActive=false,headerAction}:{kind:"merchant"|"control";title:string;navigation:ReactNode;account:ReactNode;children:ReactNode;immersive?:boolean;headerContent?:ReactNode;quickSearch?:ReactNode;mobileTabs?:ReactNode;moreActive?:boolean;headerAction?:ReactNode}){
+export function AdminShell({kind,title,navigation,account,children,immersive=false,headerContent,quickSearch,mobileTabs,moreActive=false,headerAction,accountIdentity}:{kind:"merchant"|"control";title:string;navigation:ReactNode;account:ReactNode;children:ReactNode;immersive?:boolean;headerContent?:ReactNode;quickSearch?:ReactNode;mobileTabs?:ReactNode;moreActive?:boolean;headerAction?:ReactNode;accountIdentity?:ReactNode}){
 
  const [collapsed,setCollapsed]=useState(false),[mobile,setMobile]=useState(false);
  const menu=useRef<HTMLButtonElement>(null);
@@ -58,11 +58,11 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
    <span className={merchant?"pt-shell-mobile-brand":undefined} data-shell-mobile-brand><BrandLink href={href} className={merchant?"pt-shell-logo":undefined}/></span>
    {quickSearch&&<div className={merchant?"pt-shell-search-slot":undefined} data-shell-search-slot>{quickSearch}</div>}
    <div className={merchant?"pt-shell-header-content":undefined} data-shell-header-content>{headerAction}{headerContent}{merchant?<a className="pt-shell-account-avatar" data-shell-account-link href="/conta" aria-label="Abrir minha conta"><span aria-hidden="true">K</span></a>:<span>Control</span>}</div>
-   {merchant&&<details className="pt-shell-mobile-actions" data-shell-mobile-actions><summary className="pt-shell-control" aria-label="Opções da conta e loja"><Ellipsis size={22} aria-hidden="true"/></summary><div className="pt-shell-action-popover">{headerContent}<a className="pt-shell-link" data-shell-account-link href="/conta">Minha conta</a></div></details>}
+   {merchant&&<details className="pt-shell-mobile-actions" data-shell-mobile-actions><summary className="pt-shell-control" aria-label="Opções da conta e loja"><Ellipsis size={22} aria-hidden="true"/></summary><div className="pt-shell-action-popover">{accountIdentity}{headerContent}<a className="pt-shell-link" data-shell-account-link href="/conta">Minha conta</a></div></details>}
  </header>
  <aside className={skin("ka-rail","pt-shell-rail")} id="ka-rail" data-shell-rail={kind}><div className={skin("ka-rail-head","pt-shell-rail-head")}><BrandLink href={href} className={merchant?"pt-shell-logo":undefined}/><a className={merchant?"pt-shell-compact-logo":undefined} data-shell-compact-logo href={href} aria-label={merchant?"Katáluu":"Control"}>{merchant?"K":"C"}</a></div>
  {!merchant&&<div className="ka-identity"><span className="ka-mark">{kind==="control"?"C":"K"}</span><span className="ka-text"><strong>{kind==="control"?"Control":"Minha loja"}</strong><small>{kind==="control"?"Administração":"Área do lojista"}</small></span></div>}
- <div className={skin("ka-nav","pt-shell-nav")} onClick={e=>{const target=e.target as HTMLElement;if(target.closest("a"))setMobile(false);if(merchant&&collapsed&&target.closest("button[aria-controls]"))toggleRail();}}>{navigation}</div><div className={skin("ka-account","pt-shell-account")}>{account}</div></aside>
+ <div className={skin("ka-nav","pt-shell-nav")} onClick={e=>{const target=e.target as HTMLElement;if(target.closest("a"))setMobile(false);if(merchant&&collapsed&&target.closest("button[aria-controls]"))toggleRail();}}>{navigation}</div><div className={skin("ka-account","pt-shell-account")}>{accountIdentity}{account}</div></aside>
  {<Dialog.Root open={mobile} onOpenChange={setMobile}>
    <Dialog.Portal>
      <Dialog.Overlay data-kind={kind} className={skin("ka-menu-backdrop","ui-root pt-shell-backdrop")} />
@@ -74,7 +74,7 @@ export function AdminShell({kind,title,navigation,account,children,immersive=fal
        <Dialog.Description className="sr-only">{kind==="control"?"Acesse as áreas administrativas e sua conta.":"Acesse sua operação, configurações e conta."}</Dialog.Description>
        <div className={skin("ka-nav","pt-shell-nav")} onClick={event=>{if((event.target as HTMLElement).closest("a"))setMobile(false);}}>{navigation}</div>
        <div className={skin("ka-account","pt-shell-account")}>{account}</div>
-       {mobileTabs&&<div className={merchant?"pt-shell-support":undefined} data-shell-mobile-support><PlatformSupportLink mobile /></div>}
+       {mobileTabs&&<div className={merchant?"pt-shell-support":undefined} data-shell-mobile-support><PlatformSupportLink mobile className={merchant?"pt-shell-support-link":undefined}/></div>}
      </Dialog.Content>
    </Dialog.Portal>
  </Dialog.Root>}

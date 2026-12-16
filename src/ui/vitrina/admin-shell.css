@@ -1,4 +1,4 @@
-/* Control compatibility only; merchant chrome is owned by src/ui/patterns/admin-shell.css. */
+/* Control compatibility only. Merchant chrome belongs to the new foundation. */
 @scope ([data-kind="control"]) {
 .katalu-admin{display:grid;grid-template-columns:var(--vt-shell-rail,234px) minmax(0,1fr);min-height:100dvh;min-width:0;background:var(--vt-canvas);color:var(--vt-ink);font:14px/1.5 var(--vt-font)}
 .katalu-admin[data-collapsed=true]{grid-template-columns:var(--vt-shell-compact-rail,72px) minmax(0,1fr)}
@@ -90,4 +90,5 @@
  [data-shell-main] :is(button,a,input,textarea,select):focus-visible{scroll-margin-block:calc(var(--vt-mobile-header-height) + env(safe-area-inset-top,0px)) calc(var(--vt-mobile-nav-space) + var(--vt-space-4))}
 }
 }
-@media(max-width:1279px){body:has([data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}}
+@media(max-width:1023px){body:has([data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}}
+@media(min-width:1024px) and (max-width:1279px){body:has([data-kind="control"] [data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}}

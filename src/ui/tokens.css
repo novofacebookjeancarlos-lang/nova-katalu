@@ -37,8 +37,8 @@
     --ui-font-size-title: 28px;
     --ui-font-weight-normal: 400;
     --ui-font-weight-medium: 550;
-    --ui-font-weight-semibold: 650;
-    --ui-font-weight-bold: 720;
+    --ui-font-weight-semibold: 600;
+    --ui-font-weight-bold: 700;
     --ui-leading: 1.5;
     --ui-leading-tight: 1.25;
     --ui-space-1: 4px;
@@ -82,7 +82,14 @@
     --ui-color-hero-text: #ffffff;
     --ui-color-hero-muted: #ffffff;
     --ui-color-hero-tile: rgb(255 255 255 / 0.09);
-    --ui-hero-gradient: linear-gradient(135deg,var(--ui-color-hero-start),var(--ui-color-hero-start) 45%,var(--ui-color-hero-end));
+    --ui-hero-gradient: linear-gradient(155deg,var(--ui-color-hero-start),var(--ui-color-hero-start) 36%,var(--ui-color-hero-end));
+    --ui-hero-background: radial-gradient(circle,rgb(255 255 255 / .10) 0.65px,transparent 0.8px) 0 0 / 18px 18px,var(--ui-hero-gradient);
+    --ui-dashboard-hero-min: 256px;
+    --ui-chart-bar-height: 36px;
+    --ui-chart-color-other: #c07819;
+    --ui-dashboard-skeleton-metric: 88px;
+    --ui-dashboard-skeleton-panel: 360px;
+    --ui-dashboard-entry-delay: 60ms;
     --ui-chart-fill: rgb(100 65 219 / 0.17);
     --ui-chart-stroke: #6441db;
     --ui-chart-grid: #eae9f0;
@@ -95,8 +102,8 @@
     --ui-dashboard-hero-pad: 32px;
     --ui-dashboard-card-pad: 20px;
     --ui-dashboard-radius: 20px;
-    --ui-dashboard-chart-height: 320px;
-    --ui-dashboard-metric-size: 25px;
+    --ui-dashboard-chart-height: 280px;
+    --ui-dashboard-metric-size: 24px;
     --ui-dashboard-chart-line: 2.5;
     --ui-dashboard-nav-shadow: 0 8px 28px rgb(23 23 31 / 0.12);
     --ui-dashboard-nav-bg: rgb(255 255 255 / 0.94);
