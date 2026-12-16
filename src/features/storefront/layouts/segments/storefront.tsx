@@ -16,7 +16,7 @@ import { Back, SegmentCard, SegmentDetail } from "./products";
 import "./segments.css";
 import { FashionCollections } from "./fashion-collections";
 import { BannerCarousel } from "./banner-carousel";
-import { getBanners } from "../../config/banners";
+import { getBanners,getLayoutBanners,hasLayoutBanners } from "../../config/banners";
 import { savedHomeBlocks,sectionTitle } from "../../config/builder";
 import "./builder.css";
 import { useSegmentNavigation } from "./use-segment-navigation";
@@ -46,9 +46,10 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
   const links=<>{model.categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>chooseCategory(name)}>{name}</button>)}</>;
   const search=settings?.showSearch!==false&&<form className="seg-search" onSubmit={event=>{event.preventDefault();backToListing();}}><Search size={20}/><input type="search" aria-label="Buscar produtos" placeholder={preset.search} value={query} onChange={e=>setQuery(e.target.value)}/></form>;
   const categories=enabled("categories")&&settings?.showCategories!==false&&!!model.categories.length&&!browsing&&<FashionCollections title={sectionTitle(theme,"categories","Explore as coleções",catalog.sales_mode)} categories={model.categories} products={model.products} covers={catalog.categoryPhotos} onSelect={chooseCategory}/>;
-  const banner=enabled("banner")&&!browsing&&<section className="seg-banner" data-store-banner>
+  const deviceBanners=hasLayoutBanners(theme,catalog.sales_mode);
+  const banner=enabled("banner")&&!browsing&&(deviceBanners?<>{(["desktop","mobile"] as const).map(device=>{const urls=getLayoutBanners(theme,device);return urls.length?<section key={device} className={"seg-banner collections-builder-banner-"+device} data-store-banner><BannerCarousel urls={urls} title={theme.headline||theme.name} onCampaignClick={()=>{if(!enabled("products"))setQuery(" ");}}/></section>:null;})}</>:<section className="seg-banner" data-store-banner>
     {Array.isArray(theme.banners) && getBanners(theme).length ? <BannerCarousel urls={getBanners(theme)} title={theme.headline||theme.name} onCampaignClick={()=>{if(!enabled("products"))setQuery(" ");}}/> : theme.banner?<a href="#produtos" aria-label="Ver produtos da campanha" onClick={()=>{if(!enabled("products"))setQuery(" ");}}><ResilientImage sources={[theme.banner]} alt={theme.headline||theme.name} fetchPriority="high" fallback={<div className="seg-banner-fallback"><h2>{theme.headline||theme.name}</h2><span>Ver produtos <ArrowRight size={18} aria-hidden="true"/></span></div>}/></a>:<div className="seg-banner-fallback"><h2>{theme.headline||theme.name}</h2>{theme.segment&&<p>{theme.segment}</p>}<a href="#produtos">Ver produtos <ArrowRight size={18}/></a></div>}
-  </section>;
+  </section>);
   const listing=(enabled("products")||browsing)&&<section className="seg-listing" id="produtos">
     <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":category||sectionTitle(theme,"products",preset.title,catalog.sales_mode)}</h2><span role="status" data-store-count>{results.length} produtos</span></div>
     {results.length?<div className="seg-grid">{results.map(card)}</div>:remoteListing?.loading?null:<p className="seg-empty">Nenhum produto encontrado.</p>}

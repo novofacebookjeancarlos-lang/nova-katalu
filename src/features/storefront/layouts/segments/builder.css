@@ -1,1 +1,2 @@
 .seg-store .collections-builder-copy{box-sizing:border-box;max-width:1190px;margin:auto;padding:48px 24px;text-align:center;overflow-wrap:anywhere}.seg-store .collections-builder-copy h2{margin:0 0 16px;font:500 clamp(24px,3cqi,38px)/1.2 var(--seg-heading,Georgia),serif}.seg-store .collections-builder-copy p{white-space:pre-wrap;margin:0;line-height:1.7}
+.seg-store .collections-builder-banner-mobile{display:none}@container segment (max-width:640px){.seg-store .collections-builder-banner-desktop{display:none}.seg-store .collections-builder-banner-mobile{display:block}}

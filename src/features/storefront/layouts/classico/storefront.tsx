@@ -10,7 +10,7 @@ import { ChevronRight, Search, ShoppingBag } from "lucide-react";
 import { Fragment, useState, type CSSProperties } from "react";
 import type { Catalog, Product } from "../../../../lib/catalog";
 import { resolveStorefront } from "../../config/resolve";
-import { getBanners } from "../../config/banners";
+import { getBanners,getLayoutBanners,hasLayoutBanners } from "../../config/banners";
 import { typePair } from "../../config/identity";
 import { layoutSettings } from "../../config/layout-settings";
 import { savedHomeBlocks,sectionTitle } from "../../config/builder";
@@ -39,6 +39,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   const add = purchase.showAddButton ? onAdd : undefined;
   const pricing = purchase.showPrice ? { ...settings, pixPercent: catalog.sales_mode === "storefront" ? undefined : settings?.pixPercent } : undefined;
   const banners = getBanners(theme);
+  const deviceBanners=hasLayoutBanners(theme,catalog.sales_mode);
   const classico = theme.settingsByLayout?.classico;
   const composed=savedHomeBlocks(theme,catalog.sales_mode);
   const departmentTitle = sectionTitle(theme,"categories",classico?.departmentTitle?.trim() || "Compre por departamento",catalog.sales_mode);
@@ -61,9 +62,12 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
   const brand = <>{theme.logo && <ResilientImage sources={[theme.logo]} alt="" fallback={null}/>}<span title={theme.name}>{theme.name}</span></>;
 
   const sections = {
-    banner: home && banners.length > 0 && <div className="virtual-home">
+    banner: home && (deviceBanners?<div className="virtual-home">{(["desktop","mobile"] as const).map(device=>{
+      const urls=getLayoutBanners(theme,device);
+      return urls.length?<div key={device} className={"classic-builder-banner-"+device}><div className="virtual-hero"><BannerCarousel urls={urls} title={theme.headline||theme.name} onCampaignClick={()=>{if(!order.includes("products")){setAllProducts(true);requestAnimationFrame(scrollToProducts);}}}/></div></div>:null;
+    })}</div>:banners.length > 0 && <div className="virtual-home">
       <div className="virtual-hero"><BannerCarousel urls={banners} title={theme.headline || theme.name} onCampaignClick={() => { if (!order.includes("products")) { setAllProducts(true); requestAnimationFrame(scrollToProducts); } }} /></div>
-    </div>,
+    </div>),
     categories: home && settings?.showCategories !== false && categories.length > 0 && <div className="virtual-home">
       <nav className="virtual-departments" aria-label="Compre por departamento">
         <h2>{departmentTitle}</h2>
@@ -79,7 +83,7 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
       </nav>
     </div>,
     products: <div id="produtos" className="atelier-main">
-      <h2 className="virtual-product-heading">{home ? productsTitle : category || "Produtos"}</h2>
+      <h2 className="virtual-product-heading">{(curatedHome||home&&composed) ? productsTitle : category || "Produtos"}</h2>
       {!home && <button type="button" onClick={() => { chooseCategory(""); setAllProducts(false); }}>Voltar à vitrine</button>}
       {curatedHome ? <div className="atelier-home">
         {shelves.map(({ category: name, items }, index) => <Fragment key={name}>

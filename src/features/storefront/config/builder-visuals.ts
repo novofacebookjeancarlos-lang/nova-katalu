@@ -42,7 +42,7 @@ const v2:Record<string,Targets>={
  categories:{root:[".v2-collections"],text:[".v2-collections h2"],grid:[".v2-icons"]},
  categoryCard:{root:[".v2-icons button"],text:[".v2-icons button"]},
  collectionTiles:{root:[".v2-tiles button"],text:[".v2-tiles button > span"]},
- products:{root:[".v2-section",".v2-list"],text:[".v2-title h2",".v2-list h2"],grid:[".v2-rail",".v2-list > div"],rail:[".v2-home .v2-rail .v2-card",".v2-list > div .v2-card"]},
+ products:{root:['[data-builder-block="products"] .v2-section',".v2-list"],text:['[data-builder-block="products"] .v2-title h2',".v2-list h2"],grid:['[data-builder-block="products"] .v2-rail',".v2-list > div"],rail:['[data-builder-block="products"] .v2-rail .v2-card',".v2-list > div .v2-card"]},
  categoryRows:{root:['[data-builder-block="categoryRows"] .v2-section'],text:['[data-builder-block="categoryRows"] .v2-title h2'],grid:['[data-builder-block="categoryRows"] .v2-rail'],rail:['[data-builder-block="categoryRows"] .v2-rail .v2-card']},
  productCard:{root:[".v2-home .v2-card"],text:[".v2-name",".v2-card strong"]},
  buyButton:{root:[".v2-product-buy:not(:disabled)"]},

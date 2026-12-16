@@ -299,7 +299,7 @@ export function VitrineHome(props: StorefrontProps) {
   const sections = {
     banner: <div key="banner" data-builder-block="banner">{hero}</div>,
     products: (
-      <div id="produtos" key="products">
+      <div id="produtos" key="products" data-builder-block="products">
         {launches.length > 0 && <Rail title={sectionTitle(theme,"products",title(v2?.launchTitle,"Lançamentos"),catalog.sales_mode)} subtitle={v2?.launchSubtitle??theme.headline??undefined}>
           {launches.map(card)}
         </Rail>}
