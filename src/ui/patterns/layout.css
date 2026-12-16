@@ -55,10 +55,6 @@
   .pt-action-trigger { display:grid; place-items:center; min-inline-size:var(--ui-touch); min-block-size:var(--ui-touch); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-sm); background:var(--ui-color-surface); color:var(--ui-color-muted); cursor:pointer; list-style:none; }
   .pt-action-content { display:grid; gap:var(--ui-space-1); padding:var(--ui-space-2); margin-block-start:var(--ui-space-1); background:var(--ui-color-surface); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-sm); box-shadow:var(--ui-shadow-card); }
   .pt-action-trigger:focus-visible { outline:var(--ui-focus-width) solid var(--ui-color-focus); outline-offset:var(--ui-focus-offset); }
-  @media (min-width:768px) and (max-width:1023px) {
-    .pt-finance-expenses .ui-data-list { table-layout:fixed; }
-    .pt-finance-expenses .ui-data-heading:last-child { inline-size:40%; }
-  }
   .pt-workspace-filters { display:grid; gap:var(--ui-space-3); min-inline-size:0; }
   .pt-money { display:grid; gap:var(--ui-space-1); font-variant-numeric:tabular-nums; }
   @media (min-width:1024px) { .pt-workspace-filters { grid-template-columns:2fr 1fr 1fr; } }

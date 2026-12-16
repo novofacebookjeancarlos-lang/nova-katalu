@@ -1,5 +1,11 @@
 # STATUS — Nova Katáluu
 
+## 16/12/2026 — integração final dirigida (NO-GO até CI e revisão independente)
+
+- Run 49786502750 no SHA `7769fa211f8f4cc43f606f8c6c2c5239004ccbf3`: 8/8 jobs aprovados (catraca, fundação, financeiro 390/768/1440 e Control 375/768/1280). Comparação integral das árvores não truncadas do PR `240e888c3a943b478450f053efbe2176c0a6ec3d` e da iteração: seis blobs de produção divergentes, dois documentos e um workflow temporário. Integração exclusivamente dos seis blobs aprovados: `catalog-finance.tsx`, `layout.css`, `data-list.css`, `data-list.tsx`, `tokens.css`, `admin-shell.css`; preservados os documentos da missão e a automação oficial. Não incorporar `.github/workflows/lojista-336-directed-iteration.yml`.
+- Impacto: geometria financeira, DataList opt-in, tokens e agrupamento responsivo do Control; catraca e fundação revalidadas na iteração. Evidências anteriores de jornadas e isolamento permanecem históricas, não equivalem a status verde no novo SHA. Executar checks automáticos obrigatórios; não repetir manualmente a matriz sem necessidade de impacto. Quality anterior registrou cinco etapas reprovadas sujeitas à classificação original; parecer consolidado e revisão independente de segurança continuam obrigatórios. Sem merge/deploy e sem alterações de dados, APIs ou integrações.
+
+
 ## 16/12/2026 — Emenda 12, retomada do PR #336 (NO-GO)
 
 - UX-01, Semgrep e arquitetura aprovados no SHA `4baaf2244c1fcaa73a52cf405cdb835dd8f9fc8c` (runs 49762777598, 49762777694, 49762777567). Matriz de escrita ampliada em commit subsequente, com testes obrigatórios em sete larguras e dados fictícios persistidos na fixture Node. Novo CI pendente; lacunas e detalhes no registro Emenda 12.
