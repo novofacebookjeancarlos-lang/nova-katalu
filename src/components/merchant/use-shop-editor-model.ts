@@ -79,13 +79,13 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
   const hasUnsavedChanges=savedEditRevision!==editRevision;
   const editTheme=(next:SetStateAction<Theme>)=>{markEdited();setTheme(next);};
   const updateTheme=(values:Partial<Theme>)=>editTheme(current=>({...current,...values}));
-  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible) };
+  const catalog: Catalog = { id: store.id, slug: store.slug, sales_mode: salesMode, theme, categoryPhotos:Object.fromEntries(categories.flatMap(c=>c.photo?[[c.name,c.photo] as const]:[])), products: products.filter(product => product.visible).map(product=>({...product,category:categories.find(item=>item.id===product.category_id)?.name??null,subcategory:categories.find(item=>item.id===product.category_id)?.subcategories?.find(item=>item.id===product.subcategory_id)?.name??null})), subcategories:categories.flatMap(item=>(item.subcategories??[]).filter(sub=>products.some(product=>product.visible&&product.subcategory_id===sub.id&&(theme.settings?.showSoldOut!==false||product.variants.some(variant=>variant.stock>0)))).map(sub=>({id:sub.id,name:sub.name,category:item.name}))) };
   const latestCategoryLoad = useRef(0);
   const refreshCategories = useCallback(async () => {
     const request = ++latestCategoryLoad.current;
     setCategoryState("loading");
     try {
-      const { data, error } = await readWorkspace(signal => db.from("categories").select("id,name,photo")
+      const { data, error } = await readWorkspace(signal => db.from("categories").select("id,name,photo,subcategories(id,name,category_id)")
         .eq("store_id", store.id).abortSignal(signal));
       if (request !== latestCategoryLoad.current) return false;
       if (error) {

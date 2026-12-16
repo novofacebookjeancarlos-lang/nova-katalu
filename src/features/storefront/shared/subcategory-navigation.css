@@ -1,0 +1,4 @@
+[data-storefront] .shop-subcategories{display:block;min-width:0;max-width:100%;margin-block:12px 16px}
+[data-storefront] .shop-subcategories label{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font:inherit;color:inherit}
+[data-storefront] .shop-subcategories select{font:inherit;min-height:44px;width:min(100%,320px);max-width:100%;padding:8px 12px;border:1px solid currentColor;border-radius:8px;background:var(--shop-surface,#fff);color:var(--shop-text,#171717)}
+[data-storefront] .shop-subcategories select:focus-visible{outline:2px solid currentColor;outline-offset:2px}

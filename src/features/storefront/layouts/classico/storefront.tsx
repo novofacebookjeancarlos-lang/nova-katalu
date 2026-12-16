@@ -1,3 +1,4 @@
+import { SubcategoryNavigation, categoryTitle } from "../../shared/subcategory-navigation";
 import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
 import { ResilientImage } from "./media";
@@ -83,8 +84,9 @@ export function ClassicStorefront({ catalog, productId, onAdd, onAddMany, onOpen
       </nav>
     </div>,
     products: <div id="produtos" className="atelier-main">
-      <h2 className="virtual-product-heading">{(curatedHome||home&&composed) ? productsTitle : category || "Produtos"}</h2>
+      <h2 className="virtual-product-heading">{(curatedHome||home&&composed) ? productsTitle  : categoryTitle(catalog,category) || "Produtos"}</h2>
       {!home && <button type="button" onClick={() => { chooseCategory(""); setAllProducts(false); }}>Voltar à vitrine</button>}
+      {settings?.showCategories!==false&&<SubcategoryNavigation catalog={catalog} category={category} onSelect={chooseCategory}/>}
       {curatedHome ? <div className="atelier-home">
         {shelves.map(({ category: name, items }, index) => <Fragment key={name}>
           <section className="atelier-shelf" data-shelf-count={items.length} aria-label={name}>

@@ -1,3 +1,4 @@
+import { SubcategoryNavigation, categoryTitle } from "../../shared/subcategory-navigation";
 import {FloatingContact} from "./floating-contact";
 import "./foundation.css";
 import { ResilientImage } from "./media";
@@ -51,7 +52,8 @@ export function SegmentedStorefront({catalog,productId,onAdd,onAddMany,onOpenBag
     {Array.isArray(theme.banners) && getBanners(theme).length ? <BannerCarousel urls={getBanners(theme)} title={theme.headline||theme.name} onCampaignClick={()=>{if(!enabled("products"))setQuery(" ");}}/> : theme.banner?<a href="#produtos" aria-label="Ver produtos da campanha" onClick={()=>{if(!enabled("products"))setQuery(" ");}}><ResilientImage sources={[theme.banner]} alt={theme.headline||theme.name} fetchPriority="high" fallback={<div className="seg-banner-fallback"><h2>{theme.headline||theme.name}</h2><span>Ver produtos <ArrowRight size={18} aria-hidden="true"/></span></div>}/></a>:<div className="seg-banner-fallback"><h2>{theme.headline||theme.name}</h2>{theme.segment&&<p>{theme.segment}</p>}<a href="#produtos">Ver produtos <ArrowRight size={18}/></a></div>}
   </section>);
   const listing=(enabled("products")||browsing)&&<section className="seg-listing" id="produtos">
-    <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":category||sectionTitle(theme,"products",preset.title,catalog.sales_mode)}</h2><span role="status" data-store-count>{results.length} produtos</span></div>
+    <div className="seg-list-head"><h2>{onlyFavorites?"Favoritos":categoryTitle(catalog,category)||sectionTitle(theme,"products",preset.title,catalog.sales_mode)}</h2><span role="status" data-store-count>{results.length} produtos</span></div>
+    {!onlyFavorites&&settings?.showCategories!==false&&<SubcategoryNavigation catalog={catalog} category={category} onSelect={chooseCategory}/>}
     {results.length?<div className="seg-grid">{results.map(card)}</div>:remoteListing?.loading?null:<p className="seg-empty">Nenhum produto encontrado.</p>}
     {<>{remoteListing?.loading && <p role="status">Carregando produtos…</p>}
       {remoteListing?.failed && <p role="alert">Não foi possível carregar os produtos. <button type="button" onClick={remoteListing.retry}>Tentar novamente</button></p>}
