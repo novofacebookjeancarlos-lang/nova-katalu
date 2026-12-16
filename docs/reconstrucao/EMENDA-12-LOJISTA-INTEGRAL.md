@@ -15,9 +15,9 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 | Clientes | clientes, busca, CSV, CRUD, histórico | commerce/customers*.jpg | migrado, validar |
 | Estoque | estoque, movimentações | commerce/products.jpg | migrado, validar |
 | Importação | importar, planilha/ZIP, erros, progresso | apps/files.jpg | migrado, validar |
-| Compras | compras/fornecedores | commerce/orders.jpg | pendente |
+| Compras | compras/fornecedores | commerce/orders.jpg | migrado; validar |
 | Pedidos | pedidos, catalogo-pedidos, loja-pedidos, detalhes | commerce/orders*.jpg | listagem, detalhes e envio migrados; validar |
-| Financeiro | faturamento, contas-pagar, relatórios | finance/billing.jpg, overview/charts.jpg | pendente |
+| Financeiro | faturamento, contas-pagar, relatórios | finance/billing.jpg, overview/charts.jpg | migrado; validar |
 | Minha loja | configurar-loja, configuracao/configurar, catalogo-config, loja-config, loja-frete, loja-integracoes, marketing, dominio, previa | system/settings.jpg, apps/wizard.jpg, apps/forms.jpg | Dados/contatos e pagamento/entrega migrados; demais pendentes |
 | Recursos | marketplaces, ia, upgrades, bling, google_feed, bulk_ai, erp_export | system/settings.jpg | standby: não habilitar; inventariar componentes |
 | Conta | /conta, dados, email, senha, privacidade, suporte, /checkout redireciona ao painel | profile/profile.jpg, system/support.jpg | conteúdo da conta migrado; validar |
@@ -37,3 +37,5 @@ Referência: 117 imagens do ZIP Flux oficial; desktop Flux, mobile conforme Dash
 - Dados e contatos, opções de pagamento e entrega e conteúdo de Minha Conta migrados à fundação, preservando configurações, publicação, email e recuperação. Mantida navegação de Aparência e RemoteSettingsShell para preservar consumidores. Corrigido teste estrutural de currentSection conforme mudança aprovada de carregamento e contrato visual de miniaturas.
 
 - Pedidos: filtros, ordenação, paginação, confirmação/cancelamento, vínculo de cliente e envio migrados; ações e RPC/API originais mantidos. Ordenação acessível também no mobile, sheet compartilhado.
+
+- Financeiro, despesas, contas a pagar e vendas por canal, compras e fornecedores migrados. Preservados cálculos e filtros, confirmação de recebimento/cancelamento e mutations. Corrigidas tags de fechamento das configurações após falha de TypeScript. Validar novamente.
