@@ -37,5 +37,5 @@ function prepareInter(){
 /** Render-blocking critical styles are present in the server document, not injected after hydration. */
 export function AdminCriticalLinks(){
  useEffect(()=>{prepareInter();},[]);
- return <><link data-admin-critical rel="stylesheet" href={criticalTokens}/><link data-admin-critical rel="stylesheet" href={criticalLayout}/><link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></>;
+ return <><link data-admin-critical rel="stylesheet" blocking="render" href={criticalTokens}/><link data-admin-critical rel="stylesheet" blocking="render" href={criticalLayout}/><link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></>;
 }
