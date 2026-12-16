@@ -114,7 +114,7 @@ async function capture(page,width,screen,mode){
  });
  assert.equal(measure.scrollWidth,width,screen+" document overflow");
  assert.match(measure.font,/^"?Inter"?[, ]/);assert.equal(measure.loaded,true);assert.equal(measure.primary,"#465fff","legacy screen palette preserved");assert.equal(measure.brand,"#6441db","shared Flux brand token");assert.equal(measure.headers,1);assert.equal(measure.legacyHeader,0);
- if(width>=1024){assert.equal(measure.railVisible,true);assert(Math.abs(measure.railWidth-260)<1,"Flux rail geometry");assert.equal(measure.headerHeight,64,"Flux header geometry")}else {assert.equal(measure.railVisible,false);assert.equal(measure.headerHeight,64,"compact mobile header geometry");}
+ if(width>=1024){assert.equal(measure.railVisible,true);assert(Math.abs(measure.railWidth-240)<1,"Flux rail geometry");assert.equal(measure.headerHeight,64,"Flux header geometry")}else {assert.equal(measure.railVisible,false);assert.equal(measure.headerHeight,64,"compact mobile header geometry");}
  await page.screenshot({path:path.join(output,mode+"-"+screen+"-"+width+".png"),fullPage:true,animations:"disabled"});
  evidence.push({screen,mode,...measure});write();
 }

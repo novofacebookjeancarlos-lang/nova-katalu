@@ -4,7 +4,7 @@
     min-block-size:var(--ui-touch); min-inline-size:var(--ui-touch); max-inline-size:100%;
     padding:var(--ui-space-2) var(--ui-space-4); border:var(--ui-border-width) solid var(--ui-color-control-border);
     border-radius:var(--ui-radius-sm); background:var(--ui-color-surface); color:var(--ui-color-text);
-    font-weight:var(--ui-font-weight-semibold); line-height:var(--ui-leading-tight); text-decoration:none;
+    font-weight:var(--ui-font-weight-medium); line-height:var(--ui-leading-tight); text-decoration:none;
     transition:background-color var(--ui-duration-fast) var(--ui-ease);
   }
   .ui-button[data-variant="primary"] { background:var(--ui-color-brand); border-color:var(--ui-color-brand); color:var(--ui-color-on-brand); }

@@ -22,7 +22,7 @@
  .pt-editor-demo { display:flex; align-items:center; gap:var(--ui-space-1); min-block-size:var(--ui-touch); color:var(--ui-color-brand); font-size:var(--ui-font-size-sm); text-decoration:none; }
  .pt-editor-font-option { display:flex; align-items:flex-start; cursor:pointer; }
  .pt-editor-font-sample { display:grid; gap:var(--ui-space-1); min-inline-size:0; overflow-wrap:anywhere; }
- .pt-editor-font-title { font-size:var(--ui-font-size-lg); line-height:var(--ui-leading-tight); font-weight:var(--ui-font-weight-bold); color:var(--ui-color-text); }
+ .pt-editor-font-title { font-size:var(--ui-font-size-lg); line-height:var(--ui-leading-tight); font-weight:var(--ui-font-weight-semibold); color:var(--ui-color-text); }
  .pt-editor-font-body,.pt-editor-font-glyphs { font-size:var(--ui-font-size-sm); color:var(--ui-color-text); }
  .pt-editor-note { color:var(--ui-color-muted); font-size:var(--ui-font-size-xs); overflow-wrap:anywhere; }
  .pt-editor-palette-option { flex-direction:column; align-items:stretch; min-inline-size:0; padding:var(--ui-space-3); }
@@ -56,7 +56,7 @@
  .pt-editor-progress { inline-size:100%; block-size:var(--ui-editor-progress-height); accent-color:var(--ui-color-brand); }
  .pt-editor-device-group { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--ui-space-1); padding:var(--ui-space-1); background:var(--ui-color-canvas); border-radius:var(--ui-radius-md); }
  .pt-editor-device { min-inline-size:0; flex-wrap:wrap; padding-inline:var(--ui-space-1); }
- .pt-editor-preview-window { inline-size:100%; min-inline-size:0; max-block-size:var(--ui-editor-preview-height); overflow:auto; overscroll-behavior:contain; background:var(--ui-color-surface); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); container-type:inline-size; margin-inline:auto; }
+ .pt-editor-preview-window { font-synthesis:initial; font-optical-sizing:initial; letter-spacing:normal; inline-size:100%; min-inline-size:0; max-block-size:var(--ui-editor-preview-height); overflow:auto; overscroll-behavior:contain; background:var(--ui-color-surface); border:var(--ui-border-width) solid var(--ui-color-border); border-radius:var(--ui-radius-md); container-type:inline-size; margin-inline:auto; }
  .pt-editor-preview-window[data-view="mobile"] { max-inline-size:var(--ui-editor-preview-width); }
  @media (prefers-reduced-motion: reduce) { .pt-editor-layout-option,.pt-editor-font-option { transition:none; } }
 }

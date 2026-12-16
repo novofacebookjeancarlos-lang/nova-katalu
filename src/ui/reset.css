@@ -6,9 +6,11 @@
     font-weight:var(--ui-font-weight-normal); line-height:var(--ui-leading);
     background:var(--ui-color-canvas); color:var(--ui-color-text);
     text-align:start; direction:ltr; isolation:isolate;
+    font-synthesis:none; font-optical-sizing:auto; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; text-rendering:optimizeLegibility;
   }
   .ui-root :where(*, *::before, *::after) { box-sizing:border-box; }
   .ui-root :where(h1,h2,h3,p,ul,ol,dl,dd,figure,fieldset) { margin:0; }
+  .ui-root :where(strong,b) { font-weight:var(--ui-font-weight-semibold); }
   .ui-root :where(button,input,select,textarea) { font:inherit; color:inherit; }
   .ui-root :where(button,summary) { cursor:pointer; }
   .ui-root :where(button:disabled,input:disabled,select:disabled,textarea:disabled) { cursor:not-allowed; }
