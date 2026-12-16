@@ -8,27 +8,26 @@ concurrency:
   group: lojista-336-directed-iteration
   cancel-in-progress: true
 jobs:
-  control-directed:
+  merchant-pixels-directed:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        width: [1280, 1440, 1920, 375, 390, 768]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Conferir escopo Control
+      - name: Conferir somente mudanças de autoridade visual
         run: |
           set -euo pipefail
-          base=15fc46e782580f33148354bc9f856c0d1e8b4f97
+          base=f4f204dd7b36dbf3fedb88fea941b0fcb78514c9
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           git merge-base --is-ancestor "$base" HEAD
           while IFS= read -r -d '' path; do
             case "$path" in
-              src/ui/vitrina/admin-shell.css|tests/ui-control.cjs|.github/workflows/lojista-336-directed-iteration.yml) ;;
+              .github/workflows/reconstrucao-visual-homologacao.yml|.github/workflows/lojista-336-directed-iteration.yml|config/merchant-visual-reference-336.json|scripts/check-merchant-reference-migration.py|tests/test_merchant_reference_migration.py) ;;
               *) echo "Fora do escopo dirigido: $path"; exit 1 ;;
             esac
           done < <(git diff --name-only -z --no-renames "$base" HEAD)
@@ -38,34 +37,60 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Control expandido e shell real
+      - run: python3 tests/test_merchant_reference_migration.py
+      - name: Recuperar evidência histórica imutável já coletada
         env:
-          EVA_VIEWPORTS: ${{ matrix.width }}
-          F04B_EXPECT_TAILADMIN: "1"
-          MOBILE_SHELL_CONTROL: "1"
-          MIGUEL_SCREENSHOTS: artifacts/control
-          F04B_EXTRA_SCREENSHOTS: artifacts/control-expanded
-        run: node tests/ui-control.cjs
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/pixels
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16991196239" > "$RUNNER_TEMP/pixel-artifact.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          a=json.loads((Path(os.environ["RUNNER_TEMP"])/"pixel-artifact.json").read_text())
+          assert a["workflow_run"]["id"] == 49775334769
+          assert a["workflow_run"]["head_sha"] == "f3c4ece148ab0aa368324ae3ce5e48ef384f6f68"
+          assert a["digest"] == "sha256:566474ee9d291d80f01d4deff4cb19afe855ed962201e931fef0149cb011f374"
+          PY
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16991196239/zip" > "$RUNNER_TEMP/pixel-artifact.zip"
+          echo "566474ee9d291d80f01d4deff4cb19afe855ed962201e931fef0149cb011f374  $RUNNER_TEMP/pixel-artifact.zip" | sha256sum -c -
+          python3 - <<'PY'
+          import os, zipfile
+          from pathlib import Path
+          root=Path("artifacts/pixels")
+          with zipfile.ZipFile(Path(os.environ["RUNNER_TEMP"])/"pixel-artifact.zip") as z:
+              for name in z.namelist():
+                  p=Path(name)
+                  if len(p.parts)==2 and p.suffix==".png" and p.parts[0] in {"before-merchant","before-merchant-pr","merchant"}:
+                      target=root/("reviewed-merchant" if p.parts[0]=="merchant" else p.parts[0])/p.name
+                      target.parent.mkdir(parents=True,exist_ok=True)
+                      target.write_bytes(z.read(name))
+                  elif name in {"merchant-baseline-sha.txt","merchant-pr-baseline-sha.txt"}:
+                      (root/name).write_bytes(z.read(name))
+          (root/"merchant-reviewed-sha.txt").write_text("f3c4ece148ab0aa368324ae3ce5e48ef384f6f68\n")
+          PY
+      - name: Capturar somente as cenas visuais impactadas
+        env:
+          EVA_VIEWPORTS: "375,768,1280"
+          MIGUEL_VISUAL_DIR: artifacts/pixels/merchant
+          MIGUEL_VISUAL_PORT: "4266"
+        run: node tests/ui-merchant-final-visual.cjs
+      - name: Comparar todas as cenas e preservar resultados originais
+        run: |
+          set -euo pipefail
+          dir=artifacts/pixels
+          old=0
+          base=0
+          python3 scripts/ui-css-pixel-diff.py "$dir/before-merchant" "$dir/merchant" "$dir/pixel-merchant.json" config/ui-css-visual-exceptions.json || old=$?
+          python3 scripts/ui-css-pixel-diff.py "$dir/before-merchant-pr" "$dir/merchant" "$dir/pixel-merchant-pr.json" config/ui-css-visual-exceptions.json || base=$?
+          [ "$old" -le 1 ] && [ "$base" -le 1 ]
+          python3 scripts/ui-css-pixel-diff.py "$dir/reviewed-merchant" "$dir/merchant" "$dir/pixel-merchant-reference.json"
+          python3 scripts/check-merchant-reference-migration.py "$dir"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: control-${{ github.sha }}-${{ matrix.width }}
-          path: artifacts/
+          name: merchant-pixels-${{ github.sha }}
+          path: artifacts/pixels/
           if-no-files-found: error
           retention-days: 7
-  control-css:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm run check:css
-      - run: npm run check:css:ratchet
-      - run: node --test tests/design-system-authority.test.mjs
