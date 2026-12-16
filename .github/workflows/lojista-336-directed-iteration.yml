@@ -1,0 +1,59 @@
+name: Lojista 336 — iteração dirigida (não é homologação)
+on:
+  push:
+    branches: [ci/lojista-336-iteracao]
+permissions:
+  contents: read
+concurrency:
+  group: lojista-336-directed-iteration
+  cancel-in-progress: true
+jobs:
+  forms-directed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [normal, authority]
+        width: [390, 768, 1440, 1920]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Conferir escopo da iteração
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=f3c4ece148ab0aa368324ae3ce5e48ef384f6f68
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$base" HEAD
+          git diff --name-status "$base" HEAD
+          while IFS= read -r -d '' path; do
+            case "$path" in
+              tests/ui-forms.cjs|.github/workflows/lojista-336-directed-iteration.yml) ;;
+              *) echo "Fora do escopo dirigido: $path. Exige avaliação dos gates afetados."; exit 1 ;;
+            esac
+          done < <(git diff --name-only -z --no-renames "$base" HEAD)
+          echo "Validação de desenvolvimento; não substitui homologação do PR."
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Validar somente jornada de formulários afetada
+        env:
+          EVA_VIEWPORTS: ${{ matrix.width }}
+          F04B_EXPECT_TAILADMIN: ${{ matrix.mode == 'authority' && '1' || '0' }}
+          UI_SCREENSHOTS: artifacts/directed-forms
+        run: |
+          mkdir -p "$UI_SCREENSHOTS"
+          node tests/ui-forms.cjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: forms-${{ github.sha }}-${{ matrix.mode }}-${{ matrix.width }}
+          path: artifacts/directed-forms/
+          if-no-files-found: ignore
+          retention-days: 7
