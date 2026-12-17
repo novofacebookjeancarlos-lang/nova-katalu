@@ -11,6 +11,8 @@ const {stockWriteJourney,orderWriteJourney}=require("./merchant-operations-write
 const {remainingRequest,remainingApi}=require("./fixtures/merchant-remaining-write-fixture.cjs");
 const remaining=require("./merchant-remaining-write-journey.cjs");
 const services=require("./merchant-services-write-journey.cjs");
+const {auditLoadedMerchantCss,installMerchantBootAudit}=require("./merchant-visual-isolation.cjs");
+const actualCssAudits=[];
 
 const port=4281;
 const origin="http://127.0.0.1:"+port;
@@ -85,6 +87,7 @@ function makeFixtures(mode){
 const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port",String(port),"--strictPort"],{env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"inherit"});
 let browser;const report=[];
 async function fixtures(page,data,calls,errors){
+ await installMerchantBootAudit(page);
  const guard=handler=>async route=>{try{await handler(route);}catch(error){const detail=`Fixture ${route.request().method()} ${new URL(route.request().url()).pathname}: ${error.stack||error}`;errors.push(detail);console.error(detail);await route.fulfill({status:500,json:{message:"Fixture contract violation"}}).catch(()=>{});}};
  await page.addInitScript(user=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({access_token:"test-token",token_type:"bearer",refresh_token:"test",expires_at:Math.floor(Date.now()/1000)+3600,user})),owner);
  await page.route("**/*",route=>{const url=new URL(route.request().url());return url.origin===origin||url.origin==="https://vitrina-test.supabase.co"?route.fallback():route.abort();});
@@ -117,6 +120,10 @@ async function capture(page,width,section,stage){
  await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"overflow "+section+" "+stage);
  await page.screenshot({path:path.join(output,width+"-"+section+"-"+stage+".png"),fullPage:true,animations:"disabled"});
  if(new URL(page.url()).pathname==="/painel"){
+  const audit=await auditLoadedMerchantCss(page);
+  const boot=await page.evaluate(()=>window.__merchantBootAudit??[]);
+  actualCssAudits.push({width,section,stage,boot,...audit});
+  fs.writeFileSync(path.join(output,"actual-css-isolation.json"),JSON.stringify(actualCssAudits,null,2));
   const residual=await page.evaluate(()=>{const hits=[];const old=/^(?:vt|ka|kd|kt|km|kl|kat|ss|vs|first|commercial|merchant|appearance|orders|cl|sg|v2|vitrina)-|^katalu-admin$|^sr-only$/;function visit(root){for(const el of root.children??[]){if(el.matches("[data-layout-boundary],[data-layout-bag],[data-zoom-owner]"))continue;for(const cls of el.classList)if(old.test(cls))hits.push(cls);if(el.shadowRoot)visit(el.shadowRoot);visit(el);}}visit(document.body);return [...new Set(hits)].sort();});
   for(const name of residual)residualVisualClasses.add(name);
   fs.writeFileSync(path.join(output,"residual-visual-classes.json"),JSON.stringify([...residualVisualClasses].sort(),null,2));
@@ -204,5 +211,8 @@ async function capture(page,width,section,stage){
  }
  console.log("MERCHANT_RESIDUAL_CLASSES",JSON.stringify([...residualVisualClasses].sort()));
  assert.equal(residualVisualClasses.size,0,"Classes visuais antigas ainda renderizadas no painel: "+[...residualVisualClasses].join(", "));
+ const cssFailures=actualCssAudits.filter(x=>!x.nodes||x.changed.length||x.boot.some(row=>row.rawLoading||row.display==="none"||row.critical.some(loaded=>!loaded)));
+ console.log("ACTUAL_CSS_AUDIT",JSON.stringify({captures:actualCssAudits.length,failures:cssFailures.map(x=>({width:x.width,section:x.section,stage:x.stage,changes:x.changed.length,first:x.changed.slice(0,3)}))}));
+ assert.ok(actualCssAudits.length>0&&!cssFailures.length,"CSS real interferiu no painel: consulte actual-css-isolation.json");
  console.log("INTEGRATED_REPORT",JSON.stringify(report));const expected=widths.length*(5+destinations.common.length*2+destinations.catalog.length+destinations.storefront.length+2);assert.ok(report.length===expected&&report.every(r=>r.ok),"Todas as jornadas dirigidas são obrigatórias");
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{await browser?.close();server.kill();});

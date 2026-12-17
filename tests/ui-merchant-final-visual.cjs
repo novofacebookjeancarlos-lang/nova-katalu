@@ -1,6 +1,7 @@
 const {chromium,webkit}=require("playwright");
 const axe=require("axe-core");
 const assert=require("node:assert/strict");
+const {auditLoadedMerchantCss,installMerchantBootAudit}=require("./merchant-visual-isolation.cjs");
 const fs=require("node:fs");
 const path=require("node:path");
 const {spawn}=require("node:child_process");
@@ -237,6 +238,7 @@ async function assertScreenshot(page,section,mode,width){
      await page.route("**/api/billing/account**",route=>route.fulfill({json:new URL(route.request().url()).searchParams.get("domain")==="1"?{available:true,allowed:true,domain:null}:{finance:fixture.finance}}));
      await page.route("**/api/**",route=> /\/api\/(commercial|billing\/account)/.test(route.request().url())?route.fallback():route.fulfill({status:503,json:{message:"API não usada neste teste visual."}}));
      if(mobileShellOnly){
+      await installMerchantBootAudit(page);
       await page.goto(origin+"/painel");
       const bottom=page.locator("[data-shell-bottom]");
       await bottom.waitFor({state:"attached"});
@@ -271,6 +273,9 @@ async function assertScreenshot(page,section,mode,width){
       await bottom.getByRole("button",{name:"Mais opções"}).click();
       const dialog=page.getByRole("dialog",{name:"Navegação da loja"});
       await dialog.waitFor();
+      const modalCss=await auditLoadedMerchantCss(page);
+      console.log("SPA_MODAL_CSS",JSON.stringify({width,mode,...modalCss}));
+      if(!modalCss.nodes||modalCss.changed.length)recordFailure(width,mode+"-modal-css",{changes:modalCss.changed.slice(0,12)});
       assert.equal(await dialog.getByRole("link",{name:"Suporte da Katáluu pelo WhatsApp"}).count(),1);
       await screenshot(page,mode+"-mais-"+width);
       await dialog.getByRole("button",{name:"Fechar menu"}).click();
@@ -278,6 +283,9 @@ async function assertScreenshot(page,section,mode,width){
       assert.equal(await bottom.getByRole("button",{name:"Mais opções"}).evaluate(el=>document.activeElement===el),true);
       await bottom.getByRole("link",{name:"Pedidos",exact:true}).click();
       await page.waitForURL(/secao=pedidos/);
+      const spaCss=await auditLoadedMerchantCss(page);
+      console.log("SPA_CSS",JSON.stringify({width,mode,...spaCss}));
+      if(!spaCss.nodes||spaCss.changed.length)recordFailure(width,mode+"-spa-css",{changes:spaCss.changed.slice(0,12)});
       await page.goBack();
       await products.waitFor();await page.waitForFunction(()=>document.querySelector('[data-shell-bottom] a[data-active="true"]')?.textContent?.includes("Produtos"));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);

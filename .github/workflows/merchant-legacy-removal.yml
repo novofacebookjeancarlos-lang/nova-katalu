@@ -10,7 +10,6 @@ concurrency:
   cancel-in-progress: true
 jobs:
   inventory-and-quality:
-    if: github.event.pull_request.head.ref == 'reconstrucao-visual/lojista-remocao-integral-legado'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -86,7 +85,6 @@ jobs:
           name: merchant-legacy-inventory
           path: artifacts/merchant-legacy
   browser:
-    if: github.event.pull_request.head.ref == 'reconstrucao-visual/lojista-remocao-integral-legado'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
