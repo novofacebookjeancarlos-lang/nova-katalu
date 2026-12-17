@@ -17,7 +17,8 @@ function PlatformSupport() {
   const pathname = useLocation({ select: (location) => location.pathname });
   if (storefrontHostContext() || pathname.startsWith("/loja/")) return null;
 
-  return <nav className={pathname==="/painel"?"ui-root pt-support-region":undefined} aria-label="Suporte da plataforma"><PlatformSupportLink foundation={pathname==="/painel"}/></nav>;
+  if(pathname==="/painel")return <div className="pt-support-desktop"><nav className="ui-root pt-support-region" aria-label="Suporte da plataforma"><PlatformSupportLink foundation/></nav></div>;
+  return <nav aria-label="Suporte da plataforma"><PlatformSupportLink/></nav>;
 }
 
 function PlatformDocument(){

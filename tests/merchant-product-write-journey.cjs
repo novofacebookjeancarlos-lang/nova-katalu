@@ -7,7 +7,7 @@ const saveOf=editor=>editor.locator("[data-product-editor-actions] button[type=s
 async function section(editor,id){await editor.locator('[data-id="'+id+'"]').click();await editor.locator('[data-section="'+id+'"]:visible').waitFor();}
 async function openAction(page,name,action){
  await page.getByRole("button",{name:"Ações de "+name,exact:true}).click();
- await page.getByRole("button",{name:action,exact:true}).click();
+ const menu=page.getByRole("group",{name:"Ações de "+name,exact:true});await menu.waitFor();await menu.getByRole("button",{name:action,exact:true}).click();
 }
 async function assertPersisted(page,ready,name){
  await ready(page,"produtos");await list(page).getByText(name,{exact:true}).waitFor();

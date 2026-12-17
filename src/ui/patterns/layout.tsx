@@ -68,9 +68,9 @@ export function ActionMenu({label,children}:{label:string;children:ReactNode}){
  }
  useEffect(()=>{
   if(!open)return;
-  const dismiss=(event:Event)=>{if(!event.composedPath().includes(panel.current!))close();};
-  window.addEventListener("scroll",dismiss,true);window.addEventListener("resize",dismiss);
-  return()=>{window.removeEventListener("scroll",dismiss,true);window.removeEventListener("resize",dismiss);};
+  const reposition=()=>position();
+  window.addEventListener("scroll",reposition,true);window.addEventListener("resize",reposition);
+  return()=>{window.removeEventListener("scroll",reposition,true);window.removeEventListener("resize",reposition);};
  },[open]);
  return <div className="pt-action-menu">
   <button ref={trigger} type="button" className="pt-action-trigger" aria-label={label} aria-controls={id} aria-expanded={open} onClick={event=>{

@@ -117,7 +117,7 @@ async function assertScreenshot(page,section,mode,width){
   await page.locator(".pt-entity").first().waitFor();
   await page.locator(".pt-entity-thumb img").nth(1).waitFor();
   assert.equal(await page.locator(".pt-entity-thumb img").count(),2,"foto de produto da categoria para cada categoria com produto");
-  assert.equal(await page.getByLabel("Gerenciar Camisas",{exact:true}).count(),1);
+  assert.equal(await page.getByRole("button",{name:"Gerenciar Camisas",exact:true}).count(),1);
   const actions=page.locator('summary.pt-action-trigger[aria-label^="Gerenciar "]');
   assert.equal(await actions.count(),3,"uma ação de gerenciamento por categoria");
   const actionGeometry=await actions.evaluateAll(buttons=>buttons.map(button=>{
@@ -141,7 +141,7 @@ async function assertScreenshot(page,section,mode,width){
  if(section==="clientes"){
   await page.getByRole("region",{name:"Tabela de clientes"}).waitFor();
   assert.equal(await page.locator(".pt-entity-thumb").count(),2);
-  assert.equal(await page.getByLabel("Gerenciar Carla Teste",{exact:true}).count(),1);
+  assert.equal(await page.getByRole("button",{name:"Gerenciar Carla Teste",exact:true}).count(),1);
  }
  if(section==="faturamento"){
   await page.locator(".pt-stat-grid").first().waitFor();
@@ -319,7 +319,7 @@ async function assertScreenshot(page,section,mode,width){
       if(!baseline)await assertScreenshot(page,section,mode,width);
       await screenshot(page,mode+"-"+section+"-"+width);
       if(!baseline&&section==="categorias"){
-       const manage=page.getByLabel("Gerenciar Camisas",{exact:true});
+       const manage=page.getByRole("button",{name:"Gerenciar Camisas",exact:true});
        await manage.click();
        await page.getByRole("button",{name:"Editar",exact:true}).waitFor();
        await page.getByRole("button",{name:"Excluir",exact:true}).waitFor();

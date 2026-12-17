@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 17/12/2026 — PR #355, correção de regressões observadas na matriz
+
+- Logs dos jobs 154268928331 e 154268927968: suporte de desktop interceptava o botão Pedidos no mobile, e ações de produto/cliente perdiam visibilidade após rolagem; categorias e subcategorias têm ações homônimas. Wrapper responsivo fora do reset da fundação para suporte desktop, reposicionamento do popover nativo ao rolar/redimensionar, escopo semântico da ação de edição/exclusão no grupo correto. Manter Escape, light dismiss, foco, persistência e validações de autorização. Não alterar Control, checkout, SQL ou renderizadores públicos. Validação obrigatória no novo SHA.
+
 ## 17/12/2026 — retirada de dependências comprovadas de upload e frete
 
 - Evidência do artefato oficial `17108204449` (SHA a58cbfa334a3015f999ee25287845ba6dbe17055): oito consumidores de MediaField, todos exclusivos do painel e usando foundation. Remoção do ramo visual antigo e do CSS de upload; todos os consumidores usam a apresentação já aprovada. Fluxo de upload, formatos, limites, progresso e callbacks preservados. Frete importa diretamente o hook sem CSS. `merchant-tables.css`: remover somente bloco de seletores antigos do lojista, sem referências nos componentes em `completeInventory`; manter regras genéricas e shop-banner. Prévia pública e fontes preservadas. Inventário de base: offscale 114, candidato intermediário 114; limite 93 mantido, dívida em CSS público, recuperação de rotas e checkout compartilhado não será mascarada. Ainda não há autorização para publicar.
