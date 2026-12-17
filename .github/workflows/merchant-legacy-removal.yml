@@ -84,6 +84,84 @@ jobs:
         with:
           name: merchant-legacy-inventory
           path: artifacts/merchant-legacy
+  baseline-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Testar main e candidato no mesmo ambiente
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/artifacts/merchant-baseline"
+          mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git worktree add --detach "$RUNNER_TEMP/merchant-base" "$BASE_SHA"
+          test "$(git -C "$RUNNER_TEMP/merchant-base" rev-parse HEAD)" = "$BASE_SHA"
+          (cd "$RUNNER_TEMP/merchant-base"; npm ci --ignore-scripts)
+          for item in base head; do
+            tree="$GITHUB_WORKSPACE"
+            if [ "$item" = base ]; then tree="$RUNNER_TEMP/merchant-base"; fi
+            (
+              cd "$tree"
+              git rev-parse HEAD > "$out/$item-sha.txt"
+              status=0
+              node --experimental-strip-types --test --test-reporter=tap tests/*.test.mjs > "$out/$item-tests.tap" 2>&1 || status=$?
+              printf '%s\n' "$status" > "$out/$item-tests-exit.txt"
+              status=0
+              npm run check:css:ratchet > "$out/$item-css-ratchet.txt" 2>&1 || status=$?
+              printf '%s\n' "$status" > "$out/$item-css-exit.txt"
+              node scripts/check-css-ratchet.mjs --print-budget > "$out/$item-css-budget.json"
+            )
+          done
+          node --input-type=module - "$out" <<'NODE' | tee "$out/comparison.json"
+          import {readFileSync} from "node:fs";
+          import {join} from "node:path";
+          const out=process.argv[2],read=name=>readFileSync(join(out,name),"utf8");
+          function extract(name){
+            const raw=read(name+"-tests.tap"),lines=raw.split("\n"),failures=[];
+            for(let i=0;i<lines.length;i++){
+              const m=lines[i].match(/^\s*not ok\s+\d+\s+-\s+(.+)$/);if(!m)continue;
+              const details=[];
+              for(let j=i+1;j<lines.length;j++){
+                if(/^\s*(?:not )?ok\s+\d+\s+-/.test(lines[j])||/^\s*\.\.\.\s*$/.test(lines[j]))break;
+                if(/^\s*(?:error|code|failureType|operator):/.test(lines[j]))details.push(lines[j].trim());
+              }
+              failures.push({name:m[1],diagnostic:details.join("\n")});
+            }
+            const totals=Object.fromEntries([...raw.matchAll(/^# (tests|pass|fail|cancelled|skipped|todo)\s+(\d+)\s*$/gm)].map(m=>[m[1],Number(m[2])]));
+            if(!Number.isInteger(totals.tests)||!Number.isInteger(totals.fail))throw Error("Incomplete TAP evidence "+name);
+            return {sha:read(name+"-sha.txt").trim(),exit:Number(read(name+"-tests-exit.txt")),totals,failures};
+          }
+          const base=extract("base"),head=extract("head");
+          const matches=head.failures.map(f=>({candidate:f,baseline:base.failures.filter(b=>b.name===f.name)}));
+          const sameDiagnostic=matches.filter(x=>x.baseline.some(b=>b.diagnostic===x.candidate.diagnostic&&b.diagnostic)).map(x=>x.candidate);
+          const changedDiagnostic=matches.filter(x=>x.baseline.length&&!sameDiagnostic.includes(x.candidate));
+          const newFailures=matches.filter(x=>!x.baseline.length).map(x=>x.candidate);
+          const resolved=base.failures.filter(b=>!head.failures.some(h=>h.name===b.name));
+          const css={base:read("base-css-ratchet.txt"),head:read("head-css-ratchet.txt"),baseExit:Number(read("base-css-exit.txt")),headExit:Number(read("head-css-exit.txt")),baseBudget:JSON.parse(read("base-css-budget.json")),headBudget:JSON.parse(read("head-css-budget.json"))};
+          console.log(JSON.stringify({base,head,sameDiagnostic,changedDiagnostic,newFailures,resolved,css},null,2));
+          // Collect every failure, then retain the mandatory candidate failure.
+          if(head.exit!==0||css.headExit!==0||newFailures.length||changedDiagnostic.length)process.exitCode=1;
+          NODE
+      - name: Evidências de comparação
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: merchant-baseline-comparison
+          path: artifacts/merchant-baseline
   browser:
     runs-on: ubuntu-latest
     timeout-minutes: 45

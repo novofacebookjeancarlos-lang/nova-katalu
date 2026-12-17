@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 17/12/2026 — comparação independente dos gates e Semgrep
+
+- Oito ocorrências de Semgrep classificadas por regra, caminho, linha e blob em docs/fundacao/eva/pr355-security-triage.md. Sete SQL idênticas à main, uma escrita de artefato introduzida pela auditoria com destino agora restrito e sem sobrescrita. Nenhuma alteração no registro de aprovações. Novo job baseline-comparison mede os dois SHAs em checkouts separados com a mesma versão do Node e produz TAP, divergências por nome e diagnóstico, orçamento CSS bruto e respectivos códigos de saída. Gates originais intactos; sem merge/deploy.
+
 ## 17/12/2026 — ordem de camadas e autoridade do shell
 
 - Captura 1440 do artefato 17111255369, SHA 2652897a: header, rail e main empilhados; rail intercepta ações. O pós-processador declarava a ordem canônica somente nas folhas legadas, enquanto os chunks CSS novos podem chegar primeiro. Declarar a mesma ordem em cada folha da fundação sem reescrever seletores, tokens ou regras; reset crítico primeiro no lojista. Acrescentar teste de idempotência e preservação das regras legadas, geometria do rail e navegação SPA desktop. Preservar o Control e todos os layouts públicos; validação do novo SHA necessária.
