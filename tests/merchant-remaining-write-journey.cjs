@@ -3,7 +3,7 @@ const {zipSync,strToU8}=require("fflate");
 const {state}=require("./fixtures/merchant-remaining-write-fixture.cjs");
 const writes=(calls,key)=>calls.filter(c=>c.key===key);
 const button=(p,name)=>p.getByRole("button",{name,exact:true});
-async function dismissImportError(page){const notice=page.getByRole("region",{name:"Notificações"}).locator('.kt-notice[data-kind="error"]');await notice.first().waitFor();while(await notice.count()){await notice.first().getByRole("button",{name:"Fechar notificação"}).click();}await notice.first().waitFor({state:"hidden"});}
+async function dismissImportError(page){const notice=page.getByRole("region",{name:"Notificações"}).locator('.pt-feedback-notice[data-kind="error"]');await notice.first().waitFor();while(await notice.count()){await notice.first().getByRole("button",{name:"Fechar notificação"}).click();}await notice.first().waitFor({state:"hidden"});}
 async function imported(page,data,calls,ready,capture){
  const s=state(data),before=data.products.length,name="Importado QA",start=writes(calls,"commercial_import_catalog_atomic").length;
  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a3oUAAAAASUVORK5CYII=","base64");

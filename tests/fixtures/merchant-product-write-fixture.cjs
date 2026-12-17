@@ -22,7 +22,7 @@ async function productRequest(route,data,calls,shop,owner){
   const denied=data.productWriteControl?.deny&&p.operation==="catalog.product.write";
   await route.fulfill({json:{version:1,storeId:shop,operation:p.operation,revision:"fixture-v1",allowed:!denied,code:denied?"COMMERCIAL_DENIED":null,limits:denied?null:{maxProducts:100,maxPhotosPerProduct:5}}});return true;
  }
- if(key==="save_catalog_product_with_launch"&&method==="POST"){
+ if(key==="save_catalog_product_with_subcategory"&&method==="POST"){
   const p=request.postDataJSON();scoped(request,p.shop,shop);calls.push({key,p});
   assert.match(p.product,/^[0-9a-f-]{36}$/i);
   assert.ok(p.product_name&&Number.isSafeInteger(p.product_price)&&p.product_price>=0);
@@ -32,7 +32,7 @@ async function productRequest(route,data,calls,shop,owner){
   if(control?.failNext){control.failNext=false;await route.fulfill({status:500,json:{code:"P0001",message:"Fixture: save rejected"}});return true;}
   const old=data.products.find(x=>x.id===p.product);
   const variants=p.options.map(v=>({id:v.id,label:v.label,stock:old?.variants.find(x=>x.id===v.id)?.stock??v.stock,sku:v.sku??null,photo:v.photo??null,price_cents:v.price_cents??null,attributes:v.attributes??{}}));
-  const saved={...old,id:p.product,store_id:shop,category_id:p.category,name:p.product_name,description:p.product_description,
+  const saved={...old,id:p.product,store_id:shop,category_id:p.category,subcategory_id:p.subcategory,name:p.product_name,description:p.product_description,
    price_cents:p.product_price,sale_price_cents:p.promotional_price,cost_cents:p.product_cost,sku:p.product_sku,barcode:p.product_barcode,
    photos:p.photo_urls,visible:old?.visible??true,archived_at:old?.archived_at??null,featured_launch:p.featured_launch,variants};
   if(old)Object.assign(old,saved);else data.products.push(saved);
