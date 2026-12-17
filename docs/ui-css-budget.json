@@ -3,8 +3,8 @@
   "source": "src/**/*.css",
   "totals": {
     "offscale": 93,
-    "important": 19,
-    "duplicateClasses": 37,
-    "cssFiles": 73
+    "important": 17,
+    "duplicateClasses": 33,
+    "cssFiles": 69
   }
 }

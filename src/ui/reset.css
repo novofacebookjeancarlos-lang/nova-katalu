@@ -8,6 +8,7 @@
     text-align:start; direction:ltr; isolation:isolate;
     font-synthesis:none; font-optical-sizing:auto; -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale; text-rendering:optimizeLegibility;
   }
+  .ui-root[data-merchant-document] { margin:0; min-block-size:100dvh; }
   .ui-root :where(*, *::before, *::after) { box-sizing:border-box; }
   .ui-root :where(h1,h2,h3,p,ul,ol,dl,dd,figure,fieldset) { margin:0; }
   .ui-root :where(strong,b) { font-weight:var(--ui-font-weight-semibold); }

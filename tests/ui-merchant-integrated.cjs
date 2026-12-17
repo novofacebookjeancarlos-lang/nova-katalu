@@ -211,7 +211,7 @@ async function capture(page,width,section,stage){
  }
  console.log("MERCHANT_RESIDUAL_CLASSES",JSON.stringify([...residualVisualClasses].sort()));
  assert.equal(residualVisualClasses.size,0,"Classes visuais antigas ainda renderizadas no painel: "+[...residualVisualClasses].join(", "));
- const cssFailures=actualCssAudits.filter(x=>!x.nodes||x.changed.length||x.boot.some(row=>row.rawLoading||row.display==="none"||row.critical.some(loaded=>!loaded)));
+ const cssFailures=actualCssAudits.filter(x=>!x.nodes||x.globalLegacySheet||x.changed.length||!x.boot.length||x.boot.some(row=>row.rawLoading||row.display==="none"||!row.font.includes("Inter")||row.width!==x.width||row.critical.length<5||row.critical.some(loaded=>!loaded)));
  console.log("ACTUAL_CSS_AUDIT",JSON.stringify({captures:actualCssAudits.length,failures:cssFailures.map(x=>({width:x.width,section:x.section,stage:x.stage,changes:x.changed.length,first:x.changed.slice(0,3)}))}));
  assert.ok(actualCssAudits.length>0&&!cssFailures.length,"CSS real interferiu no painel: consulte actual-css-isolation.json");
  console.log("INTEGRATED_REPORT",JSON.stringify(report));const expected=widths.length*(5+destinations.common.length*2+destinations.catalog.length+destinations.storefront.length+2);assert.ok(report.length===expected&&report.every(r=>r.ok),"Todas as jornadas dirigidas são obrigatórias");

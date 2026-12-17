@@ -38,7 +38,10 @@ test("Selected import steps and tinted administrative text use the high-contrast
  assert.ok(ratio(ui["--ui-color-info"],ui["--ui-color-info-bg"])>=4.5,"Active import step meets AA");
  assert.match(read("src/ui/primitives/surface.css"),/\.ui-badge\[data-tone="info"\][^{]*\{[^}]*background:var\(--ui-color-info-bg\);\s*color:var\(--ui-color-info\)/);
  assert.match(read("src/features/control/design-system.css"),/\.design-gallery-secondary\{[^}]*background:var\(--vt-blue-tint\)[^}]*color:var\(--vt-blue-hover\)/);
- assert.match(read("src/ui/vitrina/motion/interactions.css"),/\[role=tab\]\[aria-selected=true\]\{[^}]*color:var\(--vt-blue-hover\)/);
+ assert.doesNotMatch(read("src/ui/vitrina/motion/interactions.css"),/\.merchant-content\s+\.km-tab-track/);
+ assert.match(read("src/ui/primitives/navigation.css"),/\.ui-tab\[aria-selected="true"\]\s*\{[^}]*color:var\(--ui-color-brand\)/);
+ assert.match(read("src/ui/screens/merchant.css"),/\.pt-merchant-settings-tabs button\[aria-selected="true"\]\s*\{[^}]*background:var\(--ui-color-brand-soft\)[^}]*color:var\(--ui-color-brand\)/);
+ for(const surface of ["--ui-color-brand-soft","--ui-color-surface","--ui-color-canvas"])assert.ok(ratio(ui["--ui-color-brand"],ui[surface])>=4.5,"Selected administrative tabs meet AA on "+surface);
  assert.match(read("src/ui/vitrina/primitives.css"),/\.vt-tab-list button\[aria-selected="true"\]\{color:var\(--vt-action-ink,var\(--vt-blue\)\)/);
 });
 test("Search landmarks have distinct accessible names, separate from input labels",()=>{

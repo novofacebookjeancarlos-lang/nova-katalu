@@ -40,7 +40,7 @@ async function auditLoadedMerchantCss(page){
  return page.evaluate(()=>{
   const boundary="[data-layout-boundary],[data-layout-bag],[data-zoom-owner]";
   const foundation=/\/src\/ui\/(?:tokens\.css|reset\.css|foundation\.css|primitives\/|patterns\/|screens\/)/;
-  const roots=[...document.querySelectorAll('.pt-shell[data-kind="merchant"],.pt-shell-sheet[data-kind="merchant"],.pt-feedback-stack,.pt-support-region,[data-admin-boot]')];
+  const roots=[...document.querySelectorAll('body[data-merchant-document],.pt-shell[data-kind="merchant"],.pt-shell-sheet[data-kind="merchant"],.pt-feedback-stack,.pt-support-region,[data-admin-boot]')];
   const nodes=[];
   function visit(el){
    if(el.matches(boundary)||el.matches('[slot="public-preview"]'))return;
@@ -50,6 +50,7 @@ async function auditLoadedMerchantCss(page){
   }
   for(const root of roots)visit(root);
   const unique=[...new Set(nodes)];
+  const globalLegacySheet=[...document.styleSheets].some(sheet=>/\/src\/styles\.css(?:\?|$)/.test(sheet.href??sheet.ownerNode?.getAttribute?.("data-vite-dev-id")??"")&&!sheet.disabled);
   const props=["display","position","color","backgroundColor","fontFamily","fontSize","fontWeight","lineHeight","padding","margin","borderWidth","borderColor","borderRadius","boxSizing","minHeight","minWidth","overflowX","overflowY","zIndex","visibility","textDecorationLine"];
   const sample=()=>unique.map(el=>{const c=getComputedStyle(el);return props.map(prop=>c[prop]);});
   const groups={public:[],other:[]};
@@ -74,7 +75,7 @@ async function auditLoadedMerchantCss(page){
     }
    }finally{for(const sheet of sheets)sheet.disabled=false;}
   }
-  return {nodes:unique.length,preview:!!document.querySelector(boundary),sheets:descriptions,changed};
+  return {nodes:unique.length,globalLegacySheet,preview:!!document.querySelector(boundary),sheets:descriptions,changed};
  });
 }
 async function installMerchantBootAudit(page){
