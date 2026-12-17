@@ -73,7 +73,7 @@ export const Route = createRootRoute({
     { property: "og:image:alt", content: brand.name },
     { name: "twitter:card", content: "summary_large_image" },
   ], links: [
-    ...(!storefrontHostContext()&&matches.some(match=>match.routeId==="/painel")?[]:[{ rel: "stylesheet", href: css }]),
+    ...(!storefrontHostContext()&&matches.some(match=>String(match.routeId)==="/painel")?[]:[{ rel: "stylesheet", href: css }]),
     { rel: "icon", type: "image/png", sizes: "16x16", href: "/brand/favicon-16.png" },
     { rel: "icon", type: "image/png", sizes: "32x32", href: "/brand/favicon-32.png" },
     { rel: "apple-touch-icon", sizes: "180x180", href: "/brand/apple-touch-icon.png" },
