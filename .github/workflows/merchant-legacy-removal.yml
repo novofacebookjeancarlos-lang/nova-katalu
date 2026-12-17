@@ -61,6 +61,9 @@ jobs:
           node scripts/check-css-ratchet.mjs --print-budget | tee artifacts/merchant-legacy/css-budget-measured.json
       - name: Inventário oficial e catraca (sem exceções)
         run: node scripts/check-visual-legacy-ratchet.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --out artifacts/merchant-legacy
+      - name: Classificar dívida herdada e dependências transitivas (gate adicional)
+        if: ${{ !cancelled() }}
+        run: node scripts/audit-merchant-visual-dependencies.mjs "$BASE_SHA" "$HEAD_SHA" artifacts/merchant-legacy
       - name: Build
         if: ${{ !cancelled() }}
         run: npm run build

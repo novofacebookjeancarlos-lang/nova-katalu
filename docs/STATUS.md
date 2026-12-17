@@ -1,5 +1,10 @@
 # STATUS — Nova Katáluu
 
+## 17/12/2026 — PR #355, continuidade estrutural
+
+- `ActionFeedback` integrado à primitiva de superfície com fila existente injetada pelo consumidor; miniatura do Dashboard reutiliza `ResilientImage` diretamente. Dois TSX avulsos removidos, sem inclusão em lista de exceção. Wrapper legado de miniatura preservado. Notificações de lojista renderizadas pela fundação, CSS crítico em `AdminCriticalLinks`; removidos dois imports CSS novos de `__root.tsx` e z-index arbitrário. Shell do lojista separado do módulo visual do Control, sem mudar a geometria ou comportamento aprovado. Nenhuma alteração de banco ou loja pública.
+- Auditoria adicional compara âncora, main e candidato, registra caminhos transitivos (incluindo prévia pública, sem ocultar), métricas e seletores dos CSS excluídos, e falha se um arquivo visual antigo adicional tornar-se alcançável. Gates anteriores e seus limites intactos. O limite offscale 93 permanece: candidato anterior mediu 114, incluindo dívida preexistente de arquivos de outras áreas. Sem alegar conclusão, sem merge/deploy.
+
 ## 17/12/2026 — PR #355, correção do primeiro candidato
 
 - Corrigir fechamento do @media de skeleton em surface.css; teste de ResourceIcon passa a exigir foundation, código, tipo, ativos reais e a mesma autorização de contratação. Remoção de três folhas sem consumidores no HEAD anterior (`merchant-operations.css`, `workspace-list.css`, `settings-forms.css`), comprovada pelo git grep no job 153784565291. Remover regras de motion exclusivas de `.merchant-content` já substituído. Manter demais regras de outras áreas. A catraca informou offscale 114 vs limite 93, important 17 vs 19 e duplicateClasses 36 vs 37; não aumentar o limite nem declarar aprovação até medir novamente. Segurança anterior bloqueada pelo Docker Hub HTTP 429; novo HEAD aciona scanner oficial. Não publicar.
