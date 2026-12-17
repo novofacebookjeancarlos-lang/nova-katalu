@@ -31,7 +31,7 @@
   .ui-skeleton-group > .ui-skeleton:nth-of-type(3) { inline-size:var(--ui-boot-line-short); }
   .ui-loading { display:inline-block; inline-size:var(--ui-logo-width); max-inline-size:100%; block-size:var(--ui-skeleton-height); border-radius:var(--ui-radius-sm); background:var(--ui-color-disabled-bg); }
   @keyframes ui-skeleton-pulse { 50% { opacity:.65; } }
-  @media (prefers-reduced-motion: no-preference) { .ui-skeleton,.ui-loading { animation:ui-skeleton-pulse var(--ui-skeleton-pulse) var(--ui-ease) infinite; }
+  @media (prefers-reduced-motion: no-preference) { .ui-skeleton,.ui-loading { animation:ui-skeleton-pulse var(--ui-skeleton-pulse) var(--ui-ease) infinite; } }
   .ui-island-pending { display:grid; gap:var(--ui-space-3); min-inline-size:0; padding:var(--ui-space-4); }
   .ui-island-pending .ui-skeleton { min-block-size:var(--ui-skeleton-height); }
 }

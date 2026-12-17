@@ -39,6 +39,26 @@ jobs:
               git grep -n -E -- '--vt-|ui/vitrina/|tailwindcss|merchant-content|merchant-topic-|katalu-admin' "$ref" -- src/components/merchant.tsx src/components/merchant src/routes/painel.tsx || test "$?" -eq 1
             } | tee "artifacts/merchant-legacy/references-$ref.txt"
           done
+      - name: Comprovar ausência de consumidores das folhas excluídas
+        if: ${{ !cancelled() }}
+        run: |
+          set -e
+          for name in merchant-operations.css workspace-list.css settings-forms.css; do
+            echo "Arquivo removido: $name" | tee -a artifacts/merchant-legacy/deleted-css-consumers.txt
+            if git grep -n -F "$name" "$HEAD_SHA" -- src public vite.config.ts; then
+              echo "Consumidor encontrado: $name" | tee -a artifacts/merchant-legacy/deleted-css-consumers.txt
+              exit 1
+            else
+              status=$?
+              test "$status" -eq 1
+              echo "Nenhuma referência textual em src/public/config Vite" | tee -a artifacts/merchant-legacy/deleted-css-consumers.txt
+            fi
+          done
+          git grep -n -E 'import\.meta\.glob|require\.context' "$HEAD_SHA" -- src vite.config.ts > artifacts/merchant-legacy/dynamic-imports.txt || test "$?" -eq 1
+      - name: Medição bruta da catraca CSS (sem alterar o limite)
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/check-css-ratchet.mjs --print-budget | tee artifacts/merchant-legacy/css-budget-measured.json
       - name: Inventário oficial e catraca (sem exceções)
         run: node scripts/check-visual-legacy-ratchet.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --out artifacts/merchant-legacy
       - name: Build

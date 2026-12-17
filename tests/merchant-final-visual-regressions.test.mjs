@@ -68,7 +68,11 @@ test("customer and finance presentation use shared structures and semantic value
 test("upgrade cards use real brand assets and do not bypass commercial authority",()=>{
  const market=source("src/features/platform-subscription/upgrade-marketplace.tsx");
  const icons=source("src/features/platform-subscription/resource-icon.tsx");
- assert.match(market,/ResourceIcon code=\{item\.code\}/);
+ assert.match(market,/<ResourceIcon\s+foundation\s+code=\{item\.code\}\s+kind=\{item\.kind\}\s*\/>/);
+ assert.match(icons,/foundation\?"pt-account-icon":"commercial-resource-visual"/);
+ for(const asset of ["/upgrade-brands/bling.svg","/upgrade-brands/google.svg","/storefront-brands/tiktok.svg"])assert.ok(icons.includes(`src="${asset}"`),asset);
+ assert.match(market,/const canEdit=!!rights\?\.allowed&&rights\.source==="paid"&&!!finance&&!finance\.cancellation&&!rights\.pendingOperations\?\.length/);
+ assert.match(market,/if\(!rights\|\|!canEdit\|\|busy\|\|!rights\.projectedItems\?\.length\|\|!dirty\|\|!valid\)return/);
  assert.match(market,/rights\.source==="paid"/);
  assert.match(market,/!canEdit/);
  assert.doesNotMatch(source("src/components/merchant.tsx"),/UpgradeMarketplace/);

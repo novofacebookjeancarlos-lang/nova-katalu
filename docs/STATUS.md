@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 17/12/2026 — PR #355, correção do primeiro candidato
+
+- Corrigir fechamento do @media de skeleton em surface.css; teste de ResourceIcon passa a exigir foundation, código, tipo, ativos reais e a mesma autorização de contratação. Remoção de três folhas sem consumidores no HEAD anterior (`merchant-operations.css`, `workspace-list.css`, `settings-forms.css`), comprovada pelo git grep no job 153784565291. Remover regras de motion exclusivas de `.merchant-content` já substituído. Manter demais regras de outras áreas. A catraca informou offscale 114 vs limite 93, important 17 vs 19 e duplicateClasses 36 vs 37; não aumentar o limite nem declarar aprovação até medir novamente. Segurança anterior bloqueada pelo Docker Hub HTTP 429; novo HEAD aciona scanner oficial. Não publicar.
+
 ## 16/12/2026 — missão de retirada do legado do lojista (candidato, não publicar)
 
 - Base imutável `98007d11f9d4f55da6a95148b0de058529af7b09`. Proprietário solicitou remoção integral, com build/typecheck/gates/inventário e evidência em 390/768/1024/1440/1920, sem merge nem deploy. Inspeção de 64 arquivos TSX dos destinos e dependências diretas, mais shell, primitivas e estilos compartilhados: o shell ainda emitia classes ka/katalu-admin ao lado de pt-shell; tokens de compatibilidade do lojista e import residual de operações antigas. Primeiro lote elimina as classes duplas e o alias de tokens do lojista, preserva o ramo do Control, substitui classes residuais do editor de variações e remove import obsoleto do Marketing. Não afirmar zero legado antes de verificar o grafo transitivo e os portais, notificações e regras compartilhadas. Referências públicas, APIs e banco não alterados. Skills: vitrina-design-system, verificação de conclusão; contratos AGENTS e STATUS consultados.
