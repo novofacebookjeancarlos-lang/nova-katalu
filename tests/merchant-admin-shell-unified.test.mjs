@@ -12,7 +12,10 @@ const shell=read("src/ui/vitrina/admin-shell.tsx");
 
 test("all merchant commercial and onboarding states use one AdminShell",()=>{
  assert.match(workspace,/export function Workspace\(/);
- assert.match(workspace,/return <AdminShell kind="merchant"/);
+ assert.match(workspace,/return <MerchantShell\b/);
+ assert.match(workspace,/function MerchantShell\(/);
+ assert.match(workspace,/data-kind="merchant"/);
+ assert.doesNotMatch(workspace,/ui\/vitrina\/admin-shell/);
  assert.doesNotMatch(workspace,/(?:if\s*\(onboardingStep|merchant-workspace|merchant-sidebar|merchant-mobile-nav|remote-onboard-rail)/);
  assert.doesNotMatch(workspace,/onboardingStep/);
  assert.doesNotMatch(merchant,/onboardingStep=/);
@@ -40,6 +43,7 @@ test("legacy onboarding sidebar styling removed, editor/content styling preserve
  assert.match(layout,/\.pt-entity-thumb/);
  assert.match(style,/\.sc-merchant-settings/);
  assert.match(read("src/components/variant-editor.tsx"),/MediaField foundation/);
- assert.match(shell,/merchant\?modern:legacy/);
+ assert.match(workspace,/className="ui-root pt-shell"/);
+ assert.match(shell,/data-kind=\{kind\}/);
  assert.doesNotMatch(workspace,/className="(?:ka-|vt-|merchant-topic-)/);
 });
