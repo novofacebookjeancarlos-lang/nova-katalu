@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 17/12/2026 — ordem de camadas e autoridade do shell
+
+- Captura 1440 do artefato 17111255369, SHA 2652897a: header, rail e main empilhados; rail intercepta ações. O pós-processador declarava a ordem canônica somente nas folhas legadas, enquanto os chunks CSS novos podem chegar primeiro. Declarar a mesma ordem em cada folha da fundação sem reescrever seletores, tokens ou regras; reset crítico primeiro no lojista. Acrescentar teste de idempotência e preservação das regras legadas, geometria do rail e navegação SPA desktop. Preservar o Control e todos os layouts públicos; validação do novo SHA necessária.
+
 ## 17/12/2026 — PR #355, correção de regressões observadas na matriz
 
 - Logs dos jobs 154268928331 e 154268927968: suporte de desktop interceptava o botão Pedidos no mobile, e ações de produto/cliente perdiam visibilidade após rolagem; categorias e subcategorias têm ações homônimas. Wrapper responsivo fora do reset da fundação para suporte desktop, reposicionamento do popover nativo ao rolar/redimensionar, escopo semântico da ação de edição/exclusão no grupo correto. Manter Escape, light dismiss, foco, persistência e validações de autorização. Não alterar Control, checkout, SQL ou renderizadores públicos. Validação obrigatória no novo SHA.

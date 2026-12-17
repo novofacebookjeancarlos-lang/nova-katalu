@@ -77,7 +77,7 @@ jobs:
         run: npm run check:css:ratchet
       - name: Testes estruturais impactados
         if: ${{ !cancelled() }}
-        run: node --experimental-strip-types --test tests/merchant-admin-shell-unified.test.mjs tests/merchant-final-visual-regressions.test.mjs
+        run: node --experimental-strip-types --test tests/merchant-admin-shell-unified.test.mjs tests/merchant-final-visual-regressions.test.mjs tests/merchant-css-layer-order.test.mjs
       - name: Evidências
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

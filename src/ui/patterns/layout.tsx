@@ -40,7 +40,7 @@ function prepareInter(){
 /** Render-blocking critical styles are present in the server document, not injected after hydration. */
 export function AdminCriticalLinks({merchant=false}:{merchant?:boolean}={}){
  useEffect(()=>{prepareInter();},[]);
- return <><link data-admin-critical rel="stylesheet" blocking="render" href={criticalTokens}/><link data-admin-critical rel="stylesheet" blocking="render" href={criticalLayout}/>{merchant&&<><link data-admin-critical rel="stylesheet" blocking="render" href={criticalReset}/><link data-admin-critical rel="stylesheet" blocking="render" href={criticalShell}/><link data-admin-critical rel="stylesheet" blocking="render" href={criticalSurface}/></>}<link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></>;
+ return <>{merchant&&<link data-admin-critical rel="stylesheet" blocking="render" href={criticalReset}/>}<link data-admin-critical rel="stylesheet" blocking="render" href={criticalTokens}/><link data-admin-critical rel="stylesheet" blocking="render" href={criticalLayout}/>{merchant&&<><link data-admin-critical rel="stylesheet" blocking="render" href={criticalShell}/><link data-admin-critical rel="stylesheet" blocking="render" href={criticalSurface}/></>}<link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></>;
 }
 
 export function EntityIdentity({image,children,description}:{image:ReactNode;children:ReactNode;description?:ReactNode}){

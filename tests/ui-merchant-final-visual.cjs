@@ -243,7 +243,24 @@ async function assertScreenshot(page,section,mode,width){
       const bottom=page.locator("[data-shell-bottom]");
       await bottom.waitFor({state:"attached"});
       const mobile=width<1024;
-      if(!mobile){assert.equal(await bottom.isVisible(),false);await screenshot(page,mode+"-desktop-"+width);continue;}
+      if(!mobile){
+       assert.equal(await bottom.isVisible(),false);
+       const geometry=await page.evaluate(()=>{const shell=document.querySelector('.pt-shell[data-kind="merchant"]'),rail=document.querySelector("[data-shell-rail]"),main=document.querySelector("[data-shell-main]");return {display:getComputedStyle(shell).display,rail:rail.getBoundingClientRect().right,main:main.getBoundingClientRect().left};});
+       assert.equal(geometry.display,"grid","Desktop shell must remain a grid");
+       assert.ok(geometry.main>=geometry.rail-1,"Rail must not cover content "+JSON.stringify(geometry));
+       await screenshot(page,mode+"-desktop-"+width);
+       const rail=page.locator("[data-shell-rail]");
+       await rail.getByRole("button",{name:"Produtos",exact:true}).click();
+       await rail.getByRole("link",{name:"Produtos",exact:true}).click();
+       await page.waitForURL(/secao=produtos/);
+       await page.getByRole("heading",{name:"Produtos",exact:true}).waitFor();
+       const css=await auditLoadedMerchantCss(page);
+       console.log("DESKTOP_SPA_CSS",JSON.stringify({width,mode,...css}));
+       if(!css.nodes||css.changed.length)recordFailure(width,mode+"-desktop-spa-css",{changes:css.changed.slice(0,12)});
+       await page.goBack();await page.waitForURL(url=>!url.searchParams.has("secao"));
+       await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
+       continue;
+      }
       const products=bottom.getByRole("link",{name:"Produtos",exact:true});
       await products.waitFor({timeout:15000});
       assert.equal(await bottom.locator("[data-shell-tab]").count(),5);
