@@ -2,7 +2,7 @@ import {Link} from "@tanstack/react-router";
 import {ArrowRight,ArrowUpRight,CheckCircle2,Package,Plus,ShoppingBag,Tags} from "lucide-react";
 import {publicStoreDomain,storeAddress} from "../../lib/host-routing";
 import {money} from "../../lib/brand";
-import {ProductPhotoContent} from "../product-photo-content";
+import {ResilientImage} from "../../features/storefront/shared/resilient-image";
 import {UiIsland,CountValue,DashboardHero,DashboardPanel,DashboardRows,DashboardRow,Badge,State,Skeleton,Button,Notice,OrderProgress,CatalogBars} from "../../ui";
 import type {MerchantOverview} from "./use-merchant-overview";
 import {SalesSpotlight} from "./sales-spotlight";
@@ -23,7 +23,7 @@ export function Overview({summary,slug,published,storeName}:{summary:MerchantOve
  <Link className="pt-dashboard-link" to="/painel" search={{secao:!published?"produtos":"pedidos"}}>{!published?"Preparar publicação":"Ver pedidos"}<ArrowRight size={16} aria-hidden="true"/></Link>
  </DashboardPanel>
  <DashboardPanel title="Minha vitrine" description={visible+" produtos publicados"} action={<Badge tone={published?"success":"warning"}>{published?"Publicada":"Rascunho"}</Badge>}>
- <DashboardRows>{featured.map(p=><DashboardRow key={p.id} title={p.name} icon={<ProductPhotoContent src={p.photo}/>}/>)}</DashboardRows>
+ <DashboardRows>{featured.map(p=><DashboardRow key={p.id} title={p.name} icon={<ResilientImage sources={p.photo?[p.photo]:[]} alt="" loading="lazy" decoding="async" fallback={<Package size={18} aria-hidden="true"/>}/>}/>)}</DashboardRows>
  {!visible&&<State kind="empty" title="Adicione seus produtos" description="Prepare seu catálogo para começar a vender."/>}
  <Link className="pt-dashboard-link" to="/painel" search={{secao:"configuracao"}}>Personalizar vitrine<ArrowRight size={16} aria-hidden="true"/></Link>
  {published&&<a className="pt-dashboard-link" href={storeAddress(slug,import.meta.env.VITE_USELINK_BASE_DOMAIN?.trim()||publicStoreDomain)} target="_blank" rel="noopener noreferrer">Abrir vitrine publicada<ArrowUpRight size={16} aria-hidden="true"/></a>}

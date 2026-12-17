@@ -44,4 +44,8 @@ function MerchantNoticeStack({notices,dismiss}:{notices:Notice[];dismiss:(id:num
  </div>;
 }
 
-export {ActionFeedback} from "../../components/action-feedback";
+export function ActionFeedback({ message, kind, className }: { message: string; kind: Kind; className?: string }) {
+  const notify = useActionNotification();
+  useEffect(() => { if (message) notify(kind, message); }, [message, kind, notify]);
+  return message ? <p className={className} data-error={kind === "error"} role={kind==="error"?"alert":"status"}>{message}</p> : null;
+}

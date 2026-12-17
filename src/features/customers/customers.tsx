@@ -1,5 +1,6 @@
 import {useActionLock} from "../../lib/action-lock";
-import {ActionFeedback} from "../../components/action-feedback";
+import {ActionFeedback} from "../../ui/primitives/surface";
+import {useActionNotification as useFeedbackNotification} from "../../lib/action-feedback-state";
 import { ResilientImage } from "../storefront/shared/resilient-image";
 import { UiIsland, Button, Card, DataList, Field, Input, PageHeader, State, Dialog, Stack, Skeleton } from "../../ui";
 import { EntityIdentity, WorkspaceActions, WorkspaceForm, ActionMenu } from "../../ui/patterns/layout";
@@ -14,6 +15,7 @@ import { exportCustomers } from "./export-customers";
 type Customer = { id: string; name: string; phone: string | null; email: string | null };
 
 export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: string; orders: Order[] }) {
+  const feedbackNotify=useFeedbackNotification();
   const [rows, setRows] = useState<Customer[]>();
   const [editing, setEditing] = useState<Customer>();
   const [formOpen, setFormOpen] = useState(false);
@@ -88,8 +90,8 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
   const customerOrders = history ? orders.filter(order => order.customer_id === history.id) : [];
   return <UiIsland><Stack>
     <PageHeader title="Clientes" description="Localize clientes, atualize contatos e consulte pedidos vinculados." action={<WorkspaceActions><Button busy={busy&&operation==="export"} disabled={busy} onClick={()=>void download()}>{exported?"Exportado":"Exportar CSV"}</Button><Button variant="primary" onClick={()=>{setEditing(undefined);setError("");setFormOpen(true);}}>Novo cliente</Button></WorkspaceActions>}/>
-    <ActionFeedback kind="success" className="ui-muted" message={notice}/>
-    {!formOpen&&!deletion&&<ActionFeedback kind="error" className="ui-field-error" message={error}/>}
+    <ActionFeedback notify={feedbackNotify} kind="success" className="ui-muted" message={notice}/>
+    {!formOpen&&!deletion&&<ActionFeedback notify={feedbackNotify} kind="error" className="ui-field-error" message={error}/>}
     <Card><WorkspaceForm role="search" aria-label="Busca de clientes da loja" onSubmit={event=>{event.preventDefault();setFilter(search.trim());}}><Field label="Buscar por nome"><Input type="search" placeholder="Nome do cliente" value={search} onChange={event=>setSearch(event.target.value)} maxLength={120}/></Field><WorkspaceActions><Button type="submit">Buscar</Button>{filter&&<Button onClick={()=>{setSearch("");setFilter("");}}>Limpar busca</Button>}</WorkspaceActions></WorkspaceForm>
       {!rows?<Skeleton label="Carregando clientes"/>:!rows.length?<State kind="empty" title="Nenhum cliente encontrado." description="Cadastre um contato ou ajuste a busca."/>:<div role="region" aria-label="Tabela de clientes"><DataList caption="Clientes da loja" rows={rows} rowKey={customer=>customer.id} columns={[
         {key:"name",label:"Nome",render:customer=><EntityIdentity image={customer.name.trim().charAt(0).toLocaleUpperCase("pt-BR")||"?"}>{customer.name}</EntityIdentity>},
@@ -102,13 +104,13 @@ export function Customers({ db, shop, orders }: { db: SupabaseClient; shop: stri
       <Field label="Nome"><Input name="name" required maxLength={120} defaultValue={editing?.name}/></Field>
       <Field label="Telefone"><Input name="phone" type="tel" maxLength={25} defaultValue={editing?.phone??""}/></Field>
       <Field label="E-mail"><Input name="email" type="email" maxLength={254} defaultValue={editing?.email??""}/></Field>
-      <ActionFeedback kind="error" className="ui-field-error" message={error}/><WorkspaceActions><Button disabled={busy} onClick={()=>setFormOpen(false)}>Cancelar</Button><Button type="submit" variant="primary" busy={busy&&operation==="save"} disabled={busy}>{busy?"Salvando…":"Salvar cliente"}</Button></WorkspaceActions>
+      <ActionFeedback notify={feedbackNotify} kind="error" className="ui-field-error" message={error}/><WorkspaceActions><Button disabled={busy} onClick={()=>setFormOpen(false)}>Cancelar</Button><Button type="submit" variant="primary" busy={busy&&operation==="save"} disabled={busy}>{busy?"Salvando…":"Salvar cliente"}</Button></WorkspaceActions>
     </WorkspaceForm></Dialog>}
     {history&&<Dialog open title="Histórico de pedidos" description={history.name} onClose={()=>setHistory(undefined)}>
       {customerOrders.length?<Stack>{customerOrders.map(order=><Card key={order.id} title={order.order_code?"#"+order.order_code:"Pedido sem código"} description={new Date(order.created_at).toLocaleDateString("pt-BR")+" · "+orderStatus(order)}>
         {order.items.map((item,index)=><EntityIdentity key={item.variant+index} image={<ResilientImage sources={item.photo?[item.photo]:[]} alt="" loading="lazy" className="pt-entity-image" fallback={<Package aria-hidden="true"/>}/>}>{item.name}{item.label!=="Padrão"?" · "+item.label:""}</EntityIdentity>)}<strong>{money(order.total_cents)}</strong>
       </Card>)}</Stack>:<p>Nenhum pedido vinculado ao contato foi carregado no painel.</p>}<Button onClick={()=>setHistory(undefined)}>Voltar</Button>
     </Dialog>}
-    {deletion&&<Dialog open title="Excluir cliente" description={deletion.name} busy={busy} onClose={()=>setDeletion(undefined)}><p>Confirme a exclusão desse contato da lista da loja.</p><ActionFeedback kind="error" className="ui-field-error" message={error}/><WorkspaceActions><Button disabled={busy} onClick={()=>setDeletion(undefined)}>Cancelar</Button><Button variant="danger" busy={busy&&operation==="delete"} disabled={busy} onClick={()=>void remove(deletion)}>{busy?"Excluindo…":"Excluir contato"}</Button></WorkspaceActions></Dialog>}
+    {deletion&&<Dialog open title="Excluir cliente" description={deletion.name} busy={busy} onClose={()=>setDeletion(undefined)}><p>Confirme a exclusão desse contato da lista da loja.</p><ActionFeedback notify={feedbackNotify} kind="error" className="ui-field-error" message={error}/><WorkspaceActions><Button disabled={busy} onClick={()=>setDeletion(undefined)}>Cancelar</Button><Button variant="danger" busy={busy&&operation==="delete"} disabled={busy} onClick={()=>void remove(deletion)}>{busy?"Excluindo…":"Excluir contato"}</Button></WorkspaceActions></Dialog>}
   </Stack></UiIsland>;
 }

@@ -1,5 +1,6 @@
 import {useActionLock} from "../../lib/action-lock";
-import { ActionFeedback } from "../../components/action-feedback";
+import {ActionFeedback} from "../../ui/primitives/surface";
+import {useActionNotification as useFeedbackNotification} from "../../lib/action-feedback-state";
 import { countDistinctPhotos,type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import {readOperationalDecision} from "../../features/commerce/operational-authority.ts";
 import {commercialMessages} from "../../features/commerce/operation-contract.ts";
@@ -24,6 +25,7 @@ function ImportProductPreview({name,file}:{name:string;file?:File}) {
 export function CatalogImport({ db, shop, refresh, limits }: {
   db: SupabaseClient; shop: string; limits: MerchantLimits; refresh: () => Promise<void>;
 }) {
+  const feedbackNotify=useFeedbackNotification();
   const [filename, setFilename] = useState("");
   const [operation,setOperation]=useState<string|null>(null);
   const [backup, setBackup] = useState<Awaited<ReturnType<typeof readBackup>>>();
@@ -186,7 +188,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
         <WorkspaceActions><Button disabled={busy} onClick={()=>{if(operation)void cancelImportImages(db,shop,operation).catch(()=>false);setOperation(null);setBackup(undefined);setUploaded(new Map());setError("");setProgress("");}}>Trocar arquivo</Button>
         <Button variant="primary" busy={busy} feedback={{busyLabel:"Importando…",errorLabel:"Tentar novamente",failed:!!error}} onClick={()=>void run()}><Upload aria-hidden="true"/>Importar catálogo</Button></WorkspaceActions>
       </>}
-      <p className="ui-muted" role="status">{progress}</p><ActionFeedback kind="error" className="ui-field-error" message={error}/>
+      <p className="ui-muted" role="status">{progress}</p><ActionFeedback notify={feedbackNotify} kind="error" className="ui-field-error" message={error}/>
     </Card>
   </Stack></UiIsland>;
 }

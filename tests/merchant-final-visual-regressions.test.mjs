@@ -7,7 +7,10 @@ test("shared secure entity thumbnail shows image or stable fallback",()=>{
  const component=source("src/ui/vitrina/product-thumbnail.tsx");
  const style=source("src/ui/vitrina/product-thumbnail.css");
  assert.match(component,/ProductPhotoContent/);
- assert.match(source("src/components/product-photo-content.tsx"),/ResilientImage/);
+ assert.match(component,/ResilientImage/);
+ const overview=source("src/components/merchant/overview.tsx");
+ assert.match(overview,/ResilientImage sources=\{p\.photo\?\[p\.photo\]:\[\]\}/);
+ assert.doesNotMatch(overview,/ui\/vitrina\/product-thumbnail|product-photo-content/);
  const image=source("src/features/storefront/shared/resilient-image.tsx");
  const mediaState=source("src/features/storefront/shared/media-state.ts");
  assert.match(mediaState,/usePrivatePreviewState/);

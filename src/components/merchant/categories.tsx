@@ -1,5 +1,6 @@
 import {useActionLock} from "../../lib/action-lock";
-import { ActionFeedback } from "../../components/action-feedback";
+import {ActionFeedback} from "../../ui/primitives/surface";
+import {useActionNotification as useFeedbackNotification} from "../../lib/action-feedback-state";
 import { useMemo, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Pencil, Trash2, Tags } from "lucide-react";
@@ -16,6 +17,7 @@ export function Categories({ db, shop, categories, products, productCountsReady,
   db: SupabaseClient; shop: string; categories: Category[]; products: (Pick<MerchantProduct,"category_id"|"photos"> & { variants: Pick<MerchantProduct["variants"][number],"photo">[] })[]; productCountsReady: boolean;
   removeCategory:(id:string)=>void; refresh: () => Promise<boolean>; notify: (message: string) => void;
 }) {
+  const feedbackNotify=useFeedbackNotification();
   const [search, setSearch] = useState("");
   const [action, setAction] = useState<{ type: "new" } | { type: "edit" | "delete"; category: Category }>();
   const [busy, setBusy] = useState(false);
@@ -103,7 +105,7 @@ export function Categories({ db, shop, categories, products, productCountsReady,
             </div>
           </div>
         </>}
-        <ActionFeedback kind="error" className="ui-field-error" message={error}/>
+        <ActionFeedback notify={feedbackNotify} kind="error" className="ui-field-error" message={error}/>
         <WorkspaceActions><Button disabled={busy||uploading} onClick={()=>setAction(undefined)}>Cancelar</Button><Button type="submit" variant={action.type==="delete"?"danger":"primary"} busy={busy} disabled={uploading}>{busy?(action.type==="delete"?"Excluindo…":"Salvando…"):action.type==="delete"?"Excluir":"Salvar categoria"}</Button></WorkspaceActions>
       </WorkspaceForm>
     </Dialog>}
