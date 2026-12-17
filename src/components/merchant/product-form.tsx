@@ -215,7 +215,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         </motion.div>)}</AnimatePresence>
         {photoCount>currentPhotoLimit&&<InlineStatus tone="warning">Você tem {photoCount} fotos, mas sua loja permite exibir {currentPhotoLimit}. As excedentes permanecem salvas e privadas. Fale com o parceiro para ampliar o limite.</InlineStatus>}
         {remainingPhotos===0&&<p>Limite de fotos atingido. Fale com o parceiro para solicitar mais fotos.</p>}
-        {remainingPhotos > 0 && <div className="pt-editor-media"><MediaField foundation db={db} shop={shop} area="product" count={remainingPhotos} onUploadChange={updateUploads}
+        {remainingPhotos > 0 && <div className="pt-editor-media"><MediaField db={db} shop={shop} area="product" count={remainingPhotos} onUploadChange={updateUploads}
           onUploaded={urls => change("photos", current => [...new Set([...current, ...urls])])} /></div>}
         </div>
       </fieldset>

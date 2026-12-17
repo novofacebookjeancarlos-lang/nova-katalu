@@ -42,7 +42,12 @@ test("legacy onboarding sidebar styling removed, editor/content styling preserve
  assert.match(layout,/\.pt-variant-grid/);
  assert.match(layout,/\.pt-entity-thumb/);
  assert.match(style,/\.sc-merchant-settings/);
- assert.match(read("src/components/variant-editor.tsx"),/MediaField foundation/);
+ assert.match(read("src/components/variant-editor.tsx"),/<MediaField\s/);
+ const upload=read("src/components/media-field.tsx");
+ assert.match(upload,/className="pt-editor-upload"/);
+ assert.match(upload,/className="pt-editor-upload-control"/);
+ assert.doesNotMatch(upload,/media-field\.css|media-upload|media-picker|foundation\?/);
+ assert.equal(existsSync(new URL("../src/components/media-field.css",import.meta.url)),false);
  assert.match(workspace,/className="ui-root pt-shell"/);
  assert.match(shell,/data-kind=\{kind\}/);
  assert.doesNotMatch(workspace,/className="(?:ka-|vt-|merchant-topic-)/);

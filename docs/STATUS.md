@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 17/12/2026 — retirada de dependências comprovadas de upload e frete
+
+- Evidência do artefato oficial `17108204449` (SHA a58cbfa334a3015f999ee25287845ba6dbe17055): oito consumidores de MediaField, todos exclusivos do painel e usando foundation. Remoção do ramo visual antigo e do CSS de upload; todos os consumidores usam a apresentação já aprovada. Fluxo de upload, formatos, limites, progresso e callbacks preservados. Frete importa diretamente o hook sem CSS. `merchant-tables.css`: remover somente bloco de seletores antigos do lojista, sem referências nos componentes em `completeInventory`; manter regras genéricas e shop-banner. Prévia pública e fontes preservadas. Inventário de base: offscale 114, candidato intermediário 114; limite 93 mantido, dívida em CSS público, recuperação de rotas e checkout compartilhado não será mascarada. Ainda não há autorização para publicar.
+
 ## 17/12/2026 — PR #355, continuidade estrutural
 
 - `ActionFeedback` integrado à primitiva de superfície com fila existente injetada pelo consumidor; miniatura do Dashboard reutiliza `ResilientImage` diretamente. Dois TSX avulsos removidos, sem inclusão em lista de exceção. Wrapper legado de miniatura preservado. Notificações de lojista renderizadas pela fundação, CSS crítico em `AdminCriticalLinks`; removidos dois imports CSS novos de `__root.tsx` e z-index arbitrário. Shell do lojista separado do módulo visual do Control, sem mudar a geometria ou comportamento aprovado. Nenhuma alteração de banco ou loja pública.

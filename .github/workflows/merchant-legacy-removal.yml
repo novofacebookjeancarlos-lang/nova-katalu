@@ -43,7 +43,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           set -e
-          for name in merchant-operations.css workspace-list.css settings-forms.css; do
+          for name in merchant-operations.css workspace-list.css settings-forms.css media-field.css; do
             echo "Arquivo removido: $name" | tee -a artifacts/merchant-legacy/deleted-css-consumers.txt
             if git grep -n -F "$name" "$HEAD_SHA" -- src public vite.config.ts; then
               echo "Consumidor encontrado: $name" | tee -a artifacts/merchant-legacy/deleted-css-consumers.txt

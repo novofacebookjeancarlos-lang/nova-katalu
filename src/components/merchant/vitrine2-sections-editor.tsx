@@ -179,7 +179,7 @@ export function Vitrine2SectionsEditor({
                   <span><Image size={21} aria-hidden="true"/> Sem banner para {device.title.toLowerCase()}</span>}
               </div>
               <div className="pt-editor-media-actions">
-                <MediaField foundation db={db} shop={catalog.id} area="product"
+                <MediaField db={db} shop={catalog.id} area="product"
                   label={image?"Trocar banner":"Adicionar banner"}
                   onUploadChange={busy=>onUploadChange("v2-"+position.id+"-"+device.id,busy)}
                   onUploaded={urls=>{if(urls[0])saveBanner(position.id,device.id,urls[0]);}}/>
@@ -229,7 +229,7 @@ export function Vitrine2SectionsEditor({
             <strong>{category.name}</strong>
             <small className="pt-editor-note">{saved?"Capa personalizada":preview?"Imagem de produto (automática)":"Sem imagem"}</small>
             <div className="pt-editor-media-actions">
-              <MediaField foundation db={db} shop={catalog.id} area="product"
+              <MediaField db={db} shop={catalog.id} area="product"
                 label={saved?"Trocar capa":"Enviar capa"}
                 onUploadChange={active=>onUploadChange("v2-cover-"+category.id,active)}
                 onUploaded={urls=>{if(urls[0])void saveCover(category,urls[0]);}}/>

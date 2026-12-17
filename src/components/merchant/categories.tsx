@@ -99,7 +99,7 @@ export function Categories({ db, shop, categories, products, productCountsReady,
               <div className="pt-editor-category-image">{photo?<PreviewImage className="pt-editor-media-image" src={photo} alt="Foto selecionada da categoria"/>:<Tags aria-hidden="true"/>}</div>
               <div className="pt-editor-stack">
                 <small className="pt-editor-note">A foto acompanha a categoria nos layouts da loja.</small>
-                {busy?<span role="status">Salvando categoria…</span>:<MediaField foundation db={db} shop={shop} area="product" count={1} label={photo?"Trocar foto":"Adicionar foto"} onUploadChange={setUploading} onUploaded={urls=>{if(urls[0])setPhoto(urls[0]);}}/>}
+                {busy?<span role="status">Salvando categoria…</span>:<MediaField db={db} shop={shop} area="product" count={1} label={photo?"Trocar foto":"Adicionar foto"} onUploadChange={setUploading} onUploaded={urls=>{if(urls[0])setPhoto(urls[0]);}}/>}
                 {photo&&<Button disabled={busy||uploading} onClick={()=>setPhoto(null)}><Trash2 size={16} aria-hidden="true"/>Remover foto</Button>}
               </div>
             </div>
