@@ -1,8 +1,8 @@
 import { UiIsland, Button, Card, Badge, Choice, DataList, Field, Input, Select, PageHeader, Skeleton, State, Dialog, Stack } from "../../ui";
 import { EntityIdentity, WorkspaceActions, ActionMenu } from "../../ui/patterns/layout";
 import { ResilientImage } from "../../features/storefront/shared/resilient-image";
-import { useActionNotification } from "../../ui/vitrina/action-feedback";
-import {useActionLock} from "../../ui/vitrina/primitives";
+import { useActionNotification } from "../../lib/action-feedback-state";
+import {useActionLock} from "../../lib/action-lock";
 import type { MerchantLimits } from "../../features/platform-subscription/merchant-limits";
 import { productPhotoSources } from "../../lib/product-photo";
 import { userErrorMessage } from "../../lib/user-errors";

@@ -82,7 +82,7 @@ export function ClassicoSectionsEditor({
             <strong>{category.name}</strong>
             <small className="pt-editor-note">{cover ? "Capa definida" : firstSource ? "Capa automática de produto" : "Sem imagem disponível"}</small>
             <div className="pt-editor-media-actions">
-              <MediaField foundation db={db} shop={catalog.id} area="product"
+              <MediaField db={db} shop={catalog.id} area="product"
                 label={cover ? "Substituir imagem" : "Enviar imagem"}
                 onUploadChange={busy => onUploadChange("classic-cover-upload-" + category.id, busy)}
                 onUploaded={urls => { if (urls[0]) void saveCover(category, urls[0]); }}/>
@@ -109,7 +109,7 @@ export function ClassicoSectionsEditor({
         <PreviewImage className="pt-editor-media-image" src={current[key]} alt={title}/>
       </div>}
       <div className="pt-editor-media-actions">
-        <MediaField foundation db={db} shop={catalog.id} area="product"
+        <MediaField db={db} shop={catalog.id} area="product"
           label={current?.[key] ? "Trocar banner" : "Enviar banner"}
           onUploadChange={busy => onUploadChange("classic-" + key, busy)}
           onUploaded={urls => { if(urls[0]) save({[key]:urls[0]}); }}/>

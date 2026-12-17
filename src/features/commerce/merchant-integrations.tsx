@@ -2,7 +2,7 @@ import { oauthFailure,oauthMessages } from "./oauth-feedback";
 import { apiError, UserError, userErrorMessage } from "../../lib/user-errors";
 import { UiIsland, Stack, PageHeader, Card, Button, Badge, Skeleton, Dialog, InlineNotice } from "../../ui";
 import { WorkspaceActions } from "../../ui/patterns/layout";
-import {useActionLock } from "../../ui/vitrina/primitives";
+import {useActionLock } from "../../lib/action-lock";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowUpRight, AlertCircle, CheckCircle2, Link2, RefreshCw, ShieldCheck } from "lucide-react";
 

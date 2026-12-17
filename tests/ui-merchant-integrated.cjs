@@ -11,6 +11,8 @@ const {stockWriteJourney,orderWriteJourney}=require("./merchant-operations-write
 const {remainingRequest,remainingApi}=require("./fixtures/merchant-remaining-write-fixture.cjs");
 const remaining=require("./merchant-remaining-write-journey.cjs");
 const services=require("./merchant-services-write-journey.cjs");
+const {auditLoadedMerchantCss,installMerchantBootAudit}=require("./merchant-visual-isolation.cjs");
+const actualCssAudits=[];
 
 const port=4281;
 const origin="http://127.0.0.1:"+port;
@@ -68,7 +70,7 @@ function makeFixtures(mode){
   nextDueOn:"2099-01-15",financialStatus:"active",syncReview:false,recurrencePending:false,
   cancellation:null,operations:[],invoices:[{payment_id:"pay_demo_real",provider_status:"RECEIVED",result:"applied",amount_cents:1990,refund_done_cents:0,due_on:"2026-12-06",lines:[{offerCode:"plan.storefront.base",quantity:1,allocatedCents:1990}]}]};
  return {store,products,orders,customers,offers,commercial,finance,
-  stores:[store],categories:[{id:"category-1",name:"Camisas"},{id:"category-2",name:"Blusas"},{id:"category-3",name:"Acessórios sem foto"}],
+  stores:[store],categories:[{id:"category-1",name:"Camisas",subcategories:[{id:"subcategory-1",name:"Linho",category_id:"category-1"}]},{id:"category-2",name:"Blusas"},{id:"category-3",name:"Acessórios sem foto"}],
   stock_adjustments:[{id:"adj1",variant_id:"variant-1",delta:2,balance:7,reason:"Reposição",created_at:"2026-12-04T10:00:00Z"}],
   subscriptions:[{store_id:storeId,status:"active",paid_until:"2099-01-15"}],
   catalog_expenses:[{id:"expense-1",description:"Embalagens",amount_cents:15000,due_date:"2099-01-10",paid_date:null}],
@@ -85,6 +87,7 @@ function makeFixtures(mode){
 const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--host","127.0.0.1","--port",String(port),"--strictPort"],{env:{...process.env,VITE_SUPABASE_URL:"https://vitrina-test.supabase.co",VITE_SUPABASE_PUBLISHABLE_KEY:"test-key"},stdio:"inherit"});
 let browser;const report=[];
 async function fixtures(page,data,calls,errors){
+ await installMerchantBootAudit(page);
  const guard=handler=>async route=>{try{await handler(route);}catch(error){const detail=`Fixture ${route.request().method()} ${new URL(route.request().url()).pathname}: ${error.stack||error}`;errors.push(detail);console.error(detail);await route.fulfill({status:500,json:{message:"Fixture contract violation"}}).catch(()=>{});}};
  await page.addInitScript(user=>localStorage.setItem("sb-vitrina-test-auth-token",JSON.stringify({access_token:"test-token",token_type:"bearer",refresh_token:"test",expires_at:Math.floor(Date.now()/1000)+3600,user})),owner);
  await page.route("**/*",route=>{const url=new URL(route.request().url());return url.origin===origin||url.origin==="https://vitrina-test.supabase.co"?route.fallback():route.abort();});
@@ -112,9 +115,19 @@ async function fixtures(page,data,calls,errors){
 async function ready(page,section){
  await page.goto(origin+"/painel?secao="+section);await page.locator('[data-workspace-loading="false"]').waitFor({timeout:30000});
 }
+const residualVisualClasses=new Set();
 async function capture(page,width,section,stage){
  await page.evaluate(()=>document.fonts.ready);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,"overflow "+section+" "+stage);
  await page.screenshot({path:path.join(output,width+"-"+section+"-"+stage+".png"),fullPage:true,animations:"disabled"});
+ if(new URL(page.url()).pathname==="/painel"){
+  const audit=await auditLoadedMerchantCss(page);
+  const boot=await page.evaluate(()=>window.__merchantBootAudit??[]);
+  actualCssAudits.push({width,section,stage,boot,...audit});
+  fs.writeFileSync(path.join(output,"actual-css-isolation.json"),JSON.stringify(actualCssAudits,null,2));
+  const residual=await page.evaluate(()=>{const hits=[];const old=/^(?:vt|ka|kd|kt|km|kl|kat|ss|vs|first|commercial|merchant|appearance|orders|cl|sg|v2|vitrina)-|^katalu-admin$|^sr-only$/;function visit(root){for(const el of root.children??[]){if(el.matches("[data-layout-boundary],[data-layout-bag],[data-zoom-owner]"))continue;for(const cls of el.classList)if(old.test(cls))hits.push(cls);if(el.shadowRoot)visit(el.shadowRoot);visit(el);}}visit(document.body);return [...new Set(hits)].sort();});
+  for(const name of residual)residualVisualClasses.add(name);
+  fs.writeFileSync(path.join(output,"residual-visual-classes.json"),JSON.stringify([...residualVisualClasses].sort(),null,2));
+ }
 }
 (async()=>{
  fs.mkdirSync(output,{recursive:true});
@@ -132,17 +145,17 @@ async function capture(page,width,section,stage){
     await capture(page,width,section,"listagem");
     if(section==="produtos"){
      await page.getByRole("checkbox",{name:"Selecionar Camisa Linho Areia"}).check();await page.getByRole("button",{name:"Editar em massa"}).waitFor();await page.getByRole("button",{name:"Limpar",exact:true}).click();
-     const action=page.getByLabel("Ações de Camisa Linho Areia",{exact:true});await action.click();await page.getByRole("button",{name:"Arquivar",exact:true}).waitFor();await page.keyboard.press("Escape");await page.getByRole("button",{name:"Arquivar",exact:true}).waitFor({state:"hidden"});
+     const action=page.getByRole("button",{name:"Ações de Camisa Linho Areia",exact:true});await action.click();await page.getByRole("button",{name:"Arquivar",exact:true}).waitFor();await page.keyboard.press("Escape");await page.getByRole("button",{name:"Arquivar",exact:true}).waitFor({state:"hidden"});
      await page.getByRole("link",{name:"Novo produto",exact:true}).last().click();await page.getByRole("heading",{name:"Novo produto",exact:true}).waitFor();await capture(page,width,section,"cadastro");assert.equal(await page.locator("[data-product-editor] fieldset[data-section]:visible").count(),1,"Uma única etapa do editor visível");const next=page.getByRole("button",{name:"Próximo",exact:true});await next.click();await page.locator('[data-section="photos"]:visible').waitFor();assert.equal(await page.locator("[data-product-editor] fieldset[data-section]:visible").count(),1);await capture(page,width,section,"fotos");
      row.writes=await productWriteJourney(page,data,calls,storeId,ready,stage=>capture(page,width,section,stage));
     }else if(section==="categorias"){
      await page.getByRole("button",{name:"Nova categoria"}).click();let dialog=page.getByRole("dialog",{name:"Nova categoria"});await dialog.waitFor();await dialog.getByLabel("Nome").fill("Categoria QA");await capture(page,width,section,"nova");await dialog.getByRole("button",{name:"Salvar categoria"}).click();await dialog.waitFor({state:"hidden"});await page.getByText("Categoria QA",{exact:true}).waitFor();assert.ok(calls.some(x=>x.key==="commercial_category_mutation"&&x.p.category_name==="Categoria QA"&&x.p.shop===storeId));
-     await page.getByLabel("Gerenciar Categoria QA",{exact:true}).click();await page.getByRole("button",{name:"Editar",exact:true}).click();dialog=page.getByRole("dialog",{name:"Editar categoria"});await dialog.getByLabel("Nome").fill("Categoria QA editada");await dialog.getByRole("button",{name:"Salvar categoria"}).click();await page.getByText("Categoria QA editada",{exact:true}).waitFor();await ready(page,section);await table.getByText("Categoria QA editada",{exact:true}).waitFor();
-     await page.getByLabel("Gerenciar Categoria QA editada",{exact:true}).click();await page.getByRole("button",{name:"Excluir",exact:true}).click();dialog=page.getByRole("dialog",{name:"Excluir categoria"});await dialog.getByRole("button",{name:"Excluir",exact:true}).click();await dialog.waitFor({state:"hidden"});await table.getByText("Categoria QA editada",{exact:true}).waitFor({state:"hidden"});assert.ok(calls.some(x=>x.key==="commercial_category_mutation"&&x.p.mutation==="delete"&&x.p.shop===storeId));await ready(page,section);await table.waitFor();assert.equal(await table.getByText("Categoria QA editada",{exact:true}).count(),0);row.writes={create:true,edit:true,delete:true,persistedAfterReload:true};
+     await page.getByRole("button",{name:"Gerenciar Categoria QA",exact:true}).click();await page.getByRole("group",{name:"Gerenciar Categoria QA",exact:true}).getByRole("button",{name:"Editar",exact:true}).click();dialog=page.getByRole("dialog",{name:"Editar categoria"});await dialog.getByLabel("Nome").fill("Categoria QA editada");await dialog.getByRole("button",{name:"Salvar categoria"}).click();await page.getByText("Categoria QA editada",{exact:true}).waitFor();await ready(page,section);await table.getByText("Categoria QA editada",{exact:true}).waitFor();
+     await page.getByRole("button",{name:"Gerenciar Categoria QA editada",exact:true}).click();await page.getByRole("group",{name:"Gerenciar Categoria QA editada",exact:true}).getByRole("button",{name:"Excluir",exact:true}).click();dialog=page.getByRole("dialog",{name:"Excluir categoria"});await dialog.getByRole("button",{name:"Excluir",exact:true}).click();await dialog.waitFor({state:"hidden"});await table.getByText("Categoria QA editada",{exact:true}).waitFor({state:"hidden"});assert.ok(calls.some(x=>x.key==="commercial_category_mutation"&&x.p.mutation==="delete"&&x.p.shop===storeId));await ready(page,section);await table.waitFor();assert.equal(await table.getByText("Categoria QA editada",{exact:true}).count(),0);row.writes={create:true,edit:true,delete:true,persistedAfterReload:true};
     }else{
      await page.getByRole("button",{name:"Novo cliente"}).click();let dialog=page.getByRole("dialog",{name:"Novo cliente"});await dialog.getByLabel("Nome").fill("Contato QA");await dialog.getByLabel("Telefone").fill("62999999999");await capture(page,width,section,"novo");await dialog.getByRole("button",{name:"Salvar cliente"}).click();await page.getByText("Contato QA",{exact:true}).waitFor();assert.ok(calls.some(x=>x.key==="customers"&&x.method==="POST"&&x.p.store_id===storeId));
-     await page.getByLabel("Gerenciar Contato QA",{exact:true}).click();await page.getByRole("button",{name:"Editar",exact:true}).click();dialog=page.getByRole("dialog",{name:"Editar cliente"});await dialog.getByLabel("Nome").fill("Contato QA editado");await dialog.getByRole("button",{name:"Salvar cliente"}).click();await page.getByText("Contato QA editado",{exact:true}).waitFor();await ready(page,section);await table.getByText("Contato QA editado",{exact:true}).waitFor();
-     await page.getByLabel("Gerenciar Contato QA editado",{exact:true}).click();await page.getByRole("button",{name:"Excluir",exact:true}).click();dialog=page.getByRole("dialog",{name:"Excluir cliente"});await dialog.getByRole("button",{name:"Excluir contato"}).click();await dialog.waitFor({state:"hidden"});await table.getByText("Contato QA editado",{exact:true}).waitFor({state:"hidden"});assert.ok(calls.some(x=>x.key==="customers"&&x.method==="DELETE"));await ready(page,section);await table.waitFor();assert.equal(await table.getByText("Contato QA editado",{exact:true}).count(),0);row.writes={create:true,edit:true,delete:true,persistedAfterReload:true};
+     await page.getByRole("button",{name:"Gerenciar Contato QA",exact:true}).click();await page.getByRole("group",{name:"Gerenciar Contato QA",exact:true}).getByRole("button",{name:"Editar",exact:true}).click();dialog=page.getByRole("dialog",{name:"Editar cliente"});await dialog.getByLabel("Nome").fill("Contato QA editado");await dialog.getByRole("button",{name:"Salvar cliente"}).click();await page.getByText("Contato QA editado",{exact:true}).waitFor();await ready(page,section);await table.getByText("Contato QA editado",{exact:true}).waitFor();
+     await page.getByRole("button",{name:"Gerenciar Contato QA editado",exact:true}).click();await page.getByRole("group",{name:"Gerenciar Contato QA editado",exact:true}).getByRole("button",{name:"Excluir",exact:true}).click();dialog=page.getByRole("dialog",{name:"Excluir cliente"});await dialog.getByRole("button",{name:"Excluir contato"}).click();await dialog.waitFor({state:"hidden"});await table.getByText("Contato QA editado",{exact:true}).waitFor({state:"hidden"});assert.ok(calls.some(x=>x.key==="customers"&&x.method==="DELETE"));await ready(page,section);await table.waitFor();assert.equal(await table.getByText("Contato QA editado",{exact:true}).count(),0);row.writes={create:true,edit:true,delete:true,persistedAfterReload:true};
     }
     row.ok=true;
    }catch(e){row.error=String(e.stack||e);console.error("INTEGRATED_FAILURE",width,section,row.error);await page.screenshot({path:path.join(output,width+"-"+section+"-error.png")}).catch(()=>{});}finally{row.errors=errors.splice(0);if(row.errors.length)row.ok=false;report.push(row);fs.writeFileSync(path.join(output,"report.json"),JSON.stringify(report,null,2));}
@@ -158,7 +171,7 @@ async function capture(page,width,section,stage){
  }
  // Test every enabled destination in both sales modes, retaining business feature gates.
  const destinations={
-  common:[["visao-geral","Visão geral"],["configurar-loja",null],["configuracao","Aparência"],["produtos","Produtos"],["categorias","Categorias"],["estoque","Estoque"],["importar","Importar produtos"],["compras","Compras e fornecedores"],["pedidos","Pedidos"],["catalogo-pedidos","Pedidos"],["loja-pedidos","Pedidos"],["clientes","Clientes"],["dominio","Domínio próprio"],["previa","Minha vitrine"]],
+  common:[["visao-geral","Visão geral"],["configurar-loja",null],["configuracao","Personalizar loja"],["produtos","Produtos"],["categorias","Categorias"],["estoque","Estoque"],["importar","Importar produtos"],["compras","Compras e fornecedores"],["pedidos","Pedidos"],["catalogo-pedidos","Pedidos"],["loja-pedidos","Pedidos"],["clientes","Clientes"],["dominio","Domínio próprio"],["previa","Minha vitrine"]],
   catalog:[["catalogo-config","Pagamento e recebimento pelo WhatsApp"],["faturamento","Financeiro do catálogo"]],
   storefront:[["loja-config","Meios de pagamento da loja virtual"],["loja-frete","Frete e retirada"],["loja-integracoes","Integrações"],["marketing",null],["faturamento","Vendas confirmadas"],["contas-pagar","Financeiro do catálogo"]]
  };
@@ -196,5 +209,10 @@ async function capture(page,width,section,stage){
   }
   await context.close();
  }
+ console.log("MERCHANT_RESIDUAL_CLASSES",JSON.stringify([...residualVisualClasses].sort()));
+ assert.equal(residualVisualClasses.size,0,"Classes visuais antigas ainda renderizadas no painel: "+[...residualVisualClasses].join(", "));
+ const cssFailures=actualCssAudits.filter(x=>!x.nodes||x.globalLegacySheet||x.changed.length||!x.boot.length||x.boot.some(row=>row.rawLoading||row.display==="none"||!row.font.includes("Inter")||row.width!==x.width||row.critical.length<5||row.critical.some(loaded=>!loaded)));
+ console.log("ACTUAL_CSS_AUDIT",JSON.stringify({captures:actualCssAudits.length,failures:cssFailures.map(x=>({width:x.width,section:x.section,stage:x.stage,changes:x.changed.length,first:x.changed.slice(0,3)}))}));
+ assert.ok(actualCssAudits.length>0&&!cssFailures.length,"CSS real interferiu no painel: consulte actual-css-isolation.json");
  console.log("INTEGRATED_REPORT",JSON.stringify(report));const expected=widths.length*(5+destinations.common.length*2+destinations.catalog.length+destinations.storefront.length+2);assert.ok(report.length===expected&&report.every(r=>r.ok),"Todas as jornadas dirigidas são obrigatórias");
 })().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{await browser?.close();server.kill();});

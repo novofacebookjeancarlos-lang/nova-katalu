@@ -1,0 +1,201 @@
+name: Lojista — auditoria de retirada integral do legado
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+concurrency:
+  group: merchant-legacy-removal-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  inventory-and-quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Inventário de referências e arquivos alterados
+        run: |
+          mkdir -p artifacts/merchant-legacy
+          git diff --name-status "$BASE_SHA" "$HEAD_SHA" > artifacts/merchant-legacy/changed-files.txt
+          git diff --numstat "$BASE_SHA" "$HEAD_SHA" > artifacts/merchant-legacy/numstat.txt
+          for ref in "$BASE_SHA" "$HEAD_SHA"; do
+            {
+              echo "SHA=$ref"
+              git grep -n -E 'merchant-operations\.css|workspace-drawer\.css|workspace-list\.css|management\.css|settings-forms\.css|merchant-tables\.css|media-field\.css|vitrina/dashboard\.css' "$ref" -- src || test "$?" -eq 1
+              git grep -n -E -- '--vt-|ui/vitrina/|tailwindcss|merchant-content|merchant-topic-|katalu-admin' "$ref" -- src/components/merchant.tsx src/components/merchant src/routes/painel.tsx || test "$?" -eq 1
+            } | tee "artifacts/merchant-legacy/references-$ref.txt"
+          done
+      - name: Comprovar ausência de consumidores das folhas excluídas
+        if: ${{ !cancelled() }}
+        run: |
+          set -e
+          for name in merchant-operations.css workspace-list.css settings-forms.css media-field.css; do
+            echo "Arquivo removido: $name" | tee -a artifacts/merchant-legacy/deleted-css-consumers.txt
+            if git grep -n -F "$name" "$HEAD_SHA" -- src public vite.config.ts; then
+              echo "Consumidor encontrado: $name" | tee -a artifacts/merchant-legacy/deleted-css-consumers.txt
+              exit 1
+            else
+              status=$?
+              test "$status" -eq 1
+              echo "Nenhuma referência textual em src/public/config Vite" | tee -a artifacts/merchant-legacy/deleted-css-consumers.txt
+            fi
+          done
+          git grep -n -E 'import\.meta\.glob|require\.context' "$HEAD_SHA" -- src vite.config.ts > artifacts/merchant-legacy/dynamic-imports.txt || test "$?" -eq 1
+      - name: Medição bruta da catraca CSS (sem alterar o limite)
+        if: ${{ !cancelled() }}
+        run: |
+          node scripts/check-css-ratchet.mjs --print-budget | tee artifacts/merchant-legacy/css-budget-measured.json
+      - name: Inventário oficial e catraca (sem exceções)
+        run: node scripts/check-visual-legacy-ratchet.mjs --base "$BASE_SHA" --head "$HEAD_SHA" --out artifacts/merchant-legacy
+      - name: Classificar dívida herdada e dependências transitivas (gate adicional)
+        if: ${{ !cancelled() }}
+        run: node scripts/audit-merchant-visual-dependencies.mjs "$BASE_SHA" "$HEAD_SHA" artifacts/merchant-legacy
+      - name: Build
+        if: ${{ !cancelled() }}
+        run: npm run build
+      - name: Typecheck
+        if: ${{ !cancelled() }}
+        run: npm run check
+      - name: Gate CSS
+        if: ${{ !cancelled() }}
+        run: npm run check:css
+      - name: Catraca CSS
+        if: ${{ !cancelled() }}
+        run: npm run check:css:ratchet
+      - name: Testes estruturais impactados
+        if: ${{ !cancelled() }}
+        run: node --experimental-strip-types --test tests/merchant-admin-shell-unified.test.mjs tests/merchant-final-visual-regressions.test.mjs tests/merchant-css-layer-order.test.mjs
+      - name: Evidências
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: merchant-legacy-inventory
+          path: artifacts/merchant-legacy
+  baseline-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Testar main e candidato no mesmo ambiente
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$GITHUB_WORKSPACE/artifacts/merchant-baseline"
+          mkdir -p "$out"
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git worktree add --detach "$RUNNER_TEMP/merchant-base" "$BASE_SHA"
+          test "$(git -C "$RUNNER_TEMP/merchant-base" rev-parse HEAD)" = "$BASE_SHA"
+          (cd "$RUNNER_TEMP/merchant-base"; npm ci --ignore-scripts)
+          for item in base head; do
+            tree="$GITHUB_WORKSPACE"
+            if [ "$item" = base ]; then tree="$RUNNER_TEMP/merchant-base"; fi
+            (
+              cd "$tree"
+              git rev-parse HEAD > "$out/$item-sha.txt"
+              status=0
+              node --experimental-strip-types --test --test-reporter=tap tests/*.test.mjs > "$out/$item-tests.tap" 2>&1 || status=$?
+              printf '%s\n' "$status" > "$out/$item-tests-exit.txt"
+              status=0
+              npm run check:css:ratchet > "$out/$item-css-ratchet.txt" 2>&1 || status=$?
+              printf '%s\n' "$status" > "$out/$item-css-exit.txt"
+              node scripts/check-css-ratchet.mjs --print-budget > "$out/$item-css-budget.json"
+            )
+          done
+          node --input-type=module - "$out" <<'NODE' | tee "$out/comparison.json"
+          import {readFileSync} from "node:fs";
+          import {join} from "node:path";
+          const out=process.argv[2],read=name=>readFileSync(join(out,name),"utf8");
+          function extract(name){
+            const raw=read(name+"-tests.tap"),lines=raw.split("\n"),failures=[];
+            for(let i=0;i<lines.length;i++){
+              const m=lines[i].match(/^\s*not ok\s+\d+\s+-\s+(.+)$/);if(!m)continue;
+              const details=[];
+              for(let j=i+1;j<lines.length;j++){
+                if(/^\s*(?:not )?ok\s+\d+\s+-/.test(lines[j])||/^\s*\.\.\.\s*$/.test(lines[j]))break;
+                if(/^\s*(?:error|code|failureType|operator):/.test(lines[j]))details.push(lines[j].trim());
+              }
+              failures.push({name:m[1],diagnostic:details.join("\n")});
+            }
+            const totals=Object.fromEntries([...raw.matchAll(/^# (tests|pass|fail|cancelled|skipped|todo)\s+(\d+)\s*$/gm)].map(m=>[m[1],Number(m[2])]));
+            if(!Number.isInteger(totals.tests)||!Number.isInteger(totals.fail))throw Error("Incomplete TAP evidence "+name);
+            return {sha:read(name+"-sha.txt").trim(),exit:Number(read(name+"-tests-exit.txt")),totals,failures};
+          }
+          const base=extract("base"),head=extract("head");
+          const matches=head.failures.map(f=>({candidate:f,baseline:base.failures.filter(b=>b.name===f.name)}));
+          const sameDiagnostic=matches.filter(x=>x.baseline.some(b=>b.diagnostic===x.candidate.diagnostic&&b.diagnostic)).map(x=>x.candidate);
+          const changedDiagnostic=matches.filter(x=>x.baseline.length&&!sameDiagnostic.includes(x.candidate));
+          const newFailures=matches.filter(x=>!x.baseline.length).map(x=>x.candidate);
+          const resolved=base.failures.filter(b=>!head.failures.some(h=>h.name===b.name));
+          const css={base:read("base-css-ratchet.txt"),head:read("head-css-ratchet.txt"),baseExit:Number(read("base-css-exit.txt")),headExit:Number(read("head-css-exit.txt")),baseBudget:JSON.parse(read("base-css-budget.json")),headBudget:JSON.parse(read("head-css-budget.json"))};
+          console.log(JSON.stringify({base,head,sameDiagnostic,changedDiagnostic,newFailures,resolved,css},null,2));
+          // Collect every failure, then retain the mandatory candidate failure.
+          if(head.exit!==0||css.headExit!==0||newFailures.length||changedDiagnostic.length)process.exitCode=1;
+          NODE
+      - name: Evidências de comparação
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: merchant-baseline-comparison
+          path: artifacts/merchant-baseline
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 768, 1024, 1440, 1920]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install --with-deps chromium
+      - name: Jornada integral com auditoria de classes, diálogos e overflow
+        env:
+          MERCHANT_TEST_WIDTH: ${{ matrix.width }}
+        run: node tests/ui-merchant-integrated.cjs
+      - name: Shell e navegação SPA
+        if: ${{ !cancelled() }}
+        env:
+          EVA_VIEWPORTS: ${{ matrix.width }}
+          MOBILE_SHELL_ONLY: "1"
+          MIGUEL_VISUAL_DIR: artifacts/merchant-shell
+        run: node tests/ui-merchant-final-visual.cjs
+      - name: Evidências visuais
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: merchant-legacy-visual-${{ matrix.width }}
+          path: |
+            artifacts/lojista-integral
+            artifacts/merchant-shell

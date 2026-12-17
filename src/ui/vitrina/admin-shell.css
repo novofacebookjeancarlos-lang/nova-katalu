@@ -92,5 +92,5 @@
  [data-shell-main] :is(input:not([type=checkbox],[type=radio],[type=color],[type=range],[type=file]),textarea,select):not([data-layout-boundary] *){font-size:var(--vt-text-base)}
  [data-shell-main] :is(button,a,input,textarea,select):focus-visible{scroll-margin-block:calc(var(--vt-mobile-header-height) + env(safe-area-inset-top,0px)) calc(var(--vt-mobile-nav-space) + var(--vt-space-4))}
  }
- body:has([data-kind="control"] [data-shell-bottom],[data-kind="merchant"][data-shell-compact=true] [data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}
+ body:has([data-kind="control"] [data-shell-bottom]) [data-platform-support-link]:not([data-shell-support]){display:none}
 }

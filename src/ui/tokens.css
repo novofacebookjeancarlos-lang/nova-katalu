@@ -39,7 +39,9 @@
     --ui-font-weight-medium: 500;
     --ui-font-weight-semibold: 600;
     --ui-font-weight-bold: 700;
+    --ui-font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
     --ui-leading: 1.5;
+    --ui-leading-feedback: 1.6;
     --ui-leading-tight: 1.3;
     --ui-tracking-heading: -0.025em;
     --ui-tracking-number: -0.02em;
@@ -186,6 +188,14 @@
     --ui-shell-z-backdrop: 110;
     --ui-shell-z-skip: 130;
     --ui-shell-z-popover: 70;
+    --ui-feedback-width: 400px;
+    --ui-feedback-mobile-height: min(36dvh,300px);
+    --ui-feedback-progress-size: 3px;
+    --ui-feedback-progress-width: 35%;
+    --ui-feedback-progress-duration: 900ms;
+    --ui-feedback-progress-from: translateX(-100%);
+    --ui-feedback-progress-to: translateX(300%);
+    --ui-support-icon: 28px;
     --ui-shell-popover-max: 300px;
     --ui-shell-hidden-offset: -200px;
     --ui-shell-search-inset: 12px;

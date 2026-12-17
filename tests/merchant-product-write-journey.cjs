@@ -6,8 +6,8 @@ const editorOf=page=>page.locator("[data-product-editor]");
 const saveOf=editor=>editor.locator("[data-product-editor-actions] button[type=submit]");
 async function section(editor,id){await editor.locator('[data-id="'+id+'"]').click();await editor.locator('[data-section="'+id+'"]:visible').waitFor();}
 async function openAction(page,name,action){
- await page.getByLabel("Ações de "+name,{exact:true}).click();
- await page.getByRole("button",{name:action,exact:true}).click();
+ await page.getByRole("button",{name:"Ações de "+name,exact:true}).click();
+ const menu=page.getByRole("group",{name:"Ações de "+name,exact:true});await menu.waitFor();await menu.getByRole("button",{name:action,exact:true}).click();
 }
 async function assertPersisted(page,ready,name){
  await ready(page,"produtos");await list(page).getByText(name,{exact:true}).waitFor();
@@ -15,8 +15,9 @@ async function assertPersisted(page,ready,name){
 async function createAndRetry(page,data,calls,shop,capture){
  const name="Produto QA persistente",editor=editorOf(page),save=saveOf(editor);
  await section(editor,"identity");await editor.locator('input[name="name"]').fill(name);
+ await editor.locator('select[name="category"]').selectOption("category-1");await editor.locator('select[name="subcategory"]').selectOption("subcategory-1");
  await save.click();await editor.locator('[data-section="prices"]:visible').waitFor();
- assert.equal(count(calls,"save_catalog_product_with_launch"),0,"required price must block write");
+ assert.equal(count(calls,"save_catalog_product_with_subcategory"),0,"required price must block write");
  await editor.locator('input[name="price"]').fill("123.45");
  await editor.locator('input[name="promotion"]').fill("100.00");
  await section(editor,"stock");await editor.locator('input[name="stock"]').fill("4");
@@ -27,17 +28,17 @@ async function createAndRetry(page,data,calls,shop,capture){
  await section(editor,"prices");assert.equal(await editor.locator('input[name="price"]').inputValue(),"123.45");
  data.productWriteControl={deny:true};
  await save.click();await editor.getByRole("alert").filter({hasText:"Esta operação não está disponível"}).waitFor();
- assert.equal(count(calls,"save_catalog_product_with_launch"),0,"denied authority must block write");
+ assert.equal(count(calls,"save_catalog_product_with_subcategory"),0,"denied authority must block write");
  let release;
  data.productWriteControl={failNext:true,hold:new Promise(resolve=>{release=resolve;})};
  try{
-  const request=page.waitForRequest(r=>r.url().endsWith("/rpc/save_catalog_product_with_launch")&&r.method()==="POST");
+  const request=page.waitForRequest(r=>r.url().endsWith("/rpc/save_catalog_product_with_subcategory")&&r.method()==="POST");
   await save.click();await request;
   await editor.getByRole("button",{name:"Salvando…",exact:true}).first().waitFor();
   assert.equal(await save.isDisabled(),true);
   assert.equal(await save.getAttribute("aria-busy"),"true");
   await editor.locator("form").evaluate(form=>{form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));});
-  assert.equal(count(calls,"save_catalog_product_with_launch"),1,"duplicate submit");
+  assert.equal(count(calls,"save_catalog_product_with_subcategory"),1,"duplicate submit");
   assert.ok(!data.products.some(p=>p.name===name),"unconfirmed write must not appear persisted");
   await capture("produto-salvando");
  }finally{release();data.productWriteControl.hold=undefined;}
@@ -46,11 +47,11 @@ async function createAndRetry(page,data,calls,shop,capture){
  assert.equal(await save.isDisabled(),false);
  await capture("produto-erro");
  await save.click();await list(page).getByText(name,{exact:true}).waitFor();
- const writes=calls.filter(x=>x.key==="save_catalog_product_with_launch");
+ const writes=calls.filter(x=>x.key==="save_catalog_product_with_subcategory");
  assert.equal(writes.length,2);assert.equal(writes[0].p.product,writes[1].p.product,"retry preserves product identity");
- assert.equal(writes[1].p.shop,shop);assert.equal(writes[1].p.product_price,12345);assert.equal(writes[1].p.promotional_price,10000);
+ assert.equal(writes[1].p.shop,shop);assert.equal(writes[1].p.category,"category-1");assert.equal(writes[1].p.subcategory,"subcategory-1");assert.equal(writes[1].p.product_price,12345);assert.equal(writes[1].p.promotional_price,10000);
  assert.equal(writes[1].p.options[0].stock,4);
- assert.equal(data.products.filter(p=>p.name===name).length,1);
+ assert.equal(data.products.filter(p=>p.name===name).length,1);assert.equal(data.products.find(p=>p.name===name).subcategory_id,"subcategory-1");
  await capture("produto-criado");
  return writes[1].p.product;
 }

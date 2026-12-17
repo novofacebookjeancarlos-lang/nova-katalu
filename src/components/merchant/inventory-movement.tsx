@@ -1,6 +1,7 @@
 import {useRef, useState, type FormEvent} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
-import {ActionFeedback} from "../../ui/vitrina/action-feedback";
+import {ActionFeedback} from "../../ui/primitives/surface";
+import {useActionNotification as useFeedbackNotification} from "../../lib/action-feedback-state";
 import { Button, Choice, Field, Input, Select, Dialog } from "../../ui";
 import { EntityIdentity, WorkspaceActions, WorkspaceForm } from "../../ui/patterns/layout";
 import { ResilientImage } from "../../features/storefront/shared/resilient-image";
@@ -18,6 +19,7 @@ type Props = {
 };
 
 export function InventoryMovement({db, shop, variants, open, busy, setBusy, onClose, refresh, notify}: Props) {
+  const feedbackNotify=useFeedbackNotification();
   const [query, setQuery] = useState("");
   const [visibleLimit, setVisibleLimit] = useState(100);
   const [selected, setSelected] = useState<string[]>([]);
@@ -108,7 +110,7 @@ export function InventoryMovement({db, shop, variants, open, busy, setBusy, onCl
         {selected.length>0&&<p>Esta quantidade será aplicada individualmente a cada uma das {selected.length} variações selecionadas.</p>}
       </fieldset>
       {(busy||locked)&&<p role="status">{progress} de {pending.current?.items.length??selected.length} movimentações confirmadas.</p>}
-      <ActionFeedback kind="error" className="ui-field-error" message={error}/>
+      <ActionFeedback notify={feedbackNotify} kind="error" className="ui-field-error" message={error}/>
       <WorkspaceActions>
         <Button disabled={busy} onClick={onClose}>{locked?"Fechar e retomar depois":"Cancelar"}</Button>
         {locked&&<Button disabled={busy} onClick={()=>{if(window.confirm("Encerrar este lote? As movimentações já confirmadas permanecem. Confira os saldos e o histórico antes de iniciar outro lote."))reset();}}>Encerrar lote</Button>}

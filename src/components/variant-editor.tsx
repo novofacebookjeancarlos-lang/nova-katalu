@@ -139,8 +139,8 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
             {axis==="Cor"&&<ColorDot value={value}/>}<span>{value}</span>{draft.includes(value)&&<Check size={14} aria-hidden="true"/>}
           </Button>)}
       </div>
-      <div className="pt-workspace-actions"><label className="pt-form-label">Adicionar outro valor<Input maxLength={40} value={extra} onChange={e=>setExtra(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addValue();}}}/></label><Button type="button" className="vt-secondary" disabled={!extra.trim()} onClick={addValue}><Plus size={16} aria-hidden="true"/> Adicionar</Button></div>
-      <WorkspaceActions><Button type="button" className="vt-secondary" onClick={()=>setPickerOpen(false)}>Cancelar</Button><Button type="button" variant="primary" disabled={axis==="custom"&&(!draftName.trim()||!draft.length||/^(cor|tamanho)$/i.test(draftName.trim()))} onClick={confirmPicker}>Confirmar</Button></WorkspaceActions>
+      <div className="pt-workspace-actions"><label className="pt-form-label">Adicionar outro valor<Input maxLength={40} value={extra} onChange={e=>setExtra(e.target.value)} onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();addValue();}}}/></label><Button type="button" variant="secondary" disabled={!extra.trim()} onClick={addValue}><Plus size={16} aria-hidden="true"/> Adicionar</Button></div>
+      <WorkspaceActions><Button type="button" variant="secondary" onClick={()=>setPickerOpen(false)}>Cancelar</Button><Button type="button" variant="primary" disabled={axis==="custom"&&(!draftName.trim()||!draft.length||/^(cor|tamanho)$/i.test(draftName.trim()))} onClick={confirmPicker}>Confirmar</Button></WorkspaceActions>
       </div>
     </Dialog>}
 
@@ -154,13 +154,13 @@ export function VariantEditor({ db, shop, options, onChange, onUploadChange, cov
           event.preventDefault();
           applyStockToAll();
         }} /></label>
-      <Button type="button" className="kat-outline" disabled={!canApplyStock} onClick={applyStockToAll}>
+      <Button type="button" variant="secondary" disabled={!canApplyStock} onClick={applyStockToAll}>
         Aplicar estoque a todas
       </Button>
     </div>}
     {options.length>0&&<div role="region" aria-label="Combinações"><DataList caption="Combinações" rows={options} rowKey={option=>option.id} columns={[
       {key:"name",label:"Variação",render:option=><Input aria-label={`Nome de ${option.label}`} required maxLength={120} value={option.label} onChange={event=>update(option.id,{label:event.target.value})}/>},
-      {key:"photo",label:"Foto",render:option=><div className="pt-editor-stack"><span className="pt-entity-thumb"><ResilientImage sources={[option.photo||cover||""]} alt="" className="pt-entity-image" fallback={<Palette aria-hidden="true"/>}/></span>{option.photo&&<Button aria-label={`Remover foto de ${option.label}`} onClick={()=>update(option.id,{photo:null})}>Remover foto</Button>}{countDistinctPhotos(basePhotos,options.filter(v=>v.id!==option.id))<photoLimit?<MediaField foundation db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo])=>update(option.id,{photo})}/>:<small>Limite de fotos atingido</small>}</div>},
+      {key:"photo",label:"Foto",render:option=><div className="pt-editor-stack"><span className="pt-entity-thumb"><ResilientImage sources={[option.photo||cover||""]} alt="" className="pt-entity-image" fallback={<Palette aria-hidden="true"/>}/></span>{option.photo&&<Button aria-label={`Remover foto de ${option.label}`} onClick={()=>update(option.id,{photo:null})}>Remover foto</Button>}{countDistinctPhotos(basePhotos,options.filter(v=>v.id!==option.id))<photoLimit?<MediaField db={db} shop={shop} area="product" onUploadChange={onUploadChange} onUploaded={([photo])=>update(option.id,{photo})}/>:<small>Limite de fotos atingido</small>}</div>},
       {key:"stock",label:"Estoque",render:option=><Input aria-label={`Estoque de ${option.label}`} type="number" min="0" max="2147483647" step="1" value={stockEditable&&option.stock===0&&!stockWasEntered.has(option.id)?"":option.stock} disabled={!stockEditable} onChange={event=>{setStockWasEntered(current=>{const next=new Set(current);if(event.target.value==="")next.delete(option.id);else next.add(option.id);return next;});update(option.id,{stock:event.target.valueAsNumber||0});}}/>},
       {key:"price",label:"Preço (R$)",render:option=><Input aria-label={`Preço de ${option.label}`} type="number" min="0" max="21474836.47" step="0.01" value={option.price_cents==null?"":option.price_cents/100} onChange={event=>update(option.id,{price_cents:event.target.value===""?null:Math.round(event.target.valueAsNumber*100)})}/>},
       {key:"sku",label:"SKU",render:option=><Input aria-label={`SKU de ${option.label}`} maxLength={120} value={option.sku??""} onChange={event=>update(option.id,{sku:event.target.value})}/>},

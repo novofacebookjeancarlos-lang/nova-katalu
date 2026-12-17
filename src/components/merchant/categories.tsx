@@ -1,5 +1,6 @@
-import {useActionLock} from "../../ui/vitrina/primitives";
-import { ActionFeedback } from "../../ui/vitrina/action-feedback";
+import {useActionLock} from "../../lib/action-lock";
+import {ActionFeedback} from "../../ui/primitives/surface";
+import {useActionNotification as useFeedbackNotification} from "../../lib/action-feedback-state";
 import { useMemo, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { Pencil, Trash2, Tags } from "lucide-react";
@@ -16,6 +17,7 @@ export function Categories({ db, shop, categories, products, productCountsReady,
   db: SupabaseClient; shop: string; categories: Category[]; products: (Pick<MerchantProduct,"category_id"|"photos"> & { variants: Pick<MerchantProduct["variants"][number],"photo">[] })[]; productCountsReady: boolean;
   removeCategory:(id:string)=>void; refresh: () => Promise<boolean>; notify: (message: string) => void;
 }) {
+  const feedbackNotify=useFeedbackNotification();
   const [search, setSearch] = useState("");
   const [action, setAction] = useState<{ type: "new" } | { type: "edit" | "delete"; category: Category }>();
   const [busy, setBusy] = useState(false);
@@ -97,13 +99,13 @@ export function Categories({ db, shop, categories, products, productCountsReady,
               <div className="pt-editor-category-image">{photo?<PreviewImage className="pt-editor-media-image" src={photo} alt="Foto selecionada da categoria"/>:<Tags aria-hidden="true"/>}</div>
               <div className="pt-editor-stack">
                 <small className="pt-editor-note">A foto acompanha a categoria nos layouts da loja.</small>
-                {busy?<span role="status">Salvando categoria…</span>:<MediaField foundation db={db} shop={shop} area="product" count={1} label={photo?"Trocar foto":"Adicionar foto"} onUploadChange={setUploading} onUploaded={urls=>{if(urls[0])setPhoto(urls[0]);}}/>}
+                {busy?<span role="status">Salvando categoria…</span>:<MediaField db={db} shop={shop} area="product" count={1} label={photo?"Trocar foto":"Adicionar foto"} onUploadChange={setUploading} onUploaded={urls=>{if(urls[0])setPhoto(urls[0]);}}/>}
                 {photo&&<Button disabled={busy||uploading} onClick={()=>setPhoto(null)}><Trash2 size={16} aria-hidden="true"/>Remover foto</Button>}
               </div>
             </div>
           </div>
         </>}
-        <ActionFeedback kind="error" className="ui-field-error" message={error}/>
+        <ActionFeedback notify={feedbackNotify} kind="error" className="ui-field-error" message={error}/>
         <WorkspaceActions><Button disabled={busy||uploading} onClick={()=>setAction(undefined)}>Cancelar</Button><Button type="submit" variant={action.type==="delete"?"danger":"primary"} busy={busy} disabled={uploading}>{busy?(action.type==="delete"?"Excluindo…":"Salvando…"):action.type==="delete"?"Excluir":"Salvar categoria"}</Button></WorkspaceActions>
       </WorkspaceForm>
     </Dialog>}

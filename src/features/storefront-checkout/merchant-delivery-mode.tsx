@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { CreditCard, Truck, MessageCircle } from "lucide-react";
-import { useActionLock } from "../../ui/vitrina/primitives";
+import { useActionLock } from "../../lib/action-lock";
 import { Button, InlineNotice, Card, Choice } from "../../ui";
 import { useActionNotification } from "../../lib/action-feedback-state";
 

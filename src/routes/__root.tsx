@@ -4,7 +4,8 @@ import pendingCss from "../components/page-pending.css?inline";
 import { useEffect,useState } from "react";
 import { RefreshCw,ArrowLeft,AlertCircle } from "lucide-react";
 import "./route-recovery.css";
-import { AdminCriticalLinks } from "../ui/patterns/layout";
+import { MerchantFoundationContext } from "../ui/island";
+import { AdminCriticalLinks, MerchantNoticeStack } from "../ui/patterns/layout";
 import { NavigationProgress } from "../ui/vitrina/motion/progress";
 import { ActionFeedbackProvider } from "../ui/vitrina/action-feedback";
 import { BrandLink } from "../components/brand-link";
@@ -16,14 +17,15 @@ function PlatformSupport() {
   const pathname = useLocation({ select: (location) => location.pathname });
   if (storefrontHostContext() || pathname.startsWith("/loja/")) return null;
 
-  return <nav aria-label="Suporte da plataforma"><PlatformSupportLink /></nav>;
+  if(pathname==="/painel")return <div className="pt-support-desktop"><nav className="ui-root pt-support-region" aria-label="Suporte da plataforma"><PlatformSupportLink foundation/></nav></div>;
+  return <nav aria-label="Suporte da plataforma"><PlatformSupportLink/></nav>;
 }
 
 function PlatformDocument(){
   const pathname=useLocation({select:location=>location.pathname});
   const platform=!storefrontHostContext()&&!/^\/(?:loja|l)(?:\/|$)/.test(pathname);
   const admin=platform&&["/painel","/control","/conta","/onboarding","/acesso","/confirmar-email","/recuperar-senha","/revenda","/revenda-entrada","/privacidade/solicitacoes"].includes(pathname);
-  return <html lang="pt-BR"><head><style data-page-pending-critical>{pendingCss}</style><HeadContent />{admin&&<AdminCriticalLinks/>}</head><body data-admin-document={admin?"":undefined} data-platform-controls={platform?"":undefined}><ActionFeedbackProvider><NavigationProgress/><Outlet /><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
+  return <html lang="pt-BR"><head><style data-page-pending-critical>{pendingCss}</style><HeadContent />{admin&&<AdminCriticalLinks merchant={pathname==="/painel"}/>}</head><body className={platform&&pathname==="/painel"?"ui-root":undefined} data-merchant-document={platform&&pathname==="/painel"?"":undefined} data-admin-document={admin?"":undefined} data-platform-controls={platform?"":undefined}><ActionFeedbackProvider renderNotices={platform&&pathname==="/painel"?(notices,dismiss)=><MerchantNoticeStack notices={notices} dismiss={dismiss}/>:undefined}><NavigationProgress merchant={platform&&pathname==="/painel"}/><MerchantFoundationContext.Provider value={platform&&pathname==="/painel"}><Outlet /></MerchantFoundationContext.Provider><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
 }
 
 /** A deployment can retire an old browser chunk. Retry only known asset-load
@@ -59,7 +61,7 @@ function RouteRecovery({error,reset}:{error:unknown;reset:()=>void}){
  </main>;
 }
 export const Route = createRootRoute({
-  head: () => ({ meta: [
+  head: ({matches}) => ({ meta: [
     { name: "katalu-storefront", content: storefrontHostContext()?.slug },
     { charSet: "utf-8" }, { name: "viewport", content: "width=device-width, initial-scale=1" },
     { title: brand.name }, { name: "description", content: brand.description },
@@ -71,7 +73,7 @@ export const Route = createRootRoute({
     { property: "og:image:alt", content: brand.name },
     { name: "twitter:card", content: "summary_large_image" },
   ], links: [
-    { rel: "stylesheet", href: css },
+    ...(!storefrontHostContext()&&matches.some(match=>String(match.routeId)==="/painel")?[]:[{ rel: "stylesheet", href: css }]),
     { rel: "icon", type: "image/png", sizes: "16x16", href: "/brand/favicon-16.png" },
     { rel: "icon", type: "image/png", sizes: "32x32", href: "/brand/favicon-32.png" },
     { rel: "apple-touch-icon", sizes: "180x180", href: "/brand/apple-touch-icon.png" },

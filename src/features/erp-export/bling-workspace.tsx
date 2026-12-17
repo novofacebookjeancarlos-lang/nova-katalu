@@ -1,7 +1,8 @@
-import {useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../lib/action-lock";
 import {UiIsland,Stack,Card,Button as ActionButton,Badge,Choice,Input,Field,InlineNotice,Skeleton} from "../../ui";
 import { ArrowDownToLine, ArrowLeft, ArrowRight, Check, Link2, Link2Off, RefreshCw, Settings2 } from "lucide-react";
-import { ActionFeedback } from "../../ui/vitrina/action-feedback";
+import {ActionFeedback} from "../../ui/primitives/surface";
+import {useActionNotification as useFeedbackNotification} from "../../lib/action-feedback-state";
 
 import {useCallback,useEffect,useState} from "react";
 import type {SupabaseClient} from "@supabase/supabase-js";
@@ -21,6 +22,7 @@ type ConnectionState={
 };
 type Preview={preview:string;items:Item[];page:number;hasMore:boolean};
 export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackResult?:BlingReturn}){
+  const feedbackNotify=useFeedbackNotification();
  const [state,setState]=useState<ConnectionState|null>(null),[preview,setPreview]=useState<Preview|null>(null),[selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
  const [failed,setFailed]=useState(false),[confirmDisconnect,setConfirmDisconnect]=useState(false);
  const [showCallback,setShowCallback]=useState(true);
@@ -82,7 +84,7 @@ export function BlingWorkspace({db,callbackResult}:{db:SupabaseClient;callbackRe
      </div>}
      {state && !state.allowed && <p>O Bling ainda está indisponível para esta loja.</p>}
    </Card>
-   <ActionFeedback kind={failed || !!(showCallback && !connected && callbackError) ? "error" : returnedConnected ? "success" : "info"} message={feedback}/>
+   <ActionFeedback notify={feedbackNotify} kind={failed || !!(showCallback && !connected && callbackError) ? "error" : returnedConnected ? "success" : "info"} message={feedback}/>
    {connected && <>
      <Card>
        <div className="pt-feature-heading"><span className="pt-entity-thumb"><ArrowDownToLine size={20} aria-hidden="true"/></span><div>

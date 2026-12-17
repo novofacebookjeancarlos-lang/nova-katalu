@@ -1,4 +1,4 @@
-import {useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../lib/action-lock";
 import { UiIsland, Stack, PageHeader, Button, Input, Select, Choice, Skeleton, InlineNotice } from "../../ui";
 import { EntityIdentity } from "../../ui/patterns/layout";
 import { ResilientImage } from "../storefront/shared/resilient-image";

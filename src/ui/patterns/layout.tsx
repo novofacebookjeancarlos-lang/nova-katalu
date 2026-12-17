@@ -1,9 +1,12 @@
 import { useEffect, useId, useRef, useState } from "react";
 import criticalTokens from "../tokens.css?url";
 import criticalLayout from "./layout.css?url";
+import criticalShell from "./admin-shell.css?url";
+import criticalSurface from "../primitives/surface.css?url";
+import criticalReset from "../reset.css?url";
 import type { ReactNode, InputHTMLAttributes } from "react";
 import { Button } from "../primitives/button";
-import { Search } from "lucide-react";
+import { Search, CircleCheck, CircleAlert, Info, X } from "lucide-react";
 import { Input } from "../primitives/form";
 export function PageHeader({title,description,action}:{title:string;description?:string;action?:ReactNode}){
   return <header className="pt-page-header"><div className="pt-page-copy"><h1 className="pt-page-title">{title}</h1>{description&&<p>{description}</p>}</div>{action&&<div className="pt-page-action">{action}</div>}</header>;
@@ -35,9 +38,9 @@ function prepareInter(){
  void interReady.catch(()=>{document.fonts.delete(face);interReady=undefined;});
 }
 /** Render-blocking critical styles are present in the server document, not injected after hydration. */
-export function AdminCriticalLinks(){
+export function AdminCriticalLinks({merchant=false}:{merchant?:boolean}={}){
  useEffect(()=>{prepareInter();},[]);
- return <><link data-admin-critical rel="stylesheet" blocking="render" href={criticalTokens}/><link data-admin-critical rel="stylesheet" blocking="render" href={criticalLayout}/><link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></>;
+ return <>{merchant&&<link data-admin-critical rel="stylesheet" blocking="render" href={criticalReset}/>}<link data-admin-critical rel="stylesheet" blocking="render" href={criticalTokens}/><link data-admin-critical rel="stylesheet" blocking="render" href={criticalLayout}/>{merchant&&<><link data-admin-critical rel="stylesheet" blocking="render" href={criticalShell}/><link data-admin-critical rel="stylesheet" blocking="render" href={criticalSurface}/></>}<link rel="preload" href="/fonts/inter-variable.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/></>;
 }
 
 export function EntityIdentity({image,children,description}:{image:ReactNode;children:ReactNode;description?:ReactNode}){
@@ -65,9 +68,9 @@ export function ActionMenu({label,children}:{label:string;children:ReactNode}){
  }
  useEffect(()=>{
   if(!open)return;
-  const dismiss=(event:Event)=>{if(!event.composedPath().includes(panel.current!))close();};
-  window.addEventListener("scroll",dismiss,true);window.addEventListener("resize",dismiss);
-  return()=>{window.removeEventListener("scroll",dismiss,true);window.removeEventListener("resize",dismiss);};
+  const reposition=()=>position();
+  window.addEventListener("scroll",reposition,true);window.addEventListener("resize",reposition);
+  return()=>{window.removeEventListener("scroll",reposition,true);window.removeEventListener("resize",reposition);};
  },[open]);
  return <div className="pt-action-menu">
   <button ref={trigger} type="button" className="pt-action-trigger" aria-label={label} aria-controls={id} aria-expanded={open} onClick={event=>{
@@ -79,3 +82,14 @@ export function ActionMenu({label,children}:{label:string;children:ReactNode}){
   <div ref={panel} id={id} popover="auto" className="pt-action-content" role="group" aria-label={label} onToggle={()=>setOpen(panel.current?.matches(":popover-open")??false)} onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();close(true);}}} onClick={event=>{if((event.target as Element).closest("button:not(:disabled),a[href]"))close(true);}}>{children}</div>
  </div>;
 }
+
+export function MerchantNoticeStack({notices,dismiss}:{notices:readonly {id:number;kind:"success"|"error"|"info";message:string}[];dismiss:(id:number)=>void}){
+ return <div className="ui-root pt-feedback-stack" role="region" aria-label="Notificações">
+  {notices.map(({id,kind,message})=>{const Icon=kind==="success"?CircleCheck:kind==="error"?CircleAlert:Info;return <div className="pt-feedback-notice" key={id} data-kind={kind}>
+   <Icon className="pt-feedback-icon" aria-hidden="true"/>
+   <div className="pt-feedback-copy" role={kind==="error"?"alert":"status"}><strong className="pt-feedback-title">{kind==="success"?"Tudo certo!":kind==="error"?"Atenção":"Informação"}</strong><p className="pt-feedback-message">{message}</p></div>
+   <button className="pt-feedback-dismiss" type="button" aria-label="Fechar notificação" onClick={()=>dismiss(id)}><X className="pt-feedback-icon" aria-hidden="true"/></button>
+  </div>;})}
+ </div>;
+}
+

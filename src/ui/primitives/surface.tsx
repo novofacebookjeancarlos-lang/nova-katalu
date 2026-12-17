@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { CheckCircle2, AlertCircle, AlertTriangle, Info, Inbox } from "lucide-react";
 export type Tone="neutral"|"success"|"warning"|"danger"|"info";
 const icons={neutral:Info,success:CheckCircle2,warning:AlertTriangle,danger:AlertCircle,info:Info};
@@ -23,3 +23,9 @@ export function State({kind,title,description,action}:{kind:"empty"|"error"|"suc
 export function Loading({label="Carregando"}:{label?:string}){return <span className="ui-loading" role="status" aria-label={label}/>;}
 
 export function InlineNotice({tone="info",children}:{tone?:"info"|"success"|"warning"|"danger";children:ReactNode}){const Icon=icons[tone];return <div className="ui-notice" data-tone={tone} role={tone==="danger"?"alert":"status"}><Icon className="ui-notice-icon" aria-hidden="true"/><div className="ui-notice-body">{children}</div></div>;}
+
+/** Inline feedback: presentation stays here; the application supplies its existing notification queue. */
+export function ActionFeedback({message,kind,notify,className}:{message:string;kind:"success"|"error"|"info";notify:(kind:"success"|"error"|"info",message:string)=>void;className?:"ui-field-error"|"ui-muted"}){
+ useEffect(()=>{if(message)notify(kind,message);},[message,kind,notify]);
+ return message?<p className={className??(kind==="error"?"ui-field-error":"ui-muted")} data-error={kind==="error"} role={kind==="error"?"alert":"status"}>{message}</p>:null;
+}

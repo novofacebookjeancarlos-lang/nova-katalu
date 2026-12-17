@@ -11,16 +11,23 @@ export function layerLegacy(root:Root) {
     if(!group){group=postcss.atRule({name:"layer",params:"legacy"});root.insertBefore(n,group);}
     group.append(n);
   }
-  if(!root.nodes.some(n=>n.type==="atrule"&&n.name==="layer"&&!n.nodes&&n.params===layerOrder)){
-    const order=postcss.atRule({name:"layer",params:layerOrder});
-    const charset=root.nodes.find(n=>n.type==="atrule"&&n.name==="charset");
-    if(charset)root.insertAfter(charset,order);else root.prepend(order);
-  }
+  ensureLayerOrder(root);
+}
+/** CSS chunks may arrive before the document's legacy entry during SSR/SPA.
+ * Every source must declare the same order before its first layer, including
+ * separately fetched foundation sheets. This does not wrap or override them. */
+export function ensureLayerOrder(root:Root){
+  if(root.nodes.some(n=>n.type==="atrule"&&n.name==="layer"&&!n.nodes&&n.params===layerOrder))return;
+  const order=postcss.atRule({name:"layer",params:layerOrder});
+  const charset=root.nodes.find(n=>n.type==="atrule"&&n.name==="charset");
+  if(charset)root.insertAfter(charset,order);else root.prepend(order);
 }
 export function legacyCssLayers():Plugin{
   return {postcssPlugin:"katalu-legacy-layers",OnceExit(root,{result}){
     const from=(result.opts.from??root.source?.input.file??"").split("?")[0];
     const path=relative(process.cwd(),resolve(from)).replaceAll("\\","/");
-    if(path.startsWith("src/")&&path.endsWith(".css")&&(!path.startsWith("src/ui/")||path.startsWith("src/ui/vitrina/")))layerLegacy(root);
+    if(!path.startsWith("src/")||!path.endsWith(".css"))return;
+    if(!path.startsWith("src/ui/")||path.startsWith("src/ui/vitrina/"))layerLegacy(root);
+    else ensureLayerOrder(root);
   }};
 }

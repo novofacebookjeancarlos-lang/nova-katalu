@@ -1,56 +1,8 @@
-/* Administrative table rules cannot cross into a storefront preview. */
-@scope ([class~="katalu-admin"]) to ([data-storefront]) {
-.merchant-heading {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--vt-space-3) var(--vt-space-4);
-}
-.merchant-heading p { margin: 0; color: var(--vt-muted); }
-.merchant-icon, .merchant-back {
-  gap: var(--vt-space-2);
-  color: var(--vt-ink);
-  background: var(--vt-surface);
-}
-.merchant-icon:hover, .merchant-back:hover { background: var(--kat-accent-tint); color: var(--vt-blue); }
-.merchant-icon svg, .merchant-search svg { width: 1rem; height: 1rem; flex: none; }
-.merchant-feedback:empty { margin: 0; }
-.merchant-heading { justify-content: space-between; }
-.merchant-heading h2 { margin-bottom: var(--vt-space-1); }
-.merchant-filters { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: var(--vt-space-3); margin-block: var(--vt-space-3); }
-.merchant-search { position: relative; display: block; }
-.merchant-search svg { position: absolute; left: .65rem; top: 50%; transform: translateY(-50%); color: var(--vt-muted); }
-.merchant-search input { padding-left: var(--vt-space-8); width: 100%; }
-.merchant-table-wrap { overflow-x: auto; }
-.merchant-table { border-collapse: collapse; width: 100%; text-align: left; }
-.merchant-table th, .merchant-table td { border-bottom: 1px solid var(--vt-line); padding: var(--vt-space-2) var(--vt-space-3); }
-.merchant-table thead { background: var(--vt-canvas); color: var(--vt-muted); font-size: var(--vt-text-sm); }
-.merchant-product-name { display: flex; align-items: center; gap: var(--vt-space-3); min-width: 9rem; }
-.merchant-product-name :is(img, svg), .merchant-photo img { flex: none; object-fit: cover; border-radius: var(--vt-radius-sm); }
-.merchant-product-name svg { width: 40px; height: 40px; padding: var(--vt-space-2); background: var(--vt-canvas); color: var(--vt-muted); }
-.merchant-status { background: var(--vt-canvas); color: var(--vt-muted); border-radius: var(--vt-radius-pill); padding-inline: var(--vt-space-3); font-size: var(--vt-text-sm); }
-.merchant-status[data-visible=true] { background: var(--kat-accent-tint); color: var(--vt-blue); }
-.merchant-icon { padding: var(--vt-space-3); min-width: 44px; }
-.merchant-categories form { border-top: 1px solid var(--vt-line); padding-block: var(--vt-space-2); }
-.merchant-photo { text-align: center; }
-@media (max-width: 640px) {
-  .merchant-filters { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .merchant-filters select { width: 100%; }
-}
-
-.merchant-sku { display: block; color: var(--vt-muted); font-weight: 400; }
-
-.merchant-order { border-top: 1px solid var(--vt-line); padding: var(--vt-space-4) 0; }
-.merchant-order summary { cursor: pointer; font-weight: 650; }
-.merchant-order p { margin-top: var(--vt-space-3); color: var(--vt-muted); }
-
-}
-
 .shop-banner { display: block; width: 100%; max-height: 22rem; object-fit: cover; }
 
 /* Shared form layout across access, checkout, storefront and administration. */
-:is(form, .shop-settings, .form-grid, .merchant-import, .merchant-filters) label { min-width: 0; font-weight: 550; }
-:is(form, .shop-settings, .form-grid, .merchant-import, .merchant-filters) label > :is(input, select, textarea):not([type=checkbox], [type=radio], [type=color]) {
+:is(form, .shop-settings, .form-grid) label { min-width: 0; font-weight: 550; }
+:is(form, .shop-settings, .form-grid) label > :is(input, select, textarea):not([type=checkbox], [type=radio], [type=color]) {
   width: 100%;
   min-width: 0;
   min-height: 44px;

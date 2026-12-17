@@ -68,7 +68,23 @@ test("F02: storefront dispatcher dynamically loads each renderer; no eager layou
 });
 test("F02: merchant table rules stop at storefront roots",()=>{
  const css=readFileSync(resolve("src/styles/merchant-tables.css"),"utf8");
- assert.ok(css.includes('@scope ([class~="katalu-admin"]) to ([data-storefront])'));
+ const removed=/\bmerchant-(?:heading|icon|back|feedback|filters|search|table(?:-wrap)?|product-name|status|categories|photo|sku|order|import)\b/;
+ assert.doesNotMatch(css,removed,"Deleted administrative table rules must not return in shared CSS");
+ const foundation=readFileSync(resolve("src/ui/primitives/data-list.css"),"utf8");
+ assert.match(foundation,/\.ui-data-list\s*\{/);
+ assert.match(foundation,/\.ui-data-row\s*\{/);
+ assert.match(readFileSync(resolve("src/ui/island.tsx"),"utf8"),/attachShadow\(\{mode:"open"\}\)/);
+ for(const file of walk(resolve("src/components/merchant")).filter(p=>/\.tsx?$/.test(p))){
+  const source=readFileSync(file,"utf8");
+  const ast=ts.createSourceFile(file,source,ts.ScriptTarget.Latest,true);
+  function visit(node){
+   if(ts.isJsxAttribute(node)&&node.name.getText(ast)==="className"&&node.initializer&&ts.isStringLiteral(node.initializer)){
+    for(const cls of node.initializer.text.split(/\s+/))assert.ok(!new RegExp("^"+removed.source.slice(2)).test(cls),file+": "+cls);
+   }
+   ts.forEachChild(node,visit);
+  }
+  visit(ast);
+ }
 });
 
 const sourceRoot=resolve("src");

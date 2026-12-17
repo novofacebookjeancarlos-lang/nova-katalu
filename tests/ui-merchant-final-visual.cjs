@@ -1,6 +1,7 @@
 const {chromium,webkit}=require("playwright");
 const axe=require("axe-core");
 const assert=require("node:assert/strict");
+const {auditLoadedMerchantCss,installMerchantBootAudit}=require("./merchant-visual-isolation.cjs");
 const fs=require("node:fs");
 const path=require("node:path");
 const {spawn}=require("node:child_process");
@@ -117,7 +118,7 @@ async function assertScreenshot(page,section,mode,width){
   await page.locator(".pt-entity").first().waitFor();
   await page.locator(".pt-entity-thumb img").nth(1).waitFor();
   assert.equal(await page.locator(".pt-entity-thumb img").count(),2,"foto de produto da categoria para cada categoria com produto");
-  assert.equal(await page.getByLabel("Gerenciar Camisas",{exact:true}).count(),1);
+  assert.equal(await page.getByRole("button",{name:"Gerenciar Camisas",exact:true}).count(),1);
   const actions=page.locator('summary.pt-action-trigger[aria-label^="Gerenciar "]');
   assert.equal(await actions.count(),3,"uma ação de gerenciamento por categoria");
   const actionGeometry=await actions.evaluateAll(buttons=>buttons.map(button=>{
@@ -141,7 +142,7 @@ async function assertScreenshot(page,section,mode,width){
  if(section==="clientes"){
   await page.getByRole("region",{name:"Tabela de clientes"}).waitFor();
   assert.equal(await page.locator(".pt-entity-thumb").count(),2);
-  assert.equal(await page.getByLabel("Gerenciar Carla Teste",{exact:true}).count(),1);
+  assert.equal(await page.getByRole("button",{name:"Gerenciar Carla Teste",exact:true}).count(),1);
  }
  if(section==="faturamento"){
   await page.locator(".pt-stat-grid").first().waitFor();
@@ -237,11 +238,29 @@ async function assertScreenshot(page,section,mode,width){
      await page.route("**/api/billing/account**",route=>route.fulfill({json:new URL(route.request().url()).searchParams.get("domain")==="1"?{available:true,allowed:true,domain:null}:{finance:fixture.finance}}));
      await page.route("**/api/**",route=> /\/api\/(commercial|billing\/account)/.test(route.request().url())?route.fallback():route.fulfill({status:503,json:{message:"API não usada neste teste visual."}}));
      if(mobileShellOnly){
+      await installMerchantBootAudit(page);
       await page.goto(origin+"/painel");
       const bottom=page.locator("[data-shell-bottom]");
       await bottom.waitFor({state:"attached"});
       const mobile=width<1024;
-      if(!mobile){assert.equal(await bottom.isVisible(),false);await screenshot(page,mode+"-desktop-"+width);continue;}
+      if(!mobile){
+       assert.equal(await bottom.isVisible(),false);
+       const geometry=await page.evaluate(()=>{const shell=document.querySelector('.pt-shell[data-kind="merchant"]'),rail=document.querySelector("[data-shell-rail]"),main=document.querySelector("[data-shell-main]");return {display:getComputedStyle(shell).display,rail:rail.getBoundingClientRect().right,main:main.getBoundingClientRect().left};});
+       assert.equal(geometry.display,"grid","Desktop shell must remain a grid");
+       assert.ok(geometry.main>=geometry.rail-1,"Rail must not cover content "+JSON.stringify(geometry));
+       await screenshot(page,mode+"-desktop-"+width);
+       const rail=page.locator("[data-shell-rail]");
+       await rail.getByRole("button",{name:"Produtos",exact:true}).click();
+       await rail.getByRole("link",{name:"Produtos",exact:true}).click();
+       await page.waitForURL(/secao=produtos/);
+       await page.getByRole("heading",{name:"Produtos",exact:true}).waitFor();
+       const css=await auditLoadedMerchantCss(page);
+       console.log("DESKTOP_SPA_CSS",JSON.stringify({width,mode,...css}));
+       if(!css.nodes||css.changed.length)recordFailure(width,mode+"-desktop-spa-css",{changes:css.changed.slice(0,12)});
+       await page.goBack();await page.waitForURL(url=>!url.searchParams.has("secao"));
+       await page.getByRole("heading",{name:"Visão geral",exact:true}).waitFor();
+       continue;
+      }
       const products=bottom.getByRole("link",{name:"Produtos",exact:true});
       await products.waitFor({timeout:15000});
       assert.equal(await bottom.locator("[data-shell-tab]").count(),5);
@@ -271,6 +290,9 @@ async function assertScreenshot(page,section,mode,width){
       await bottom.getByRole("button",{name:"Mais opções"}).click();
       const dialog=page.getByRole("dialog",{name:"Navegação da loja"});
       await dialog.waitFor();
+      const modalCss=await auditLoadedMerchantCss(page);
+      console.log("SPA_MODAL_CSS",JSON.stringify({width,mode,...modalCss}));
+      if(!modalCss.nodes||modalCss.changed.length)recordFailure(width,mode+"-modal-css",{changes:modalCss.changed.slice(0,12)});
       assert.equal(await dialog.getByRole("link",{name:"Suporte da Katáluu pelo WhatsApp"}).count(),1);
       await screenshot(page,mode+"-mais-"+width);
       await dialog.getByRole("button",{name:"Fechar menu"}).click();
@@ -278,6 +300,9 @@ async function assertScreenshot(page,section,mode,width){
       assert.equal(await bottom.getByRole("button",{name:"Mais opções"}).evaluate(el=>document.activeElement===el),true);
       await bottom.getByRole("link",{name:"Pedidos",exact:true}).click();
       await page.waitForURL(/secao=pedidos/);
+      const spaCss=await auditLoadedMerchantCss(page);
+      console.log("SPA_CSS",JSON.stringify({width,mode,...spaCss}));
+      if(!spaCss.nodes||spaCss.changed.length)recordFailure(width,mode+"-spa-css",{changes:spaCss.changed.slice(0,12)});
       await page.goBack();
       await products.waitFor();await page.waitForFunction(()=>document.querySelector('[data-shell-bottom] a[data-active="true"]')?.textContent?.includes("Produtos"));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
@@ -306,7 +331,7 @@ async function assertScreenshot(page,section,mode,width){
      for(const section of sections){
       await collectCase(width,mode+"-"+section,async()=>{
       await page.goto(origin+"/painel?secao="+section,{waitUntil:"domcontentloaded"});
-      await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
+      await page.locator(".pt-shell[data-kind=merchant]").waitFor();
       await page.waitForFunction(()=>document.querySelector('[data-workspace-loading="false"]')!==null);
       if(section==="produtos")await page.locator(".ui-data-row").filter({hasText:"Camisa Linho Areia"}).waitFor();
       if(section==="categorias")await page.getByText("Camisas",{exact:true}).first().waitFor();
@@ -319,7 +344,7 @@ async function assertScreenshot(page,section,mode,width){
       if(!baseline)await assertScreenshot(page,section,mode,width);
       await screenshot(page,mode+"-"+section+"-"+width);
       if(!baseline&&section==="categorias"){
-       const manage=page.getByLabel("Gerenciar Camisas",{exact:true});
+       const manage=page.getByRole("button",{name:"Gerenciar Camisas",exact:true});
        await manage.click();
        await page.getByRole("button",{name:"Editar",exact:true}).waitFor();
        await page.getByRole("button",{name:"Excluir",exact:true}).waitFor();
@@ -351,7 +376,7 @@ async function assertScreenshot(page,section,mode,width){
       for(const legacy of ["/checkout","/painel?secao=upgrades","/painel?secao=dominio"]){
        await page.goto(origin+legacy,{waitUntil:"domcontentloaded"});
        // Verify the rendered store identity, including the closed mobile disclosure.
-       await page.locator(".katalu-admin[data-kind=merchant]").waitFor();
+       await page.locator(".pt-shell[data-kind=merchant]").waitFor();
        const mobileActions=page.locator("details[data-shell-mobile-actions]");
        const visibleLicense=page.getByText("Licença ativa",{exact:true}).filter({visible:true});
        const mobile=await mobileActions.isVisible();

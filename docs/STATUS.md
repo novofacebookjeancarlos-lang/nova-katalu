@@ -1,5 +1,34 @@
 # STATUS — Nova Katáluu
 
+## 17/12/2026 — comparação independente dos gates e Semgrep
+
+- Oito ocorrências de Semgrep classificadas por regra, caminho, linha e blob em docs/fundacao/eva/pr355-security-triage.md. Sete SQL idênticas à main, uma escrita de artefato introduzida pela auditoria com destino agora restrito e sem sobrescrita. Nenhuma alteração no registro de aprovações. Novo job baseline-comparison mede os dois SHAs em checkouts separados com a mesma versão do Node e produz TAP, divergências por nome e diagnóstico, orçamento CSS bruto e respectivos códigos de saída. Gates originais intactos; sem merge/deploy.
+
+## 17/12/2026 — ordem de camadas e autoridade do shell
+
+- Captura 1440 do artefato 17111255369, SHA 2652897a: header, rail e main empilhados; rail intercepta ações. O pós-processador declarava a ordem canônica somente nas folhas legadas, enquanto os chunks CSS novos podem chegar primeiro. Declarar a mesma ordem em cada folha da fundação sem reescrever seletores, tokens ou regras; reset crítico primeiro no lojista. Acrescentar teste de idempotência e preservação das regras legadas, geometria do rail e navegação SPA desktop. Preservar o Control e todos os layouts públicos; validação do novo SHA necessária.
+
+## 17/12/2026 — PR #355, correção de regressões observadas na matriz
+
+- Logs dos jobs 154268928331 e 154268927968: suporte de desktop interceptava o botão Pedidos no mobile, e ações de produto/cliente perdiam visibilidade após rolagem; categorias e subcategorias têm ações homônimas. Wrapper responsivo fora do reset da fundação para suporte desktop, reposicionamento do popover nativo ao rolar/redimensionar, escopo semântico da ação de edição/exclusão no grupo correto. Manter Escape, light dismiss, foco, persistência e validações de autorização. Não alterar Control, checkout, SQL ou renderizadores públicos. Validação obrigatória no novo SHA.
+
+## 17/12/2026 — retirada de dependências comprovadas de upload e frete
+
+- Evidência do artefato oficial `17108204449` (SHA a58cbfa334a3015f999ee25287845ba6dbe17055): oito consumidores de MediaField, todos exclusivos do painel e usando foundation. Remoção do ramo visual antigo e do CSS de upload; todos os consumidores usam a apresentação já aprovada. Fluxo de upload, formatos, limites, progresso e callbacks preservados. Frete importa diretamente o hook sem CSS. `merchant-tables.css`: remover somente bloco de seletores antigos do lojista, sem referências nos componentes em `completeInventory`; manter regras genéricas e shop-banner. Prévia pública e fontes preservadas. Inventário de base: offscale 114, candidato intermediário 114; limite 93 mantido, dívida em CSS público, recuperação de rotas e checkout compartilhado não será mascarada. Ainda não há autorização para publicar.
+
+## 17/12/2026 — PR #355, continuidade estrutural
+
+- `ActionFeedback` integrado à primitiva de superfície com fila existente injetada pelo consumidor; miniatura do Dashboard reutiliza `ResilientImage` diretamente. Dois TSX avulsos removidos, sem inclusão em lista de exceção. Wrapper legado de miniatura preservado. Notificações de lojista renderizadas pela fundação, CSS crítico em `AdminCriticalLinks`; removidos dois imports CSS novos de `__root.tsx` e z-index arbitrário. Shell do lojista separado do módulo visual do Control, sem mudar a geometria ou comportamento aprovado. Nenhuma alteração de banco ou loja pública.
+- Auditoria adicional compara âncora, main e candidato, registra caminhos transitivos (incluindo prévia pública, sem ocultar), métricas e seletores dos CSS excluídos, e falha se um arquivo visual antigo adicional tornar-se alcançável. Gates anteriores e seus limites intactos. O limite offscale 93 permanece: candidato anterior mediu 114, incluindo dívida preexistente de arquivos de outras áreas. Sem alegar conclusão, sem merge/deploy.
+
+## 17/12/2026 — PR #355, correção do primeiro candidato
+
+- Corrigir fechamento do @media de skeleton em surface.css; teste de ResourceIcon passa a exigir foundation, código, tipo, ativos reais e a mesma autorização de contratação. Remoção de três folhas sem consumidores no HEAD anterior (`merchant-operations.css`, `workspace-list.css`, `settings-forms.css`), comprovada pelo git grep no job 153784565291. Remover regras de motion exclusivas de `.merchant-content` já substituído. Manter demais regras de outras áreas. A catraca informou offscale 114 vs limite 93, important 17 vs 19 e duplicateClasses 36 vs 37; não aumentar o limite nem declarar aprovação até medir novamente. Segurança anterior bloqueada pelo Docker Hub HTTP 429; novo HEAD aciona scanner oficial. Não publicar.
+
+## 16/12/2026 — missão de retirada do legado do lojista (candidato, não publicar)
+
+- Base imutável `98007d11f9d4f55da6a95148b0de058529af7b09`. Proprietário solicitou remoção integral, com build/typecheck/gates/inventário e evidência em 390/768/1024/1440/1920, sem merge nem deploy. Inspeção de 64 arquivos TSX dos destinos e dependências diretas, mais shell, primitivas e estilos compartilhados: o shell ainda emitia classes ka/katalu-admin ao lado de pt-shell; tokens de compatibilidade do lojista e import residual de operações antigas. Primeiro lote elimina as classes duplas e o alias de tokens do lojista, preserva o ramo do Control, substitui classes residuais do editor de variações e remove import obsoleto do Marketing. Não afirmar zero legado antes de verificar o grafo transitivo e os portais, notificações e regras compartilhadas. Referências públicas, APIs e banco não alterados. Skills: vitrina-design-system, verificação de conclusão; contratos AGENTS e STATUS consultados.
+
 ## 16/12/2026 — eliminar flash sem CSS e carregamentos de página crus
 
 - Ordem do proprietário: eliminar o texto cru e o primeiro frame sem estilo. Causa identificada por inspeção: renderizadores públicos React.lazy suspendiam após a consulta, e rota pública só importava parte do V2 estaticamente. Renderização pública agora síncrona após o loader, com dependências CSS no grafo estático e stylesheet render-blocking selecionado pelo tema no head. Sem espera artificial, sem ocultar a página pronta, sem mudar cache ou consulta. Skeleton crítico inline no documento antes da hidratação, reutilizado no fallback de rota, lista pública e ilhas do lojista; status acessível sem texto cru. Mantidos os três layouts isolados, tokens da loja, checkout, Control e plataforma antiga. Build e health check obrigatórios; revisão visual real pendente. A importação estática dos três renderizadores aumenta o código inicial em troca de eliminar a suspensão tardia; não inclui dados adicionais do cliente.

@@ -190,26 +190,3 @@
 @media(max-width:640px){:where([data-admin-appearance="tailadmin"]){--vt-metric-grid-gap:var(--vt-space-3);--vt-metric-top-gap:var(--vt-space-2);--vt-metric-icon-size:40px;--vt-orders-search-column:1/-1;--vt-orders-filter-gap:var(--vt-space-2);--vt-orders-filter-padding:var(--vt-space-3)}}
 
 @media(max-width:610px){:where([data-admin-appearance="tailadmin"]){--vt-catalog-heading-gap:var(--vt-space-3);--vt-catalog-heading-bottom:var(--vt-space-4);--vt-catalog-step-padding:var(--vt-space-2) var(--vt-space-3);--vt-catalog-step-flex:none;--vt-catalog-filter-padding:var(--vt-space-3);--vt-catalog-filter-gap:var(--vt-space-2);--vt-catalog-label-gap:var(--vt-space-1);--vt-catalog-label-size:var(--vt-text-xs);--vt-catalog-search-span:1/-1;--vt-catalog-step-wrap:nowrap;--vt-catalog-step-overflow:auto;--vt-catalog-step-bottom:var(--vt-space-2);--vt-catalog-bulk-padding:var(--vt-space-2) var(--vt-space-3);--vt-catalog-pagination-padding:var(--vt-space-3);--vt-product-status-wrap:nowrap}}
-
-/* Merchant compatibility: align remaining light-DOM controls with the shared UI foundation.
-   Control and public preview boundaries retain their own existing tokens. */
-[data-kind="merchant"][data-admin-appearance="tailadmin"] {
-  --vt-font:var(--ui-font-family, Inter, system-ui, sans-serif);
-  --vt-ink:var(--ui-color-text, #17171f);
-  --vt-muted:var(--ui-color-muted, #5c5b68);
-  --vt-subtle:var(--vt-muted);
-  --vt-blue:var(--ui-color-brand, #6441db);
-  --vt-blue-hover:var(--ui-color-brand-hover, #5030b4);
-  --vt-blue-tint:var(--ui-color-brand-soft, #f0edff);
-  --vt-action-ink:var(--vt-blue-hover);
-  --vt-focus:var(--vt-blue);
-  --vt-canvas:var(--ui-color-canvas, #f7f8fd);
-  --vt-surface-alt:var(--ui-color-surface-alt, #f8fafd);
-  --vt-line:var(--ui-color-border, #e2e1ea);
-  --vt-line-strong:var(--ui-color-control-border, #8d8b99);
-  --vt-button-radius:var(--ui-radius-md, 12px);
-  --vt-input-radius:var(--ui-radius-sm, 8px);
-  --vt-weight-semibold:600;
-  --vt-button-weight:500;
-  --vt-heading-weight:600;
-}

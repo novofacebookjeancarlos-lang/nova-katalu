@@ -1,5 +1,5 @@
 import {useState,type FormEvent} from "react";
-import {useActionLock} from "../../ui/vitrina/primitives";
+import {useActionLock} from "../../lib/action-lock";
 import type {SupabaseClient} from "@supabase/supabase-js";
 import { UiIsland, Button, InlineNotice as InlineStatus, Dialog, Card, Field, Input, Select, Choice } from "../../ui";
 import { WorkspaceActions, WorkspaceForm } from "../../ui/patterns/layout";
