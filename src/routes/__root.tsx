@@ -1,13 +1,11 @@
 import { createRootRoute, HeadContent, Outlet, Scripts, useLocation } from "@tanstack/react-router";
 import css from "../styles.css?url";
 import pendingCss from "../components/page-pending.css?inline";
-import merchantShellCss from "../ui/patterns/admin-shell.css?url";
-import merchantSurfaceCss from "../ui/primitives/surface.css?url";
 import { useEffect,useState } from "react";
 import { RefreshCw,ArrowLeft,AlertCircle } from "lucide-react";
 import "./route-recovery.css";
 import { MerchantFoundationContext } from "../ui/island";
-import { AdminCriticalLinks } from "../ui/patterns/layout";
+import { AdminCriticalLinks, MerchantNoticeStack } from "../ui/patterns/layout";
 import { NavigationProgress } from "../ui/vitrina/motion/progress";
 import { ActionFeedbackProvider } from "../ui/vitrina/action-feedback";
 import { BrandLink } from "../components/brand-link";
@@ -26,7 +24,7 @@ function PlatformDocument(){
   const pathname=useLocation({select:location=>location.pathname});
   const platform=!storefrontHostContext()&&!/^\/(?:loja|l)(?:\/|$)/.test(pathname);
   const admin=platform&&["/painel","/control","/conta","/onboarding","/acesso","/confirmar-email","/recuperar-senha","/revenda","/revenda-entrada","/privacidade/solicitacoes"].includes(pathname);
-  return <html lang="pt-BR"><head><style data-page-pending-critical>{pendingCss}</style><HeadContent />{admin&&<AdminCriticalLinks/>}{platform&&pathname==="/painel"&&<><link rel="stylesheet" blocking="render" href={merchantShellCss}/><link rel="stylesheet" blocking="render" href={merchantSurfaceCss}/></>}</head><body data-admin-document={admin?"":undefined} data-platform-controls={platform?"":undefined}><ActionFeedbackProvider merchant={platform&&pathname==="/painel"}><NavigationProgress merchant={platform&&pathname==="/painel"}/><MerchantFoundationContext.Provider value={platform&&pathname==="/painel"}><Outlet /></MerchantFoundationContext.Provider><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
+  return <html lang="pt-BR"><head><style data-page-pending-critical>{pendingCss}</style><HeadContent />{admin&&<AdminCriticalLinks merchant={pathname==="/painel"}/>}</head><body data-admin-document={admin?"":undefined} data-platform-controls={platform?"":undefined}><ActionFeedbackProvider renderNotices={platform&&pathname==="/painel"?(notices,dismiss)=><MerchantNoticeStack notices={notices} dismiss={dismiss}/>:undefined}><NavigationProgress merchant={platform&&pathname==="/painel"}/><MerchantFoundationContext.Provider value={platform&&pathname==="/painel"}><Outlet /></MerchantFoundationContext.Provider><PlatformSupport /></ActionFeedbackProvider><Scripts /></body></html>;
 }
 
 /** A deployment can retire an old browser chunk. Retry only known asset-load
