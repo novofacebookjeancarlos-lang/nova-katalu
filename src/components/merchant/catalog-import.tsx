@@ -1,3 +1,4 @@
+import {resolveRailViews} from "../../lib/rail-view-metadata";
 import {useActionLock} from "../../ui/vitrina/primitives";
 import { ActionFeedback } from "../../ui/vitrina/action-feedback";
 import { countDistinctPhotos,type MerchantLimits } from "../../features/platform-subscription/merchant-limits";
@@ -140,6 +141,7 @@ export function CatalogImport({ db, shop, refresh, limits }: {
           category_photos:backup.categoryPhotos.map(({name,photo})=>({name,photo:urls.get(photo)})),
           products:batch.products.map(product=>({
             ...product,photos:product.photos.map(path=>urls.get(path)),
+            ...(product.rail_views?{rail_views:resolveRailViews(product.rail_views,urls)}:{}),
             variants:product.variants.map(variant=>({...variant,photo:urls.get(variant.photo)??null})),
           })),
         });
@@ -190,3 +192,4 @@ export function CatalogImport({ db, shop, refresh, limits }: {
     </Card>
   </Stack></UiIsland>;
 }
+

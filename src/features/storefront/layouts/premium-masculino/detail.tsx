@@ -21,7 +21,7 @@ export function Price({product,settings,exact}:{product:Product;settings?:Storef
 
 export function garment(product:Product):RailGarment{
  const media=railMedia(product);
- return {id:product.id,name:product.name,description:product.description,image:media.front?publicMediaPath(media.front):undefined,sideImage:media.side?publicMediaPath(media.side):undefined,backImage:media.back?publicMediaPath(media.back):undefined};
+ return {id:product.id,name:product.name,description:product.description,hangerIncluded:media.hangerIncluded,image:media.front?publicMediaPath(media.front):undefined,sideImage:media.side?publicMediaPath(media.side):undefined,backImage:media.back?publicMediaPath(media.back):undefined};
 }
 
 export type PurchaseProps={catalog:Catalog;product:Product;pricing?:StorefrontSettings;phone?:string;onAdd?:StorefrontProps["onAdd"];onAddMany?:StorefrontProps["onAddMany"];demo?:boolean};
@@ -54,9 +54,9 @@ export function PurchasePanel({catalog,product,pricing,phone,onAdd,onAddMany,con
  const front=usePrivatePreviewState(media.front),back=usePrivatePreviewState(media.back),side=usePrivatePreviewState(media.side);
  const {setMedia}=context;
  useEffect(()=>{
-  if(front.state==="loading"||back.state==="loading"||side.state==="loading"){setMedia({image:undefined,backImage:undefined,sideImage:undefined});return;}
-  setMedia({image:front.url,backImage:back.url,sideImage:side.url});
- },[front.state,front.url,back.state,back.url,side.state,side.url,setMedia]);
+  if(front.state==="loading"||back.state==="loading"||side.state==="loading"){setMedia({image:undefined,backImage:undefined,sideImage:undefined,hangerIncluded:media.hangerIncluded});return;}
+  setMedia({image:front.url,backImage:back.url,sideImage:side.url,hangerIncluded:media.hangerIncluded});
+ },[front.state,front.url,back.state,back.url,side.state,side.url,setMedia,media.hangerIncluded]);
  const contact=productInquiry(phone,catalog.slug,product,state.variant,!!pricing,state.quantity);
  const title=product.name;
  const canAdd=Boolean(onAddMany||onAdd);
@@ -89,5 +89,6 @@ export function PurchasePanel({catalog,product,pricing,phone,onAdd,onAddMany,con
 export function Detail({onBack,portalStyle,...props}:PurchaseProps&{onBack:()=>void;portalStyle:CSSProperties}){
  const media=railMedia(props.product);
  const fallback=<section className="pm-direct-shell"><ProductImage src={media.front} alt={props.product.name} eager/><div><h1>{props.product.name}</h1><Price product={props.product} settings={props.pricing}/><p>{props.product.description}</p></div></section>;
- return <StandaloneGarmentDetail fallback={fallback} item={garment(props.product)} hanger={media.angleMedia?"none":"wood"} portalStyle={portalStyle} onClose={onBack} renderDetail={(_item,context)=><PurchasePanel key={props.product.id} {...props} context={context} fromRail={false}/>}/>;
+ return <StandaloneGarmentDetail fallback={fallback} item={garment(props.product)} hanger={media.hangerIncluded?"none":"wood"} portalStyle={portalStyle} onClose={onBack} renderDetail={(_item,context)=><PurchasePanel key={props.product.id} {...props} context={context} fromRail={false}/>}/>;
 }
+

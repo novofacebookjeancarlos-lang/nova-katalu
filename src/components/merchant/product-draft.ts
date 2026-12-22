@@ -28,6 +28,7 @@ export function useProductDraft(shop: string, product: MerchantProduct | undefin
     sku: copying ? "" : product?.sku ?? "",
     barcode: copying ? "" : product?.barcode ?? "",
     photos: product?.photos ?? [],
+    railViews: product?.rail_views ?? [],
     options: (simpleVariant ? [] : product?.variants ?? []).map(variant => copying
       ? { ...variant, id: crypto.randomUUID(), sku: null } : variant),
   }));
@@ -39,7 +40,7 @@ export function useProductDraft(shop: string, product: MerchantProduct | undefin
       const saved = cached as Partial<Draft>;
       if (!saved.section || !productSections.includes(saved.section) || !Array.isArray(saved.options) ||
           !Array.isArray(saved.photos) || typeof saved.name !== "string" || typeof saved.stock !== "string") return initial;
-      return { ...initial, ...saved };
+      return { ...initial, ...saved, railViews:Array.isArray(saved.railViews)?saved.railViews:initial.railViews };
     } catch {
       return initial;
     }
@@ -62,3 +63,4 @@ export function useProductDraft(shop: string, product: MerchantProduct | undefin
 
   return { draft, change, clear, changed: draft !== initial };
 }
+

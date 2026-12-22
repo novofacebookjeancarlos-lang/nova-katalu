@@ -177,6 +177,14 @@
       "requires": [
         "20261216195000_subcategories.sql"
       ]
+    },
+    {
+      "file": "20261222130000_premium_catalog_rail_views.sql",
+      "owner": "eva",
+      "blob": "e899907685579d4e2bb4b0e9127232f429a1e86f",
+      "requires": [
+        "20261222100000_premium_menswear_layout.sql"
+      ]
     }
   ]
 }
