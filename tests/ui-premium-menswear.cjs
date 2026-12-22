@@ -53,6 +53,17 @@ async function views(page,width){
  await page.locator(".pm-products").evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
  await page.waitForFunction(()=>{const el=document.querySelector(".pm-card[data-sf-reveal]"),img=el?.querySelector("img");return el?.getAttribute("data-sf-reveal")==="true"&&Number(getComputedStyle(el).opacity)>.999&&img?.complete&&img.naturalWidth>0;});
  await page.screenshot({path:path.join(dir,`colecao-${width}.png`)});
+ const item=page.locator(".pm-card").first();
+ assert.equal(await item.locator(".pm-card-photo").evaluate(el=>getComputedStyle(el).backgroundColor),"rgba(0, 0, 0, 0)");
+ assert.match(await item.locator(".pm-card-availability").innerText(),/Cores[\s\S]*Off-white[\s\S]*Preto[\s\S]*Tamanhos[\s\S]*GG/);
+ await item.getByRole("button",{name:/Ver costas de/}).click();
+ await page.waitForFunction(()=>{const el=document.querySelector(".pm-card-stage");return el?.getAttribute("data-face")==="back"&&new DOMMatrix(getComputedStyle(el).transform).m11<-.999;});
+ assert((await item.locator(".pm-card-back img").getAttribute("src")).endsWith("bone-back.webp"));
+ assert(page.url().endsWith("/loja/~premium-masculino"));
+ await page.screenshot({path:path.join(dir,`card-costas-${width}.png`)});
+ await item.getByRole("button",{name:/Ver frente de/}).click();
+ await page.waitForFunction(()=>document.querySelector(".pm-card-stage")?.getAttribute("data-face")==="front");
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
  await page.locator("#pm-lookbook-title").scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>{const el=document.querySelector(".pm-norte-look-head");return el?.getAttribute("data-sf-reveal")==="true"&&Number(getComputedStyle(el).opacity)>.999;});
  await page.screenshot({path:path.join(dir,`lookbook-${width}.png`)});
