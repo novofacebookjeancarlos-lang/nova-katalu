@@ -53,7 +53,7 @@ function Caption({item,context,product,pricing,collectionId,coarse}:{item:RailGa
   <button type="button" onClick={context.open} className="pm-sf-action">Retirar da arara</button>
  </div>;
 }
-export function ProductRail({products,heading,collectionId,preview,portalStyle,...purchase}:Omit<PurchaseProps,"product">&{products:Product[];heading:string;collectionId:string;preview?:boolean;portalStyle:React.CSSProperties}){
+export function ProductRail({products,heading,collectionId,preview,portalStyle,categoryMenu,...purchase}:Omit<PurchaseProps,"product">&{products:Product[];heading:string;collectionId:string;preview?:boolean;portalStyle:React.CSSProperties;categoryMenu?:React.ReactNode}){
  const maxHeight=useRailHeight(),coarse=useCoarsePointer();
  const {pricing,demo}=purchase;
  const [resolved,setResolved]=React.useState<Record<string,PreviewResolution>>({});
@@ -64,12 +64,13 @@ export function ProductRail({products,heading,collectionId,preview,portalStyle,.
  const allAngles=items.length>0&&items.every(p=>p.hangerIncluded);
  return <>
   {preview&&products.map(product=><ResolvePreview key={product.id} product={product} report={report}/>)}
+  {(pending||items.length===0)&&categoryMenu}
   {!pending&&items.length>0&&<ClothingRailHero
    id="rail" items={items} hanger={allAngles?"none":"wood"} heading={heading} aria-label="Arara de roupas"
    maxHeight={maxHeight} autoplay={false} labels={{front:"Frente",back:"Costas",close:"Voltar à arara",show:"Mostrar"}}
    portalStyle={portalStyle} className="pm-stillform flex flex-col md:min-h-[calc(100svh-65px)] md:justify-center"
    backdrop={<StudioLight/>}
-   header={<div className="relative z-10 mx-auto flex w-full max-w-[1600px] items-baseline justify-between gap-6 px-4 pt-6 sm:px-6 lg:px-10"><p className="pm-sf-label">{demo?"Coleção 01 · Essenciais":heading}</p><p className="pm-sf-label hidden text-muted-foreground sm:block">{String(items.length).padStart(2,"0")} peças na arara</p></div>}
+   header={<>{categoryMenu}</>}
    aside={<h1 className="pm-sf-heading pm-sf-wide order-last text-balance font-extralight leading-[0.95] tracking-[-0.035em] md:order-none">{heading}</h1>}
    footerClassName="relative z-10 mx-auto grid w-full max-w-[1600px] items-end gap-x-10 gap-y-8 px-4 pb-10 pt-2 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:pb-12 lg:px-10"
    renderCaption={(item,context)=><Caption item={item} context={context} product={item?byId.get(item.id):undefined} pricing={pricing} collectionId={collectionId} coarse={coarse}/>}

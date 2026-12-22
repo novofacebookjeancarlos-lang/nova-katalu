@@ -21,6 +21,22 @@ async function views(page,width){
  await page.waitForFunction(()=>{const a=[...document.querySelectorAll("[data-garment]")];return a.length===8&&a.every(b=>getComputedStyle(b).opacity==="1"&&[...b.querySelectorAll("img")].every(i=>i.complete&&i.naturalWidth===645&&i.naturalHeight===1000));},{},{timeout:25000});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
  assert.equal(await garments.count(),8);
+ // Both menus represent the same filter and keep text-only options centered.
+ const railMenu=page.getByRole("navigation",{name:"Categorias da arara"});
+ const gridMenu=page.getByRole("navigation",{name:"Categorias",exact:true});
+ assert.equal(await railMenu.getByRole("button",{name:"Início",exact:true}).getAttribute("aria-pressed"),"true");
+ assert.deepEqual(await railMenu.getByRole("button").allTextContents(),await gridMenu.getByRole("button").allTextContents());
+ const menuGeometry=await railMenu.evaluate(nav=>{const bounds=nav.getBoundingClientRect();const buttons=[...nav.querySelectorAll("button")];const rows=new Map();for(const b of buttons){const rect=b.getBoundingClientRect(),style=getComputedStyle(b);if(style.backgroundColor!=="rgba(0, 0, 0, 0)"||style.borderTopWidth!=="0px")throw Error("Menu da arara com fundo ou caixa");const y=Math.round(rect.top);const row=rows.get(y)||[];row.push(rect);rows.set(y,row);}return [...rows.values()].map(row=>Math.abs((row[0].left+row.at(-1).right)/2-(bounds.left+bounds.right)/2));});
+ assert(menuGeometry.every(delta=>delta<2),JSON.stringify(menuGeometry));
+ await railMenu.getByRole("button",{name:"Camisas",exact:true}).click();
+ await page.waitForFunction(()=>document.querySelectorAll("[data-garment]").length===1&&document.querySelector(".pm-card")?.textContent.includes("Camisa Oxford"));
+ assert.equal(await gridMenu.getByRole("button",{name:"Camisas",exact:true}).getAttribute("aria-pressed"),"true");
+ assert.equal(await railMenu.getByRole("button",{name:"Camisas",exact:true}).getAttribute("aria-pressed"),"true");
+ await page.screenshot({path:path.join(dir,`menu-categoria-${width}.png`)});
+ await gridMenu.getByRole("button",{name:"Início",exact:true}).click();
+ await page.waitForFunction(()=>{const garments=[...document.querySelectorAll("[data-garment]")];return garments.length===8&&garments.every(b=>getComputedStyle(b).opacity==="1"&&[...b.querySelectorAll("img")].every(i=>i.complete&&i.naturalWidth===645&&i.naturalHeight===1000));},{},{timeout:25000});
+ assert.equal(await railMenu.getByRole("button",{name:"Início",exact:true}).getAttribute("aria-pressed"),"true");
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
  // Real normal-motion keyboard selection and original lift/return.
  await garments.nth(2).focus();
  await page.waitForFunction(()=>document.querySelector('[data-slot="clothing-rail-hero"]').getAttribute("data-active")==="2");
