@@ -1,5 +1,11 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — arara premium com motor STILLFORM (candidato)
+
+- Base publicada fc3368fe4f8073ebe87041b88104c112155a5ebc. DAD-07, ARQ-01, UI-ACTION-01: mecânica MIT do arquivo fornecido pelo proprietário portada para simulação numérica e integração React separadas; CSS exclusivo, perspectiva, pêndulo, colisões, arraste desktop/swipe, inspeção e devolução animadas. Mantém os contratos de catálogo, produto, estoque, preço, sacola e checkout existentes. Nenhum SQL, alteração de direitos ou dados. Sem arte/marca/fotos de terceiros; arquivo clothing-rack-showroom sem licença, não copiado. Segunda foto opcional como outra vista, não presumida verso. Seis peças fictícias existentes; IA e fotos traseiras da demo não incluídas.
+- Revisão de código independente encontrou hitboxes sobrepostas e RAF que não converge em certos tamanhos: corrigido despacho pelo índice geométrico e margem de encaixe. Teste de convergência reproduz 147 combinações de largura/contagem/posição, além de 5 testes premium. TypeScript/build executados; Chromium local indisponível (binário ausente), comparação visual/teclado/axe no navegador pendentes; sem alegar paridade integral. Guias de arquitetura, vitrina-design-system, frontend-design, composição React e revisão utilizados. Sem publicação deste candidato.
+
+
 ## 22/12/2026 — correção do expositor premium após teste do proprietário
 
 - Causa: demo vazia e título ocupando o primeiro quadro. Seis produtos fictícios com imagens originais geradas e recortadas para o piloto; tamanhos e preços demonstrativos, sem gravação em lojas de clientes. Expositor no primeiro quadro com peça central, arraste, setas, preço e abertura de detalhes; cabeçalho compacto e rodapé próprio sem selos decorativos. Somente premium, sem mudança em banco, checkout ou layouts anteriores. Testes direcionados 15/15; visual em produção a conferir.
