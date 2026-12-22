@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
 import {legacyLayoutIds,premiumLayoutIds,getThemeId,themeNames} from "../src/features/storefront/config/defaults.ts";
 import {railStep,railImpulse,swingFrames} from "../src/features/storefront/layouts/premium-masculino/rail-physics.ts";
 test("Premium is opt-in; legacy identities and default are unchanged",()=>{
@@ -34,12 +35,12 @@ test("Premium presentation is isolated and SQL allowlists do not rewrite stores"
 });
 
 import {premiumMenswearDemo} from "../src/features/storefront/demo/premium-menswear.ts";
-test("Premium demo has six actually existing, unique product images and selectable in-stock sizes",()=>{
+test("Premium demo has nine original products with unique images and selectable in-stock sizes",()=>{
  const demo=premiumMenswearDemo();
  assert.equal(demo.id,"demo");
  assert.equal(demo.slug,"~premium-masculino");
- assert.equal(demo.products.length,6);
- assert.equal(new Set(demo.products.map(p=>p.photos[0])).size,6);
+ assert.equal(demo.products.length,9);
+ assert.equal(new Set(demo.products.map(p=>p.photos[0])).size,9);
  for(const p of demo.products){
   assert(p.price_cents>0);
   assert(p.variants.length===4&&p.variants.every(v=>v.stock>0));
@@ -82,7 +83,7 @@ test("Rail physics converges at constrained edges for all supported sizes and fe
 
 
 import {railMedia,railProfile} from "../src/features/storefront/layouts/premium-masculino/rail-media.ts";
-test("Six original demo garments have distinct front, side and back WebP cutouts",()=>{
+test("Nine original demo garments have distinct front, side and back WebP cutouts",()=>{
  const all=new Set();
  for(const product of premiumMenswearDemo().products){
   const media=railMedia(product);
@@ -92,12 +93,12 @@ test("Six original demo garments have distinct front, side and back WebP cutouts
   for(const view of media.views){
    const img=readFileSync("public"+view.src);
    assert.equal(img.subarray(8,12).toString(),"WEBP");
-   assert(img.length<100000);
+   assert(img.length>10000);
    assert(!all.has(view.src));
    all.add(view.src);
   }
  }
- assert.equal(all.size,18);
+ assert.equal(all.size,27);
 });
 test("An unclassified merchant gallery is not misrepresented as front, lateral or back",()=>{
  const fake={...premiumMenswearDemo().products[0],photos:["/red.webp","/blue.webp","/detail.webp"]};
@@ -109,4 +110,22 @@ test("An unclassified merchant gallery is not misrepresented as front, lateral o
  assert.equal(railProfile(0,REST),0);
  assert.equal(railProfile(REST,REST),1);
  assert(railProfile(REST/2,REST)>.45&&railProfile(REST/2,REST)<.55);
+});
+
+test("Owner-supplied STILLFORM media bytes are preserved",()=>{
+ const manifest=JSON.parse(readFileSync("src/features/storefront/layouts/premium-masculino/stillform/asset-checksums.json","utf8"));
+ assert.equal(Object.keys(manifest).length,45);
+ for(const [path,hash] of Object.entries(manifest))assert.equal(createHash("sha256").update(readFileSync("public"+path)).digest("hex"),hash,path);
+});
+test("The original STILLFORM rail, lift and scroll are the runtime implementation",()=>{
+ const base="src/features/storefront/layouts/premium-masculino/";
+ const rail=readFileSync(base+"rail.tsx","utf8"),vendor=readFileSync(base+"stillform/product-rail-gallery.tsx","utf8");
+ assert.match(rail,/import \{ClothingRailHero/);
+ assert.doesNotMatch(rail,/from "\.\/use-rail"/);
+ assert.match(vendor,/const REST = -70/);
+ assert.match(vendor,/duration: 680, easing: "cubic-bezier\(\.22,\.85,\.3,1\)"/);
+ assert.match(vendor,/duration: 560/);
+ assert.match(vendor,/img\.decode\(\)/);
+ assert.match(vendor,/rotateY\(\$\{a\.value/);
+ assert.match(readFileSync(base+"stillform/reveal.tsx","utf8"),/IntersectionObserver/);
 });

@@ -1,58 +1,97 @@
-import {useState} from "react";
-import {ArrowUpRight,ChevronLeft,ChevronRight} from "lucide-react";
+import * as React from "react";
 import type {Product} from "../../../../lib/catalog";
 import type {StorefrontSettings} from "../../config/defaults";
-import {ProductImage} from "./photo";
-import {productPhotoSources} from "../../../../lib/product-photo";
-import {Price} from "./detail";
-import {ASPECT} from "./rail-simulation";
-import {useRail} from "./use-rail";
-import {RailInspect} from "./rail-inspect";
+import {publicMediaPath} from "../../../security-foundation/private-preview-path";
+import {usePrivatePreviewState} from "../../../security-foundation/private-preview-state";
+import {ClothingRailHero,type RailGarment,type RailCaptionContext,type RailDetailContext} from "./stillform/product-rail-gallery";
 import {railMedia} from "./rail-media";
+import {Price} from "./detail";
 
-function Garment({product}:{product:Product}) {
- const media=railMedia(product);
- return <span className="pm-rail-swing" data-angle-media={media.angleMedia}>
-   {!media.angleMedia&&<span className="pm-hanger" aria-hidden="true"/>}
-   <span className="pm-rail-cloth pm-rail-front"><ProductImage src={media.front} sources={media.angleMedia?undefined:productPhotoSources(product)} alt="" eager/></span>
-   {media.side&&<span className="pm-rail-cloth pm-rail-profile"><ProductImage src={media.side} alt="" eager/></span>}
- </span>;
+// Original RailHero viewport scaling and studio backdrop.
+function useRailHeight() {
+  const pick = () => Math.round(Math.min(540, Math.max(300, window.innerHeight * 0.52)));
+  const [height, setHeight] = React.useState(440);
+  React.useEffect(() => {
+    const onResize = () => setHeight(pick());
+    onResize();
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  return height;
+}
+const GRAIN = `url("data:image/svg+xml,${encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}")`;
+function StudioLight(){
+ return <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+  <div className="absolute inset-0" style={{background:"linear-gradient(100deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 46%), radial-gradient(70% 55% at 72% 8%, rgb(255 255 255 / 0.3), transparent 70%), linear-gradient(to bottom, transparent 70%, rgb(70 55 40 / 0.07))"}}/>
+  <div className="absolute inset-0 opacity-[0.07] mix-blend-multiply" style={{backgroundImage:GRAIN}}/>
+ </div>;
 }
 
-export function ProductRail({products,pricing,open,heading,collectionId}:{products:Product[];pricing?:StorefrontSettings;open:(id:string)=>void;heading:string;collectionId:string}){
- const rail=useRail(products.length),[inspection,setInspection]=useState<number|null>(null);
- const active=rail.active,selected=products[active];
- if(!selected)return null;
- const inspect=(i:number)=>{rail.choose(i);setInspection(i);};
- const close=()=>{const i=inspection;setInspection(null);if(i!==null){rail.impulse(i,44);requestAnimationFrame(()=>rail.slots.current[i]?.focus({preventScroll:true}));}};
- return <section className="pm-rail" aria-label="Explore as peças">
-  <div className="pm-rail-top"><h1>{heading}</h1><a href={"#"+collectionId}>Ver toda a coleção <ArrowUpRight size={16}/></a></div>
-  <div ref={rail.stage} className="pm-rail-stage" data-ready={rail.size.width>0} data-mode={rail.size.carousel?"carousel":"rail"} style={{height:rail.size.h+56}}
-   onPointerDown={e=>{if(e.pointerType==="mouse")e.preventDefault();rail.down(e);}} onPointerMove={rail.move}
-   onPointerUp={e=>{const p=rail.pointer.current;const hit=p.id===e.pointerId&&!p.moved?p.index:-1;rail.finish(e);if(hit>=0){if(hit===active)inspect(hit);else rail.choose(hit);}}}
-   onPointerCancel={e=>rail.finish(e,true)} onPointerLeave={e=>{if(rail.pointer.current.id===e.pointerId&&!e.currentTarget.hasPointerCapture(e.pointerId))rail.finish(e,true);}} onLostPointerCapture={e=>rail.finish(e,true)}
-   onKeyDown={e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();const i=e.key==="Home"?0:e.key==="End"?products.length-1:Math.max(0,Math.min(products.length-1,active+(e.key==="ArrowLeft"?-1:1)));rail.choose(i);rail.slots.current[i]?.focus({preventScroll:true});}}}>
-   <div className="pm-metal-rail" aria-hidden="true"/>
-   {products.map((p,i)=><button ref={node=>{rail.slots.current[i]=node;}} key={p.id} type="button" className="pm-rail-piece" data-active={i===active} data-garment={i}
-    style={{width:rail.size.h*ASPECT,height:rail.size.h,visibility:inspection===i?"hidden":undefined,left:0,zIndex:i===active?30:10+i}}
-    tabIndex={i===active?0:-1} aria-label={p.name} onClick={e=>{if(e.detail===0)inspect(i);}}>
-    <Garment product={p}/>
-   </button>)}
-  </div>
-  <div className="pm-rail-bottom">
-   <div className="pm-rail-caption">
-    <div className="pm-caption-product" aria-live="polite"><strong>{selected.name}</strong><Price product={selected} settings={pricing}/></div>
-    <p>{selected.description}</p>
+function garment(product:Product):RailGarment{
+ const media=railMedia(product);
+ return {id:product.id,name:product.name,description:product.description,image:media.front?publicMediaPath(media.front):undefined,sideImage:media.side?publicMediaPath(media.side):undefined,backImage:media.back?publicMediaPath(media.back):undefined};
+}
+type PreviewResolution={image?:string;sideImage?:string;backImage?:string};
+function ResolvePreview({product,report}:{product:Product;report:(id:string,images:PreviewResolution)=>void}){
+ const media=railMedia(product);
+ const front=usePrivatePreviewState(media.front),side=usePrivatePreviewState(media.side),back=usePrivatePreviewState(media.back);
+ React.useEffect(()=>{
+  if(front.state==="loading"||side.state==="loading"||back.state==="loading")return;
+  report(product.id,{image:front.url,sideImage:side.url,backImage:back.url});
+ },[product.id,front.state,front.url,side.state,side.url,back.state,back.url,report]);
+ return null;
+}
+function useCoarsePointer(){
+ const [coarse,setCoarse]=React.useState(false);
+ React.useEffect(()=>setCoarse(window.matchMedia("(hover: none)").matches),[]);
+ return coarse;
+}
+function Caption({item,context,product,pricing,collectionId,coarse}:{item:RailGarment|null;context:RailCaptionContext;product?:Product;pricing?:StorefrontSettings;collectionId:string;coarse:boolean}){
+ if(!item||!product||context.index===null)return <div className="pm-sf-caption pm-sf-enter">
+  <p className="text-[14px] leading-relaxed text-muted-foreground">{coarse?"Deslize pela arara e toque em uma peça para aproximá-la.":"Passe o cursor pela arara. Clique em uma peça para retirá-la."}</p>
+  <a href={"#"+collectionId} className="pm-sf-label pm-sf-link self-start py-1">Ver todas as peças</a>
+ </div>;
+ return <div key={item.id} className="pm-sf-caption pm-sf-enter">
+  <div className="flex items-baseline justify-between gap-4"><p className="pm-sf-label text-muted-foreground">{String(context.index+1).padStart(2,"0")} / {String(context.total).padStart(2,"0")}</p><Price product={product} settings={pricing}/></div>
+  <p className="text-[17px] font-medium leading-snug">{product.name}</p>
+  {product.description&&<p className="text-[13px] leading-relaxed text-muted-foreground">{product.description}</p>}
+  <button type="button" onClick={context.open} className="pm-sf-action">Retirar da arara</button>
+ </div>;
+}
+function Inspect({item,context,product,pricing,open}:{item:RailGarment;context:RailDetailContext;product:Product;pricing?:StorefrontSettings;open:(id:string)=>void}){
+ return <div className="pm-sf-inspect mx-auto flex w-full max-w-sm flex-col gap-5 text-left md:mx-0 md:gap-6">
+   <div className="flex flex-col gap-2 md:gap-3">
+    <p className="pm-sf-label text-muted-foreground">Na arara · {context.index+1} de {context.total}</p>
+    <div className="flex flex-wrap items-baseline justify-between gap-4"><h3 id={context.titleId} className="pm-sf-wide text-[1.6rem] font-extralight leading-[1.1] tracking-[-0.01em] md:text-[1.9rem]">{product.name}</h3><Price product={product} settings={pricing}/></div>
    </div>
-   <div className="pm-rail-controls">
-    <div className="pm-caption-nav" aria-label="Navegar pela arara">
-     <button type="button" disabled={active===0} aria-label="Peça anterior" onClick={()=>rail.choose(active-1)}><ChevronLeft size={22}/></button>
-     <span>{String(active+1).padStart(2,"0")} / {String(products.length).padStart(2,"0")}</span>
-     <button type="button" disabled={active===products.length-1} aria-label="Próxima peça" onClick={()=>rail.choose(active+1)}><ChevronRight size={22}/></button>
-    </div>
-    <button type="button" className="pm-rail-details" onClick={()=>inspect(active)}>Retirar da arara <ArrowUpRight size={17}/></button>
-   </div>
-  </div>
-  {inspection!==null&&products[inspection]&&<RailInspect product={products[inspection]} pricing={pricing} reduced={rail.reduced} source={()=>rail.slots.current[inspection]?.getBoundingClientRect()??null} close={close} open={()=>open(products[inspection].id)}/>}
- </section>;
+   {product.description&&<p className="text-[14px] leading-relaxed text-muted-foreground">{product.description}</p>}
+   {context.hasBack&&item.backImage&&<div role="group" aria-label="Vistas da peça" className="flex gap-6 pm-sf-views">
+     {(["front","back"] as const).map(face=><button key={face} type="button" aria-pressed={context.side===face} onClick={()=>context.turnTo(face)} className="pm-sf-label">{face==="front"?"Frente":"Costas"}</button>)}
+   </div>}
+   <button type="button" className="pm-sf-action" onClick={()=>open(product.id)}>Ver detalhes e tamanhos</button>
+ </div>;
+}
+
+export function ProductRail({products,pricing,open,heading,collectionId,preview,demo,portalStyle}:{products:Product[];pricing?:StorefrontSettings;open:(id:string)=>void;heading:string;collectionId:string;preview?:boolean;demo?:boolean;portalStyle:React.CSSProperties}){
+ const maxHeight=useRailHeight(),coarse=useCoarsePointer();
+ const [resolved,setResolved]=React.useState<Record<string,PreviewResolution>>({});
+ const report=React.useCallback((id:string,images:PreviewResolution)=>setResolved(old=>({...old,[id]:images})),[]);
+ const items=React.useMemo(()=>products.map(product=>({...garment(product),...(preview?resolved[product.id]:{})})).filter(item=>Boolean(item.image)),[products,preview,resolved]);
+ const byId=React.useMemo(()=>new Map(products.map(p=>[p.id,p])),[products]);
+ const pending=preview&&products.some(p=>!resolved[p.id]);
+ const allAngles=items.length>0&&items.every(p=>p.sideImage&&p.backImage);
+ return <>
+  {preview&&products.map(product=><ResolvePreview key={product.id} product={product} report={report}/>)}
+  {!pending&&items.length>0&&<ClothingRailHero
+   id="rail" items={items} hanger={allAngles?"none":"wood"} heading={heading} aria-label="Arara de roupas"
+   maxHeight={maxHeight} autoplay={false} labels={{front:"Frente",back:"Costas",close:"Voltar à arara",show:"Mostrar"}}
+   portalStyle={portalStyle} className="pm-stillform flex flex-col md:min-h-[calc(100svh-65px)] md:justify-center"
+   backdrop={<StudioLight/>}
+   header={<div className="relative z-10 mx-auto flex w-full max-w-[1600px] items-baseline justify-between gap-6 px-4 pt-6 sm:px-6 lg:px-10"><p className="pm-sf-label">{demo?"Coleção 01 · Essenciais":heading}</p><p className="pm-sf-label hidden text-muted-foreground sm:block">{String(items.length).padStart(2,"0")} peças na arara</p></div>}
+   aside={<h1 className="pm-sf-heading pm-sf-wide order-last text-balance font-extralight leading-[0.95] tracking-[-0.035em] md:order-none">{heading}</h1>}
+   footerClassName="relative z-10 mx-auto grid w-full max-w-[1600px] items-end gap-x-10 gap-y-8 px-4 pb-10 pt-2 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:pb-12 lg:px-10"
+   renderCaption={(item,context)=><Caption item={item} context={context} product={item?byId.get(item.id):undefined} pricing={pricing} collectionId={collectionId} coarse={coarse}/>}
+   renderDetail={(item,context)=>{const p=byId.get(item.id);return p?<Inspect item={item} context={context} product={p} pricing={pricing} open={open}/>:null;}}
+  />}
+ </>;
 }
