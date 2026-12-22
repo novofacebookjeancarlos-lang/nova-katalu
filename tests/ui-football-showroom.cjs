@@ -21,6 +21,8 @@ async function verify(browser,width,height,reducedMotion="no-preference"){
  await stage.waitFor();await stage.locator('[data-centered="2"]').waitFor();await page.waitForTimeout(1000);
  assert.equal(await stage.locator("[data-centered]").getAttribute("data-centered"),"2","stable initial selection after viewport measurement");
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+ const assertStageFixed=async()=>assert.deepEqual(await stage.evaluate(el=>[el.scrollLeft,el.scrollTop]),[0,0],"stage must not scroll when an animated offscreen control receives focus");
+ await stage.evaluate(el=>{el.scrollLeft=170;el.scrollTop=170;});await assertStageFixed();
  assert(imageResponses.length>=3&&imageResponses.every(status=>status===200||status===304),"photographs must load");
  assert((await stage.locator('[data-showroom-garment]').count())<20);
  const caption=await stage.locator('.sr-photo-caption:not([inert]) .sr-photo-cta').boundingBox();
@@ -45,6 +47,9 @@ async function verify(browser,width,height,reducedMotion="no-preference"){
  await stage.locator('[data-centered="3"]').waitFor();await clickGarment(page,stage,3);
  await stage.locator('.sr-photo-detail').getByRole("button",{name:"Ver disponibilidade"}).click();
  const drawer=stage.getByRole("dialog",{name:"Disponibilidade"});await drawer.waitFor();
+ await drawer.getByRole("button",{name:"Fechar",exact:true}).evaluate(el=>el.scrollIntoView({block:"nearest",inline:"nearest"}));
+ await drawer.getByRole("button",{name:"Fechar",exact:true}).click();await drawer.waitFor({state:"hidden"});await assertStageFixed();
+ await stage.locator(".sr-photo-detail").getByRole("button",{name:"Ver disponibilidade"}).click();await drawer.waitFor();await assertStageFixed();
  await drawer.getByRole("button",{name:"M",exact:true}).click();await photo("compra");
  await drawer.getByRole("button",{name:"Adicionar à sacola",exact:true}).click();
  const bag=page.getByRole("dialog",{name:/Minha sacola/});await bag.waitFor();
