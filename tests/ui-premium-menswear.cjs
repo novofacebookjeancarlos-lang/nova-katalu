@@ -21,19 +21,24 @@ async function views(page,width){
  await page.waitForFunction(()=>{const a=[...document.querySelectorAll("[data-garment]")];return a.length===8&&a.every(b=>getComputedStyle(b).opacity==="1"&&[...b.querySelectorAll("img")].every(i=>i.complete&&i.naturalWidth===645&&i.naturalHeight===1000));},{},{timeout:25000});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
  assert.equal(await garments.count(),8);
- // Both menus represent the same filter and keep text-only options centered.
+ // The upper filter changes only the rail, without navigation; lower menu remains independent.
  const railMenu=page.getByRole("navigation",{name:"Categorias da arara"});
  const gridMenu=page.getByRole("navigation",{name:"Categorias",exact:true});
  assert.equal(await railMenu.getByRole("button",{name:"Início",exact:true}).getAttribute("aria-pressed"),"true");
  assert.deepEqual(await railMenu.getByRole("button").allTextContents(),await gridMenu.getByRole("button").allTextContents());
  const menuGeometry=await railMenu.evaluate(nav=>{const bounds=nav.getBoundingClientRect();const buttons=[...nav.querySelectorAll("button")];const rows=new Map();for(const b of buttons){const rect=b.getBoundingClientRect(),style=getComputedStyle(b);if(style.backgroundColor!=="rgba(0, 0, 0, 0)"||style.borderTopWidth!=="0px")throw Error("Menu da arara com fundo ou caixa");const y=Math.round(rect.top);const row=rows.get(y)||[];row.push(rect);rows.set(y,row);}return [...rows.values()].map(row=>Math.abs((row[0].left+row.at(-1).right)/2-(bounds.left+bounds.right)/2));});
  assert(menuGeometry.every(delta=>delta<2),JSON.stringify(menuGeometry));
+ const initialUrl=page.url(),gridCount=await page.locator(".pm-card").count();
+ const header=await page.locator(".pm-store").first().elementHandle();
  await railMenu.getByRole("button",{name:"Camisas",exact:true}).click();
- await page.waitForFunction(()=>document.querySelectorAll("[data-garment]").length===2&&document.querySelectorAll(".pm-card").length===2&&[...document.querySelectorAll(".pm-card .pm-product-name")].map(el=>el.textContent).every(name=>name.includes("Camisa Oxford")||name.includes("Polo Piqué")));
- assert.equal(await gridMenu.getByRole("button",{name:"Camisas",exact:true}).getAttribute("aria-pressed"),"true");
+ await page.waitForFunction(()=>document.querySelectorAll("[data-garment]").length===2);
+ assert.equal(page.url(),initialUrl);
+ assert.equal(await page.locator(".pm-card").count(),gridCount);
+ assert.equal(await gridMenu.getByRole("button",{name:"Início",exact:true}).getAttribute("aria-pressed"),"true");
+ assert.equal(await header.evaluate(el=>el.isConnected),true);
  assert.equal(await railMenu.getByRole("button",{name:"Camisas",exact:true}).getAttribute("aria-pressed"),"true");
  await page.screenshot({path:path.join(dir,`menu-categoria-${width}.png`)});
- await gridMenu.getByRole("button",{name:"Início",exact:true}).click();
+ await railMenu.getByRole("button",{name:"Início",exact:true}).click();
  await page.waitForFunction(()=>{const garments=[...document.querySelectorAll("[data-garment]")];return garments.length===8&&garments.every(b=>getComputedStyle(b).opacity==="1"&&[...b.querySelectorAll("img")].every(i=>i.complete&&i.naturalWidth===645&&i.naturalHeight===1000));},{},{timeout:25000});
  assert.equal(await railMenu.getByRole("button",{name:"Início",exact:true}).getAttribute("aria-pressed"),"true");
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
@@ -45,6 +50,7 @@ async function views(page,width){
  await page.keyboard.press("Enter");
  const dialog=page.getByRole("dialog",{name:"Camisa Oxford — azul-claro"});
  await dialog.waitFor({state:"visible"});
+ assert(page.url().endsWith("/loja/~premium-masculino/produto/premium-demo-2"));
  await page.waitForFunction(()=>document.body.style.overflow==="hidden");
  const front=dialog.locator('[data-sf-inspect-face="front"] img'),back=dialog.locator('[data-sf-inspect-face="back"] img');
  assert((await front.getAttribute("src")).endsWith("pale-blue-front.webp"));
@@ -60,7 +66,7 @@ async function views(page,width){
  await page.addScriptTag({content:axe.source});
  const violations=await page.evaluate(async()=> (await axe.run(".pm-stillform-portal:not(.pm-sf-menu-portal)",{runOnly:{type:"tag",values:["wcag2a","wcag2aa","wcag21a","wcag21aa"]}})).violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})));
  assert.deepEqual(violations,[]);
- await dialog.getByRole("button",{name:"Voltar à arara"}).click();
+ await dialog.getByRole("button",{name:"Voltar à coleção"}).click();
  await dialog.waitFor({state:"hidden"});
  assert.notEqual(await page.evaluate(()=>document.body.style.overflow),"hidden");
  await page.locator("#pm-statement").scrollIntoViewIfNeeded();
@@ -83,7 +89,7 @@ async function views(page,width){
  await page.locator("#pm-lookbook-title").scrollIntoViewIfNeeded();
  await page.waitForFunction(()=>{const el=document.querySelector(".pm-norte-look-head");return el?.getAttribute("data-sf-reveal")==="true"&&Number(getComputedStyle(el).opacity)>.999;});
  await page.screenshot({path:path.join(dir,`lookbook-${width}.png`)});
- // Choose color and size in the lifted screen, without opening a second page.
+ // Choose color and size in the shareable product dialog.
  await garments.nth(0).focus();
  await page.keyboard.press("Enter");
  const tee=page.locator('.pm-stillform-portal:not(.pm-sf-menu-portal) [role="dialog"]');
@@ -94,7 +100,7 @@ async function views(page,width){
  assert.equal(await tee.getByRole("button",{name:"Cor: Preto",exact:true}).getAttribute("aria-pressed"),"true");
  await page.waitForFunction(()=>document.querySelector('[data-sf-inspect-face="front"] img')?.getAttribute("src").endsWith("black-front.webp"));
  assert((await tee.locator('[data-sf-inspect-face="back"] img').getAttribute("src")).endsWith("black-back.webp"));
- assert(page.url().endsWith("/loja/~premium-masculino"));
+ assert.match(page.url(),/\/loja\/~premium-masculino\/produto\/[^/]+$/);
  await tee.getByRole("button",{name:"Aumentar quantidade"}).click();
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
  assert.equal(await tee.getByRole("spinbutton",{name:"Quantidade"}).inputValue(),"2");
