@@ -8,6 +8,7 @@ import type { Colorway, Product } from "../data/products";
 import { detailLayout, rackLayout } from "../lib/layout";
 import { clamp, EASE_IN_OUT, pad2 } from "../lib/util";
 import { HangingGarment, type Brush } from "./HangingGarment";
+import { PHOTO_CAMERA, PHOTO_RETURN, PHOTO_SNAP, photoSnapIndex, photoStart, photoWindow } from "../lib/photo-motion";
 import { RoundButton } from "./ui";
 
 export interface RackHandle {
@@ -16,6 +17,7 @@ export interface RackHandle {
 
 interface Props {
   ref?: Ref<RackHandle>;
+  photographic?: boolean;
   products: Product[];
   colorOf(p: Product): Colorway;
   openIndex: number | null;
@@ -28,25 +30,27 @@ type Controls = ReturnType<typeof animate>;
 const CAM_IN = { duration: 0.9, ease: EASE_IN_OUT };
 const CAM_OUT = { duration: 0.85, ease: EASE_IN_OUT };
 
-export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, onOpen, onAvailability }: Props) {
-  const L = rackLayout(w, h);
+export function Rack({ ref, photographic = false, products, colorOf, openIndex, viewport: { w, h }, onOpen, onAvailability }: Props) {
+  const L = rackLayout(w, h, photographic);
   const n = products.length;
   const minX = -(n - 1) * L.S;
   const open = openIndex !== null;
   const reduced = useReducedMotion() ?? false;
 
   // rackX = offset de the whole rail (0 → first garment centred). cam* = the camera that pushes into a garment.
-  const rackX = useMotionValue(reduced ? 0 : w * 0.9);
+  const start = photographic ? photoStart(n) : 0;
+  const rackX = useMotionValue(-start * L.S + (reduced ? 0 : photographic ? Math.min(100, w * 0.12) : w * 0.9));
   const camS = useMotionValue(1);
   const camX = useMotionValue(0);
   const camY = useMotionValue(0);
   const stageAlpha = useMotionValue(1);
 
-  const [centered, setCentered] = useState(0);
+  const [centered, setCentered] = useState(start);
   const [hovered, setHovered] = useState<number | null>(null);
   const [dragging, setDragging] = useState(false);
   const [brushes] = useState(() => new Map<number, Brush>());
-  const centeredRef = useRef(0);
+  const centeredRef = useRef(start);
+  const pendingFocus = useRef<number | null>(null);
   const anim = useRef<Controls | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const buttons = useRef<(HTMLButtonElement | null)[]>([]);
@@ -60,23 +64,28 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
     geo.current = { S: L.S, minX, open };
   });
 
-  const active = openIndex ?? hovered ?? centered;
-  const rail = 14 * L.u;
+  const active = openIndex ?? (photographic ? centered : hovered ?? centered);
+  const rail = (photographic ? 10 : 14) * L.u;
+  const radius = photoWindow(w, L.S);
 
   const go = (i: number, focus = false) => {
     const idx = clamp(i, 0, n - 1);
     anim.current?.stop();
     setHovered(null);
-    anim.current = animate(rackX, -idx * L.S, reduced ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 20 });
-    if (focus) requestAnimationFrame(() => buttons.current[idx]?.focus({ preventScroll: true }));
+    if (!focus) pendingFocus.current=null;
+    anim.current = animate(rackX, -idx * L.S, reduced ? { duration: 0 } : photographic ? PHOTO_SNAP : { type: "spring", stiffness: 120, damping: 20 });
+    if (focus) {
+      if (photographic && idx !== centeredRef.current) pendingFocus.current = idx;
+      else requestAnimationFrame(() => buttons.current[idx]?.focus({ preventScroll: true }));
+    }
   };
   useImperativeHandle(ref, () => ({ go: (i: number) => go(i) }));
 
   /** Release with momentum, then snap to the nearest hanger. */
   const settle = (velocity: number) => {
-    const idx = clamp(Math.round(-(rackX.get() + velocity * 0.22) / L.S), 0, n - 1);
+    const idx = photographic ? photoSnapIndex(rackX.get(), velocity, L.S, n) : clamp(Math.round(-(rackX.get() + velocity * 0.22) / L.S), 0, n - 1);
     anim.current?.stop();
-    anim.current = animate(rackX, -idx * L.S, { type: "spring", stiffness: 160, damping: 26, velocity });
+    anim.current = animate(rackX, -idx * L.S, reduced ? { duration: 0 } : photographic ? { ...PHOTO_SNAP, velocity: clamp(velocity,-L.S*7,L.S*7) } : { type: "spring", stiffness: 160, damping: 26, velocity });
   };
   const rubber = (v: number) => (v > 0 ? v * 0.35 : v < minX ? minX + (v - minX) * 0.35 : v);
 
@@ -88,10 +97,17 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
     }
   });
 
+  useEffect(() => {
+    if (pendingFocus.current === centered) {
+      pendingFocus.current = null;
+      buttons.current[centered]?.focus({preventScroll:true});
+    }
+  }, [centered]);
+
   // Intro: the rail slides in from the right, so every hanger swings into place.
   useEffect(() => {
     if (reduced) return;
-    const c = animate(rackX, 0, { type: "spring", stiffness: 38, damping: 13, delay: 0.25 });
+    const c = animate(rackX, -start * L.S, photographic ? PHOTO_SNAP : { type: "spring", stiffness: 38, damping: 13, delay: 0.25 });
     anim.current = c;
     return () => c.stop();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -105,6 +121,8 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
     anim.current?.stop();
     rackX.jump(-centeredRef.current * L.S);
   }, [L.S, rackX]);
+
+  useEffect(() => () => { anim.current?.stop(); window.clearTimeout(hoverTimer.current); }, []);
 
   // Wheel / trackpad: smooth follow, then snap once the gesture pauses.
   useEffect(() => {
@@ -124,13 +142,15 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
       last = now;
       target = clamp(target - delta, g.minX - g.S * 0.25, g.S * 0.25);
       anim.current?.stop();
-      anim.current = animate(rackX, target, { type: "spring", stiffness: 260, damping: 34 });
+      anim.current = animate(rackX, target, reduced ? {duration:0} : { type: "spring", stiffness: 260, damping: 34 });
       setHovered(null);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => {
-        target = clamp(Math.round(target / g.S) * g.S, g.minX, 0);
+        if (geo.current.open || drag.current.active) return;
+        const current=geo.current;
+        target = clamp(Math.round(target / current.S) * current.S, current.minX, 0);
         anim.current?.stop();
-        anim.current = animate(rackX, target, { type: "spring", stiffness: 150, damping: 24, velocity: rackX.getVelocity() });
+        anim.current = animate(rackX, target, reduced ? {duration:0} : { type: "spring", stiffness: 150, damping: 24, velocity: rackX.getVelocity() });
       }, 140);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -138,7 +158,7 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
       el.removeEventListener("wheel", onWheel);
       window.clearTimeout(timer);
     };
-  }, [rackX]);
+  }, [rackX,reduced]);
 
   // Camera: push into the clicked garment so it lands exactly where the detail view draws it.
   useEffect(() => {
@@ -148,7 +168,7 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
     let live = true;
 
     const frame = (i: number, cx: number) => {
-      const D = detailLayout(w, h, Math.min(products[i].colors.length,3));
+      const D = detailLayout(w, h, Math.min(products[i].colors.length,3), photographic);
       const k = D.gh / L.gh;
       return { k, x: D.centerX - k * cx, y: D.barY - k * L.barY };
     };
@@ -165,16 +185,17 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
     if (openIndex !== null && prev === null) {
       anim.current?.stop();
       setHovered(null);
-      const cx = brushes.get(openIndex)?.centerX() ?? w / 2 + openIndex * L.S + rackX.get();
+      const baseCenter=w / 2 + openIndex * L.S + rackX.get();
+      const cx = photographic ? baseCenter : brushes.get(openIndex)?.centerX() ?? baseCenter;
       const f = frame(openIndex, cx);
       if (reduced) {
         runs.push(animate(stageAlpha, 0, { duration: 0.25 }));
       } else {
         runs.push(
-          animate(camS, f.k, CAM_IN),
-          animate(camX, f.x, CAM_IN),
-          animate(camY, f.y, CAM_IN),
-          animate(stageAlpha, 0, { duration: 0.3, delay: 0.6 }),
+          animate(camS, f.k, photographic ? PHOTO_CAMERA : CAM_IN),
+          animate(camX, f.x, photographic ? PHOTO_CAMERA : CAM_IN),
+          animate(camY, f.y, photographic ? PHOTO_CAMERA : CAM_IN),
+          animate(stageAlpha, 0, photographic ? {duration:0.25,delay:0.39} : { duration: 0.3, delay: 0.6 }),
         );
       }
       runs[runs.length - 1].then(() => {
@@ -183,13 +204,13 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
     } else if (openIndex !== null) {
       park(openIndex); // navigated or resized while inspecting
     } else if (prev !== null) {
-      runs.push(animate(stageAlpha, 1, { duration: 0.35 }));
+      runs.push(animate(stageAlpha, 1, { duration: photographic ? 0.26 : 0.35 }));
       if (reduced) {
         camS.jump(1);
         camX.jump(0);
         camY.jump(0);
       } else {
-        runs.push(animate(camS, 1, CAM_OUT), animate(camX, 0, CAM_OUT), animate(camY, 0, CAM_OUT));
+        runs.push(animate(camS, 1, photographic ? PHOTO_RETURN : CAM_OUT), animate(camX, 0, photographic ? PHOTO_RETURN : CAM_OUT), animate(camY, 0, photographic ? PHOTO_RETURN : CAM_OUT));
       }
       buttons.current[prev]?.focus({ preventScroll: true });
     } else if (camS.get() !== 1 || stageAlpha.get() !== 1) {
@@ -258,7 +279,7 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
   };
 
   const onHoverStart = (i: number, e: RPointerEvent) => {
-    if (e.pointerType !== "mouse" || drag.current.active || open) return;
+    if (photographic || e.pointerType !== "mouse" || drag.current.active || open) return;
     window.clearTimeout(hoverTimer.current);
     setHovered(i);
   };
@@ -312,9 +333,10 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
               background: "radial-gradient(closest-side, rgb(0 0 0 / 0.07), rgb(0 0 0 / 0))",
             }}
           />
-          {products.map((p, i) => (
+          {products.map((p, i) => (!photographic || Math.abs(i-centered)<=radius || i===openIndex) && (
             <HangingGarment
               key={p.id}
+              photographic={photographic}
               product={p}
               color={colorOf(p)}
               index={i}
@@ -337,7 +359,7 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
           {/* the rail sits above the garments so it hides the middle de each hook */}
           <div
             aria-hidden
-            className="chrome-bar pointer-events-none absolute rounded-full"
+            className={photographic ? "sr-photo-rail pointer-events-none absolute" : "chrome-bar pointer-events-none absolute rounded-full"}
             style={{ left: -w, width: 3 * w, top: L.barY - rail / 2, height: rail, zIndex: 300 }}
           />
         </motion.div>

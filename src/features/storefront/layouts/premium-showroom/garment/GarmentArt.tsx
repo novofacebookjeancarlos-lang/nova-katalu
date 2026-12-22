@@ -13,17 +13,21 @@ type Side = "front" | "back";
 const T = { duration: 0.55, ease: "easeInOut" } as const;
 const SHADOW = "drop-shadow(0 18px 18px rgb(30 30 25 / 0.16)) drop-shadow(0 3px 4px rgb(30 30 25 / 0.14))";
 
-interface Props { product: Product; color: Colorway; side?: Side; shadow?: boolean; className?: string }
+interface Props { photographic?: boolean; product: Product; color: Colorway; side?: Side; shadow?: boolean; className?: string }
 
 /**
  * Layering (front): inside de back panel → woven label → wooden hanger → front panel → texture/shading/prints → trims.
  * So the hanger shows through the neckline and between tank straps like a real hung garment.
  */
-export const GarmentArt = memo(function GarmentArt({ product, color, side = "front", shadow, className }: Props) {
+export const GarmentArt = memo(function GarmentArt({ photographic = false, product, color, side = "front", shadow, className }: Props) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, "");
   const image = product.images?.[color.id];
   const photo = usePrivatePreviewSrc(image?.[side]);
   if (photo) {
+    if (photographic && !image?.hanger) return <svg viewBox="0 0 300 400" className={className} overflow="visible" aria-hidden="true">
+      <PhotoHanger mirrored={side==="back"}/>
+      <image href={photo} x={0} y={53} width={300} height={347} preserveAspectRatio="xMidYMin meet" className={shadow?"sr-photo-cutout":undefined}/>
+    </svg>;
     return image?.hanger ? <img src={photo} alt="" draggable={false} className={className} style={{ objectFit: "contain", filter: shadow ? SHADOW : undefined }} /> :
       <svg viewBox="0 0 300 400" className={className} overflow="visible" style={{filter:shadow ? SHADOW : undefined}}><Hanger mirrored={side==="back"}/><image href={photo} x={0} y={58} width={300} height={342} preserveAspectRatio="xMidYMin meet"/></svg>;
   }
@@ -112,6 +116,15 @@ export const GarmentArt = memo(function GarmentArt({ product, color, side = "fro
     </svg>
   );
 });
+
+/** A narrow hanger fitted under a photographed collar; no wood crossing the shoulders. */
+function PhotoHanger({ mirrored }: { mirrored: boolean }) {
+  return <g transform={mirrored?"translate(300 0) scale(-1 1)":undefined}>
+    <path d="M150 63V20C150 7 143 0 134 0C125 0 119 7 120 15" fill="none" stroke="#484d4e" strokeWidth={3.6} strokeLinecap="round"/>
+    <path d="M149 58V20C149 8 142 1 134 1" fill="none" stroke="#d9dedc" strokeWidth={1} strokeLinecap="round"/>
+    <path d="M150 53 102 72Q94 76 99 78L150 65 201 78Q206 76 198 72L150 53Z" fill="url(#ov-wood)"/>
+  </g>;
+}
 
 function Hanger({ mirrored }: { mirrored?: boolean }) {
   return (

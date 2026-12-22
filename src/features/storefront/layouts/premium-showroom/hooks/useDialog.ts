@@ -19,6 +19,8 @@ export function useDialog(open: boolean, panel: RefObject<HTMLElement | null>, o
     });
 
     const onKey = (e: KeyboardEvent) => {
+      // The canonical bag is a native modal and owns keyboard input while open.
+      if (document.querySelector("dialog:modal")) return;
       if (e.key === "Escape") {
         e.preventDefault();
         close.current();

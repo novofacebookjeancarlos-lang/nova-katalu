@@ -31,7 +31,12 @@ export function usePendulum(options: PendulumOptions = {}) {
     const dt = Math.min(delta, 40) / 1000;
     if (dt <= 0) return;
     const s = sim.current;
-    const calm = reduced ? 0.25 : 1;
+    if (reduced) {
+      s.theta=rest; s.omega=0; s.push=0;
+      angle.set(rest); velocity.set(0);
+      return;
+    }
+    const calm = 1;
     const air = reduced ? 0 : idle * (Math.sin(time * 0.0011 + phase) + 0.4 * Math.sin(time * 0.0027 + phase * 2.3));
     const target = rest + ((drive?.() ?? 0) + s.push) * calm + air;
     s.omega += (-stiffness * (s.theta - target) - damping * s.omega) * dt;
@@ -47,14 +52,15 @@ export function usePendulum(options: PendulumOptions = {}) {
 
   /** Impulse in deg/s: clicks, flips, colour swaps. */
   const kick = useCallback((degPerSec: number) => {
-    sim.current.omega += degPerSec * (reduced ? 0.25 : 1);
+    if (!reduced) sim.current.omega += degPerSec;
   }, [reduced]);
 
   /** Sustained push in degrees that decays: cursor brushing past. */
   const nudge = useCallback((deg: number) => {
+    if (reduced) return;
     const m = (opts.current.max ?? 14) * 0.8;
     sim.current.push = clamp(sim.current.push + deg, -m, m);
-  }, []);
+  }, [reduced]);
 
   return { angle, velocity, kick, nudge };
 }

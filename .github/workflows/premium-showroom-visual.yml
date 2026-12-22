@@ -6,6 +6,9 @@ on:
       - 'src/features/storefront/layouts/premium-showroom/**'
       - 'src/features/storefront/demo/premium-showroom.ts'
       - 'public/store-demos/premium-showroom/**'
+      - 'src/features/storefront/demo/football*'
+      - 'public/store-demos/futebol/**'
+      - 'tests/ui-football-showroom.cjs'
       - 'tests/ui-premium-showroom.cjs'
       - 'tests/premium-showroom.test.mjs'
       - '.github/workflows/premium-showroom-visual.yml'
@@ -15,6 +18,9 @@ on:
       - 'src/features/storefront/layouts/premium-showroom/**'
       - 'src/features/storefront/demo/premium-showroom.ts'
       - 'public/store-demos/premium-showroom/**'
+      - 'src/features/storefront/demo/football*'
+      - 'public/store-demos/futebol/**'
+      - 'tests/ui-football-showroom.cjs'
       - 'tests/ui-premium-showroom.cjs'
       - 'tests/premium-showroom.test.mjs'
       - '.github/workflows/premium-showroom-visual.yml'
@@ -39,6 +45,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: node tests/ui-premium-showroom.cjs
+      - run: node tests/ui-football-showroom.cjs
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

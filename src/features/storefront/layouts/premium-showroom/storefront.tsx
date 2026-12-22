@@ -36,7 +36,10 @@ export function PremiumShowroom(props:StorefrontProps){
 type StageProps=StorefrontProps&{products:StorefrontProps["catalog"]["products"];view:ReturnType<typeof resolveStorefront>;query:string;setQuery:(value:string)=>void;category:string;selectCategory:(value:string)=>void};
 function ShowroomStage({catalog,productId,preview,listing,cartCount=0,onOpenBag,onAdd,onAddMany,products,view,query,setQuery,category,selectCategory}:StageProps){
  const stage=useRef<HTMLDivElement>(null),rack=useRef<RackHandle>(null);
- const viewport=useViewport(stage),L=rackLayout(viewport.w,viewport.h);
+ const viewport=useViewport(stage);
+ // The football demo opts in; existing merchant storefronts keep their approved appearance.
+ const photographic=catalog.slug==="~futebol";
+ const L=rackLayout(viewport.w,viewport.h,photographic);
  const navigate=useNavigate(),requested=useRouterState({select:s=>s.location.searchStr});
  const [openId,setOpenId]=useState(productId),[drawer,setDrawer]=useState<string>(),[menu,setMenu]=useState(false);
  useEffect(()=>{setOpenId(productId);setDrawer(undefined);},[productId]);
@@ -57,11 +60,11 @@ function ShowroomStage({catalog,productId,preview,listing,cartCount=0,onOpenBag,
  const banner=usePrivatePreviewSrc(getLayoutBanners(catalog.theme,"desktop")[0]);
  const mobileBanner=usePrivatePreviewSrc(getLayoutBanners(catalog.theme,"mobile")[0]);
  const choose=(name:string)=>{selectCategory(name);setOpenId(undefined);};
- return <div className="sr-stage" data-hydrated={viewport.ready} data-preview={preview||undefined} data-button-style={catalog.theme.buttonStyle} data-radius={catalog.theme.radius} style={style} ref={stage}>
-  <SvgDefs/><StudioBackdrop floorY={L.floorY}/>
+ return <div className="sr-stage" data-hydrated={viewport.ready} data-photo-rack={photographic||undefined} data-photo-compact={photographic&&viewport.w<900||undefined} data-preview={preview||undefined} data-button-style={catalog.theme.buttonStyle} data-radius={catalog.theme.radius} style={style} ref={stage}>
+  <SvgDefs/><StudioBackdrop floorY={L.floorY} photographic={photographic}/>
   <main><h1 className="sr-only">{catalog.theme.name} — coleção</h1>
-   {adapted.length?<Rack key={JSON.stringify(adapted.map(p=>p.id))} ref={rack} products={adapted} colorOf={colorOf} openIndex={detail} viewport={viewport} onOpen={i=>setOpenId(adapted[i]?.id)} onAvailability={i=>setDrawer(adapted[i]?.id)}/>:<p className="absolute inset-0 grid place-items-center">{listing?.loading?"Buscando peças…":"Nenhuma peça disponível."}</p>}
-   <AnimatePresence>{detail!==null&&<DetailView key="detail" products={adapted} index={detail} color={colorOf(adapted[detail]!)} viewport={viewport} covered={!!drawer||menu} onSelectColor={id=>setColor(adapted[detail]!.id,id)} onNavigate={i=>setOpenId(adapted[i]?.id)} onClose={closeDetail} onAvailability={()=>setDrawer(adapted[detail]!.id)}/>}</AnimatePresence>
+   {adapted.length?<Rack photographic={photographic} key={JSON.stringify(adapted.map(p=>p.id))} ref={rack} products={adapted} colorOf={colorOf} openIndex={detail} viewport={viewport} onOpen={i=>setOpenId(adapted[i]?.id)} onAvailability={i=>setDrawer(adapted[i]?.id)}/>:<p className="absolute inset-0 grid place-items-center">{listing?.loading?"Buscando peças…":"Nenhuma peça disponível."}</p>}
+   <AnimatePresence>{detail!==null&&<DetailView photographic={photographic} key="detail" products={adapted} index={detail} color={colorOf(adapted[detail]!)} viewport={viewport} covered={!!drawer||menu} onSelectColor={id=>setColor(adapted[detail]!.id,id)} onNavigate={i=>setOpenId(adapted[i]?.id)} onClose={closeDetail} onAvailability={()=>setDrawer(adapted[detail]!.id)}/>}</AnimatePresence>
   </main>
   <TopBar name={catalog.theme.name} logo={catalog.theme.logo} cartCount={cartCount} menuOpen={menu} inDetail={detail!==null} onMenu={()=>setMenu(true)} onLogo={()=>detail!==null?closeDetail():rack.current?.go(0)} onCart={openBag}/>
   <Marquee items={[catalog.theme.name,...[settings?.announcement,catalog.theme.headline,catalog.theme.segment].filter((v):v is string=>!!v)]}/>

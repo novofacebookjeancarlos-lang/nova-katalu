@@ -1,7 +1,8 @@
 import { GRAIN_URL } from "../lib/util";
 
 /** Cyclorama studio: key light from above, wall sweeping into floor, vignette, film grain. */
-export function StudioBackdrop({ floorY }: { floorY: number }) {
+export function StudioBackdrop({ floorY, photographic = false }: { floorY: number; photographic?: boolean }) {
+  if (photographic) return <div aria-hidden className="sr-photo-studio"/>;
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden bg-[var(--sr-studio)]">
       <div

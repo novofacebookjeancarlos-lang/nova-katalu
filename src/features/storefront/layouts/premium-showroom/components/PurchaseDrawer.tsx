@@ -36,7 +36,7 @@ export function PurchaseDrawer(props:Props){
  }
  function add(){
   if(!state.variant||state.stock<=0)return;
-  if(onAddMany){onAddMany({[state.variant.id]:state.quantity});}
+  if(onAddMany){if(!onAddMany({[state.variant.id]:state.quantity}))return;}
   else onAdd?.(state.variant.id,state.quantity);
   onClose();
  }
