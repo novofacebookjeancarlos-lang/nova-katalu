@@ -37,8 +37,13 @@ export function usePremiumCollectionWindow(initial: PublicCatalogWindow, categor
     return () => controller.abort();
   }, [missing, initial.slug, initial.id, revision]);
 
+  // A fresh home projection with changed published appearance is authoritative.
+  // Do not render an older logo/rail selection from the retained collection for
+  // even one frame while the synchronization effect commits the new window.
+  const refreshedTheme = enabled && window && !product && !initial.requestedProduct &&
+    JSON.stringify(window.initial.theme) !== JSON.stringify(initial.theme);
   return {
-    source: enabled && window ? window : { initial, category },
+    source: enabled && window && !refreshedTheme ? window : { initial, category },
     waiting: missing && !failed, failed: missing && failed,
     retry: () => setRevision(value => value + 1),
   };

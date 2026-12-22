@@ -33,7 +33,9 @@ function editableThemePatch(saved:Partial<Theme>,next:Theme):Record<string,unkno
       }
       if(Object.keys(settings).length)patch.settings=settings;
     }else if(JSON.stringify(previous[key])!==JSON.stringify(value)){
-      patch[key]=value;
+      // Undefined is omitted by JSON serialization; send explicit null for a
+      // removed logo so the database can remove the previous published image.
+      patch[key]=key==="logo"&&value===undefined?null:value;
     }
   }
   return patch;
