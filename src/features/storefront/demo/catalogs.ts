@@ -1,5 +1,6 @@
 import { defaultTheme, type Catalog, type SalesMode } from "../../../lib/catalog";
 
+import { premiumShowroomDemo } from "./premium-showroom";
 import { premiumMenswearDemo } from "./premium-menswear";
 import type { LayoutId } from "../config/defaults";
 
@@ -28,6 +29,7 @@ export const storeDemos: Demo[] = [
 ];
 
 const demoDescriptions: Record<LayoutId, string[]> = {
+  "premium-showroom": [],
   "premium-masculino": [],
   vitrine2: Array(4).fill("Escolha a numeração desejada."),
   classico: ["Peças para servir e arrumar a mesa no dia a dia.", "Objetos para organizar a mesa de trabalho.", "Acessórios para levar na bolsa, na mochila ou no carro.", "Itens para presentear e decorar a casa."],
@@ -35,6 +37,7 @@ const demoDescriptions: Record<LayoutId, string[]> = {
 };
 
 export function getStoreDemo(slug: string): Catalog | undefined {
+  if(slug==="~premium-showroom")return premiumShowroomDemo();
   if(slug==="~premium-masculino")return premiumMenswearDemo();
   const demo = storeDemos.find(item => item.slug === slug);
   if (!demo) return;
