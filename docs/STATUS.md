@@ -1,5 +1,10 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — Filtro instantâneo da arara e endereço do produto
+
+- Layout Moda masculina (Premium Masculino), DAD-07, SEG-16, ARQ-01/02: menu superior independente, sem o loader de rota nem a animação de entrada escalonada nas trocas; filtros locais sobre a janela pública completa e consulta paginada em segundo plano quando incompleta. Menu inferior filtra a coleção localmente, com a mesma autoridade pública. Link de produto da arara usa a rota canônica, tal como a grade; detalhes e compra permanecem nos componentes existentes, com fechamento para a origem quando aberto na sessão. Links diretos continuam passando pela projeção pública. Sem alteração de schema, dados, preços, estoque, checkout, seletor visual ou demais layouts.
+- Atualizadas expectativas do teste manual de vitrine; não executada suíte visual/geral conforme decisão operacional vigente. Publicação condicionada ao workflow essencial da main. Revisão técnica dos contratos e filtros no código; a transição da arara pública passa a abrir o mesmo diálogo canônico utilizado pelo link direto, mantendo as vistas de frente e costas. Preview do editor conserva a retirada animada local.
+
 ## 22/12/2026 — Configuração independente de Layouts Premium
 
 - Base main `0af9fd4231328a866f9bd35cf85af7a0b0236147`, #367. Proprietário pediu página própria no painel, seleção e ordenação de até 12 produtos iniciais, Todos e filtros de categorias na arara. Preservados motor, CSS público, imagens, transições e animações dos dois Premium. Identidades e configuração de marca usam os editores já existentes; nenhum cadastro duplicado. LAY-01/02/05, DAD-07, SEG-16, ARQ-01: opções independentes por ID de layout; produtos são consultados pela projeção pública canônica inclusive se fora da primeira janela. Estoque, preço, frete, cupons, meios de pagamento, pedidos, importador ZIP e layouts não premium não alterados. A demo ARQ 90 inicia com 12 peças existentes e permite navegar em todas. Lojas sem seleção mantêm o comportamento anterior; produtos indisponíveis não são expostos por curadoria.
