@@ -16,7 +16,7 @@ import {StandaloneGarmentDetail,type RailGarment,type RailDetailContext} from ".
 
 export function Price({product,settings,exact}:{product:Product;settings?:StorefrontSettings;exact?:number|null}){
  const p=displayPriceFacts(product,settings,exact);
- return p?<div className="pm-price">{p.promotion&&<del>{money(product.price_cents!)}</del>}<strong>{money(p.shown)}{p.pix>0?" no Pix":""}</strong>{p.pix>0&&<small>{money(p.amount)} no cartão</small>}{p.installments>1&&<small>Até {p.installments}x no cartão</small>}</div>:null;
+ return p?<div className="pm-price" data-promotion={p.promotion}>{p.promotion&&<del>{money(product.price_cents!)}</del>}<strong>{money(p.shown)}{p.pix>0?" no Pix":""}</strong>{p.pix>0&&<small>{money(p.amount)} no cartão</small>}{p.installments>1&&<small>Até {p.installments}x no cartão</small>}</div>:null;
 }
 
 export function garment(product:Product):RailGarment{
