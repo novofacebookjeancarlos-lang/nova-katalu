@@ -114,7 +114,7 @@ export function Rack({ ref, photographic = false, products, colorOf, openIndex, 
 
   // Keep the centred garment centred when spacing changes on resize.
   const lastS = useRef(L.S);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (lastS.current === L.S) return;
     lastS.current = L.S;
     if (geo.current.open) return; // the camera effect re-parks it

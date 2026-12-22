@@ -19,6 +19,7 @@ async function verify(browser,width,height,reducedMotion="no-preference"){
  await page.goto(base+"/loja/~futebol",{waitUntil:"domcontentloaded"});
  const stage=page.locator('.sr-stage[data-hydrated="true"][data-photo-rack="true"]');
  await stage.waitFor();await stage.locator('[data-centered="2"]').waitFor();await page.waitForTimeout(1000);
+ assert.equal(await stage.locator("[data-centered]").getAttribute("data-centered"),"2","stable initial selection after viewport measurement");
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
  assert(imageResponses.length>=3&&imageResponses.every(status=>status===200||status===304),"photographs must load");
  assert((await stage.locator('[data-showroom-garment]').count())<20);
