@@ -27,12 +27,14 @@ export const storeDemos: Demo[] = [
 ];
 
 const demoDescriptions: Record<LayoutId, string[]> = {
+  "premium-masculino": [],
   vitrine2: Array(4).fill("Escolha a numeração desejada."),
   classico: ["Peças para servir e arrumar a mesa no dia a dia.", "Objetos para organizar a mesa de trabalho.", "Acessórios para levar na bolsa, na mochila ou no carro.", "Itens para presentear e decorar a casa."],
   colecoes: ["Use com alfaiataria ou jeans. Compare os tamanhos disponíveis antes de escolher.", "Combine com as blusas da coleção. Confira a numeração disponível.", "Combine com sandália baixa durante o dia ou acessórios para sair à noite.", "Combine com peças claras e texturas naturais da coleção."],
 };
 
 export function getStoreDemo(slug: string): Catalog | undefined {
+  if(slug==="~premium-masculino")return {id:"demo",slug,sales_mode:"storefront",theme:{...defaultTheme,layoutId:"premium-masculino",name:"Linha Norte",segment:"Moda masculina",headline:"Peças para todos os dias",accent:"#353f2b"},products:[]};
   const demo = storeDemos.find(item => item.slug === slug);
   if (!demo) return;
   const base = `/store-demos/${demo.media}`;

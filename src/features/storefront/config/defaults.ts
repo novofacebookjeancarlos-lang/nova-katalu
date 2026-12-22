@@ -1,7 +1,9 @@
 import type { FooterSettings } from "./footer";
-export const storefrontIds = ["colecoes","classico","vitrine2"] as const;
+export const legacyLayoutIds = ["colecoes","classico","vitrine2"] as const;
+export const premiumLayoutIds = ["premium-masculino"] as const;
+export const storefrontIds = [...legacyLayoutIds,...premiumLayoutIds] as const;
 export type LayoutId = typeof storefrontIds[number];
-export const themeNames: Record<LayoutId, string> = { vitrine2: "Vitrine V2", colecoes: "Moda", classico: "Catálogo clássico" };
+export const themeNames: Record<LayoutId, string> = { "premium-masculino": "Moda masculina", vitrine2: "Vitrine V2", colecoes: "Moda", classico: "Catálogo clássico" };
 export function getThemeId(value: unknown): LayoutId {
   return storefrontIds.find(id => id === value) ?? "classico";
 }

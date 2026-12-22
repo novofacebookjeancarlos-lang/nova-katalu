@@ -129,6 +129,54 @@
       "requires": [
         "20261215160000_checkout_delivery_modes.sql"
       ]
+    },
+    {
+      "file": "20261216185323_category_photo_canonical_writer.sql",
+      "owner": "eva",
+      "blob": "e15f30b4a83cebe9fda8e4be6003aac68a875e38",
+      "requires": [
+        "20261215171000_whatsapp_checkout_mode.sql"
+      ]
+    },
+    {
+      "file": "20261216190223_independent_catalog_layout_builder.sql",
+      "owner": "eva",
+      "blob": "6a1093961de0fae631d59c297d4741202750e6e6",
+      "requires": [
+        "20261216185323_category_photo_canonical_writer.sql"
+      ]
+    },
+    {
+      "file": "20261216190633_independent_catalog_device_banners.sql",
+      "owner": "eva",
+      "blob": "ec185ad7c9c4b1e73a5894c8963636d639b63428",
+      "requires": [
+        "20261216190223_independent_catalog_layout_builder.sql"
+      ]
+    },
+    {
+      "file": "20261216191033_category_delete_preserve_products.sql",
+      "owner": "eva",
+      "blob": "e349c31721c3a0170eb9a4ff67cc3ae580049ca1",
+      "requires": [
+        "20261216190633_independent_catalog_device_banners.sql"
+      ]
+    },
+    {
+      "file": "20261216195000_subcategories.sql",
+      "owner": "eva",
+      "blob": "1cbed3a13946fa7067c460460fd3c2932a1d76ca",
+      "requires": [
+        "20261216191033_category_delete_preserve_products.sql"
+      ]
+    },
+    {
+      "file": "20261222100000_premium_menswear_layout.sql",
+      "owner": "eva",
+      "blob": "cda95abacb11c29e85c8a2c30ec20ad4b8144d13",
+      "requires": [
+        "20261216195000_subcategories.sql"
+      ]
     }
   ]
 }
