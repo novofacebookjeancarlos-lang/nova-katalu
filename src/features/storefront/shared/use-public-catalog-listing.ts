@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { subcategoryKey } from "./subcategory-key";
 import { isCatalogUuid, publicCatalogPageSize, readPublicCatalogWindow, type PublicCatalogWindow } from "./public-catalog-window";
 
@@ -13,6 +13,7 @@ export type PublicListingControls = {
   category?: string;
   setCategory?: (category: string) => void;
   railSource?: { initial: PublicCatalogWindow; category: string };
+  collection?: PublicCatalogWindow;
 };
 
 export function usePublicCatalogListing(initial: PublicCatalogWindow, category: string, initialCategory: string, detail: boolean, localCategories = false) {
@@ -32,8 +33,9 @@ export function usePublicCatalogListing(initial: PublicCatalogWindow, category: 
   // A complete public window can be filtered immediately without another request.
   const local = localCategories && paged && !initial.hasMore && !initial.requestedProduct &&
     !phrase && !favorites && (!initialCategory || category === initialCategory);
-  const localListing = local && category ? { ...initial, products: initial.products.filter(product =>
-    product.category === category || (product.subcategory_id && subcategoryKey(product.subcategory_id) === category)) } : initial;
+  const localListing = useMemo(() => local && category ? { ...initial, products: initial.products.filter(product =>
+    product.category === category || (product.subcategory_id && subcategoryKey(product.subcategory_id) === category)) } : initial,
+    [local, category, initial]);
   const listing = local ? localListing : matching ?? (starting || !paged ? initial : { ...initial, products: [], hasMore: false });
 
   useEffect(() => {
