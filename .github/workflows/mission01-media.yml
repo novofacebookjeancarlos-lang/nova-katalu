@@ -1,23 +1,6 @@
 name: Mission 01 - synthetic media validation
 on:
-  pull_request:
-    branches: [main, reconstrucao/f02-visual-isolation]
-    paths:
-      - 'src/ui/vitrina/**'
-      - 'src/features/commerce/public-media*'
-      - 'src/features/commerce/media-service.server.ts'
-      - 'src/features/security-foundation/legacy-media-route.ts'
-      - 'src/features/security-foundation/media-*.ts'
-      - 'src/routes/api.media.ts'
-      - 'supabase/migrations/*media*.sql'
-      - 'docs/performance/**'
-      - 'scripts/reconstrucao/pg-replay.sh'
-      - 'src/features/security-foundation/private-preview*'
-      - 'src/features/storefront/**'
-      - 'tests/mission01*'
-      - 'tests/fixtures/mission01-*'
-      - 'tests/ui-mission01*'
-      - '.github/workflows/mission01-media.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

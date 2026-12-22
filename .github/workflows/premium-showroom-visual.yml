@@ -1,29 +1,6 @@
 name: Premium showroom - homologação visual
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/features/storefront/layouts/premium-showroom/**'
-      - 'src/features/storefront/demo/premium-showroom.ts'
-      - 'public/store-demos/premium-showroom/**'
-      - 'src/features/storefront/demo/football*'
-      - 'public/store-demos/futebol/**'
-      - 'tests/ui-football-showroom.cjs'
-      - 'tests/ui-premium-showroom.cjs'
-      - 'tests/premium-showroom.test.mjs'
-      - '.github/workflows/premium-showroom-visual.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'src/features/storefront/layouts/premium-showroom/**'
-      - 'src/features/storefront/demo/premium-showroom.ts'
-      - 'public/store-demos/premium-showroom/**'
-      - 'src/features/storefront/demo/football*'
-      - 'public/store-demos/futebol/**'
-      - 'tests/ui-football-showroom.cjs'
-      - 'tests/ui-premium-showroom.cjs'
-      - 'tests/premium-showroom.test.mjs'
-      - '.github/workflows/premium-showroom-visual.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

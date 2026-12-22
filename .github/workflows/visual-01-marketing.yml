@@ -1,13 +1,6 @@
 name: Visual 01 - marketing critical
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/ui/vitrina/**'
-      - 'src/features/marketing/**'
-      - 'tests/ui-marketing-visual.cjs'
-      - 'tests/fixtures/marketing-visual-harness.tsx'
-      - '.github/workflows/visual-01-marketing.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

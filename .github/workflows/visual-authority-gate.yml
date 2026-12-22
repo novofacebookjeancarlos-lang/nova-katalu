@@ -1,32 +1,5 @@
 name: Autoridade visual — CSS e geometria
 on:
-  # Auditoria visual informativa: executada na main, independente do deploy.
-  push:
-    branches: [main]
-    paths:
-      - 'src/ui/vitrina/**'
-      - 'src/components/merchant.tsx'
-      - 'src/components/merchant/**'
-      - 'src/features/orders/**'
-      - 'src/features/control/**'
-      - 'src/features/auth/**'
-      - 'src/features/onboarding/**'
-      - 'src/features/resale/**'
-      - 'src/features/billing-reports/**'
-      - 'src/features/commerce/merchant-integrations.css'
-      - 'src/features/platform-subscription/integration-workspace.css'
-      - 'src/features/store-setup/**'
-      - 'src/styles/settings-forms.css'
-      - 'tests/ui-control.cjs'
-      - 'tests/f04-tailadmin-browser.cjs'
-      - 'docs/reconstrucao/f04/capture-tailadmin-reference.cjs'
-      - 'src/features/security-foundation/private-preview*'
-      - 'src/features/storefront/shared/resilient-image.tsx'
-      - 'src/features/storefront/shared/banner-carousel.tsx'
-      - 'src/features/storefront/layouts/**'
-      - 'tests/ui-forms.cjs'
-      - 'tests/merchant-product-page-fixture.cjs'
-      - '.github/workflows/visual-authority-gate.yml'
   workflow_dispatch:
     inputs:
       base_sha:

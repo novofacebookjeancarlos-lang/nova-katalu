@@ -1,5 +1,9 @@
 # Nova Katálu
 
+## Decisão operacional vigente — 22/12/2026
+
+Por determinação do proprietário, alterações ordinárias de interface e loja devem ser publicadas diretamente pela main após edição, sem rodar baterias de testes, Playwright, auditorias visuais ou homologações automáticas como requisito de publicação. Não iniciar esses testes automaticamente nem aguardar seus resultados: executar apenas se o proprietário solicitar expressamente. Os workflows gerais correspondentes são exclusivamente manuais. Esta decisão substitui instruções históricas de QA visual, testes gerais e revisão completa a cada alteração. Preservar o workflow de publicação da main (compilação, segurança, compatibilidade, destino e saúde), validações de segurança e verificações específicas de alterações de cobrança, permissões, migrações e dados; não alterar validações runtime, estoque, frete ou pagamentos. Registrar com honestidade o que foi e não foi verificado, sem afirmar aprovação não executada.
+
 ## Fonte obrigatória
 
 **Continuidade operacional vigente:** leia [docs/STATUS.md](docs/STATUS.md) primeiro. Ele contém o último release comprovado, decisões atuais do proprietário, tarefas encerradas, bloqueios e fila única de finalização. Não reinicie fases já concluídas por causa de troca de agente. Preserve os contratos e gates de segurança; se uma decisão histórica de execução conflitar com a continuidade atual, registre a divergência e siga a decisão mais recente comprovada do proprietário. Atualize o STATUS no mesmo PR de cada entrega.

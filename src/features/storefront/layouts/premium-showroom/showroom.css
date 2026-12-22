@@ -36,12 +36,15 @@
    The styling is opt-in for the jersey collection, and inherits the merchant palette. */
 @scope ([data-layout-boundary="premium-showroom"]) {
   .sr-stage[data-photo-rack] {
+    overflow:clip;
     --sr-rail-metal: #484c4d;
     --sr-rail-glint: #b9c0be;
     --sr-rail-dark: #252928;
     --sr-photo-shadow: rgb(20 25 24 / .22);
     --sr-photo-shadow-soft: rgb(20 25 24 / .12);
   }
+  /* Keep the rail and garments below the availability panel, even at rest. */
+  .sr-stage[data-photo-rack] [aria-roledescription="carousel"] { isolation:isolate; }
   .sr-photo-studio {
     position:absolute; inset:0; pointer-events:none;
     background:
