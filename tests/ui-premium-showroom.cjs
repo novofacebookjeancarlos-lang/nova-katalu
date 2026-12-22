@@ -25,7 +25,13 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    await page.screenshot({path:dir+"/arara-"+width+".png"});
    const active=stage.locator('[data-showroom-garment="1"]');
-   await active.click();
+   // The source pendulum never stops completely. Playwright's stable-element
+   // click would wait forever; click the actual hit-tested moving garment.
+   const rect=await active.boundingBox();
+   assert(rect);
+   const point={x:rect.x+rect.width/2,y:rect.y+rect.height/2};
+   assert.equal(await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.getAttribute("data-showroom-garment"),point),"1");
+   await page.mouse.click(point.x,point.y);
    await stage.locator("#detail-title").waitFor();
    await stage.getByRole("radio",{name:"Costas"}).waitFor();
    await stage.getByRole("radio",{name:"Costas"}).click();
