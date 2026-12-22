@@ -43,7 +43,14 @@ jobs:
       - run: node --experimental-strip-types --test tests/premium-showroom.test.mjs
       - run: node --experimental-strip-types --test tests/premium-commerce-integration.test.mjs tests/catalog-import.test.mjs tests/premium-rail-database.test.mjs
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - name: Install and launch-check Chromium
+        timeout-minutes: 4
+        run: |
+          npx playwright install chromium
+          if ! node -e 'require("playwright").chromium.launch({headless:true}).then(b=>b.close()).catch(e=>{console.error(e.message);process.exitCode=1})'; then
+            npx playwright install-deps chromium
+            node -e 'require("playwright").chromium.launch({headless:true}).then(b=>b.close()).catch(e=>{console.error(e.message);process.exitCode=1})'
+          fi
       - run: node tests/ui-premium-showroom.cjs
       - run: node tests/ui-football-showroom.cjs
       - if: always()
