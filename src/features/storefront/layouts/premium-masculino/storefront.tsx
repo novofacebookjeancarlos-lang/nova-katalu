@@ -1,4 +1,4 @@
-import {useId,useRef,useState,type CSSProperties} from "react";
+import {Activity,useId,useRef,useState,type CSSProperties} from "react";
 import {useNavigate,useRouter,useRouterState} from "@tanstack/react-router";
 import {Search} from "lucide-react";
 import type {StorefrontProps} from "../../shared/contracts";
@@ -32,7 +32,8 @@ export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,car
  const category=listing?.category??localCategory,setCategory=listing?.setCategory??setLocalCategory;
  const [railCategory,setRailCategory]=useState(preview?"":routeCategory),[railAll,setRailAll]=useState(false),[railInteracted,setRailInteracted]=useState(false);
  const railInitial=listing?.railSource?.initial??catalog;
- const railWindow=usePublicCatalogListing(railInitial,railCategory,listing?.railSource?.category??"",Boolean(productId)||Boolean(preview),true);
+ const waitingForCollection=Boolean(listing?.railSource?.initial.requestedProduct);
+ const railWindow=usePublicCatalogListing(railInitial,railCategory,listing?.railSource?.category??"",Boolean(productId)||Boolean(preview)||waitingForCollection,true);
  const railResults=resolveStorefront(railWindow.listing,"",railCategory).results;
  const query=listing?.query??localQuery,setQuery=listing?.setQuery??setLocalQuery;
  const {settings,purchase,products,results,categories,columns}=resolveStorefront(catalog,listing?"":query,category);
@@ -42,9 +43,9 @@ export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,car
  const purchaseProps={catalog,pricing,phone:purchase.showWhatsappButton&&!preview?theme.whatsapp:undefined,onAdd:purchase.showAddButton?onAdd:undefined,onAddMany:purchase.showAddButton?onAddMany:undefined,demo};
  const style={"--pm-accent":colors.bg,"--pm-on-accent":colors.fg,"--pm-columns":columns,"--pm-font":font.body,"--pm-heading":font.heading,...storefrontPaletteStyle(theme.palette)} as CSSProperties;
  const openedHere=useRef<string|undefined>(undefined);
- function open(product:string){if(preview)setPreviewProduct(product);else{openedHere.current=product;void navigate({to:"/loja/$slug/produto/$product",params:{slug,product},resetScroll:false});}}
- function home(){setBrowseAll(false);setRailAll(false);setRailCategory("");setQuery("");setCategory("");if(preview)setPreviewProduct(undefined);else if(productId||routeCategory)void navigate({to:"/loja/$slug",params:{slug}});}
- function back(){if(preview)setPreviewProduct(undefined);else if(openedHere.current===productId&&router.history.canGoBack()){openedHere.current=undefined;router.history.back();}else void navigate({to:"/loja/$slug",params:{slug},replace:true,resetScroll:false});}
+ function open(product:string){if(preview)setPreviewProduct(product);else{setRailInteracted(true);openedHere.current=product;void navigate({to:"/loja/$slug/produto/$product",params:{slug,product},resetScroll:false});}}
+ function home(){if(productId)setRailInteracted(true);setBrowseAll(false);setRailAll(false);setRailCategory("");setQuery("");setCategory("");if(preview)setPreviewProduct(undefined);else if(productId||routeCategory)void navigate({to:"/loja/$slug",params:{slug}});}
+ function back(){if(!preview)setRailInteracted(true);if(preview)setPreviewProduct(undefined);else if(openedHere.current===productId&&router.history.canGoBack()){openedHere.current=undefined;router.history.back();}else void navigate({to:"/loja/$slug",params:{slug},replace:true,resetScroll:false});}
  function choose(name:string,all=false){setPreviewProduct(undefined);setBrowseAll(all);setQuery("");setCategory(name);}
  function chooseRail(name:string,all=false){setRailInteracted(true);setRailAll(all);setRailCategory(name);}
  const sections=theme.settingsByLayout?.["premium-masculino"]?.sections??["banner","categories","products"];
@@ -69,21 +70,23 @@ export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,car
  const homeSource=curated?.length?curated:railResults;
  const railSource=(browsing?railResults:homeSource).filter(p=>{const front=productPhotoSources(p)[0];return Boolean(front&&(preview||publicMediaPath(front)))&&(settings?.showSoldOut!==false||p.variants.some(v=>v.stock>0));});
  const featured=browsing?railSource:featuredRail(catalog,railSource,8);
- const showRail=featured.length>0;
+ const showRail=!waitingForCollection&&featured.length>0;
  const showLookbook=showEditorial&&!query&&!category;
  // A changed private image must remount preview resolution rather than reuse a revoked blob URL.
  const railKey=JSON.stringify(featured.map(p=>[p.id,...(preview?[...productPhotoSources(p),p.rail_views]:[])]));
  return <div className={demo?"pm-store pm-norte-store":"pm-store"} style={style} data-button-style={theme.buttonStyle} data-radius={theme.radius}>
  {settings?.announcement&&<div className="pm-announcement">{settings.announcement}</div>}
  <StudioHeader name={theme.name} logo={theme.logo} count={cartCount} onBag={purchase.showAddButton?onOpenBag:undefined} home={home} collectionId={id} editorial={showLookbook} railVisible={showRail&&!preview} detail={Boolean(product)} preview={preview} demo={demo} portalStyle={style}/>
- {product?<Detail key={product.id} {...purchaseProps} product={product} portalStyle={style} onBack={back}/>:<main className="pm-main">
- {showRail?<ProductRail key={railKey} {...purchaseProps} products={featured} heading={railCategory?(catalog.subcategories?.find(s=>subcategoryKey(s.id)===railCategory)?.name||railCategory):theme.headline||theme.segment||"Coleção"} collectionId={id} preview={preview} portalStyle={style} categoryMenu={categoryMenu("rail")} quickSwap={railInteracted} onProductOpen={preview?undefined:open}/>:<>{categoryMenu("rail")}{railWindow.loading&&<p role="status" className="pm-sf-label">Buscando peças…</p>}{railWindow.failed&&<button type="button" onClick={railWindow.retry}>Tentar novamente</button>}{railCategory&&!railWindow.loading&&!railWindow.failed&&<p role="status" className="pm-sf-label">Nenhuma peça disponível na arara.</p>}</>}
+ {product&&<Detail key={product.id} {...purchaseProps} product={product} portalStyle={style} onBack={back}/>}
+ {/* Keep the public collection's DOM and image decode state alive behind the product route. */}
+ {(!preview||!product)&&<Activity mode={product?"hidden":"visible"}><main className="pm-main">
+ {showRail?<ProductRail key={railKey} {...purchaseProps} products={featured} heading={railCategory?(catalog.subcategories?.find(s=>subcategoryKey(s.id)===railCategory)?.name||railCategory):theme.headline||theme.segment||"Coleção"} collectionId={id} preview={preview} portalStyle={style} categoryMenu={categoryMenu("rail")} quickSwap={railInteracted} onProductOpen={preview?undefined:open}/>:<>{categoryMenu("rail")}{(railWindow.loading||waitingForCollection&&!productId)&&<p role="status" className="pm-sf-label">Buscando peças…</p>}{railWindow.failed&&<button type="button" onClick={railWindow.retry}>Tentar novamente</button>}{railCategory&&!waitingForCollection&&!railWindow.loading&&!railWindow.failed&&<p role="status" className="pm-sf-label">Nenhuma peça disponível na arara.</p>}</>}
  {showLookbook&&<NorteManifesto collectionId={id}/>}
  {sections.includes("banner")&&!query&&!category&&(banners[0]||mobile[0])&&<div className="pm-campaign"><div className="pm-desktop-banner"><ProductImage src={banners[0]} alt="Banner da coleção" eager/></div><div className="pm-mobile-banner"><ProductImage src={mobile[0]||banners[0]} alt="Banner da coleção" eager/></div></div>}
  <section className="pm-products" id={id}><div className="pm-list-head"><div>{demo&&<p className="pm-sf-label pm-norte-collection-label">Guarda-roupa essencial</p>}<h2>{category?catalog.subcategories?.find(s=>subcategoryKey(s.id)===category)?.name||category:demo?"A coleção":"Todas as peças"}</h2></div>{settings?.showSearch!==false&&<label className="pm-search"><Search size={19}/><input aria-label="Buscar produtos" placeholder="Buscar peças" value={query} onChange={e=>setQuery(e.target.value)}/></label>}</div>
   {categoryMenu("collection")}
  {sections.includes("products")&&<><div className="pm-grid">{results.map(p=><ProductCard key={p.id} product={p} slug={slug} pricing={pricing} preview={preview} demo={demo} onOpen={()=>open(p.id)}/>)}</div>{!results.length&&!listing?.loading&&<p>{query||category?"Nenhuma peça encontrada.":"Esta coleção ainda não possui produtos disponíveis."}</p>}{listing?.loading&&<p role="status">Buscando peças…</p>}{listing?.failed&&<button type="button" onClick={listing.retry}>Tentar novamente</button>}{listing?.hasMore&&<button className="pm-more" type="button" disabled={listing.loading} onClick={listing.loadMore}>Ver mais peças</button>}</>}
- </section>{showLookbook&&<NorteLookbook open={open}/>}</main>}
+ </section>{showLookbook&&<NorteLookbook open={open}/>}</main></Activity>}
  {showLookbook&&!product?<NorteFooter collectionId={id}/>:<MenswearFooter catalog={catalog}/>}
  </div>;
 }
