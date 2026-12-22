@@ -1,6 +1,7 @@
 import { defaultTheme, type Catalog, type SalesMode } from "../../../lib/catalog";
 
 import { premiumShowroomDemo } from "./premium-showroom";
+import { footballDemo } from "./football";
 import { premiumMenswearDemo } from "./premium-menswear";
 import type { LayoutId } from "../config/defaults";
 
@@ -37,6 +38,7 @@ const demoDescriptions: Record<LayoutId, string[]> = {
 };
 
 export function getStoreDemo(slug: string): Catalog | undefined {
+  if(slug==="~futebol")return footballDemo();
   if(slug==="~premium-showroom")return premiumShowroomDemo();
   if(slug==="~premium-masculino")return premiumMenswearDemo();
   const demo = storeDemos.find(item => item.slug === slug);
