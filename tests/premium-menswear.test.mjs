@@ -48,3 +48,34 @@ test("Premium demo has six actually existing, unique product images and selectab
   assert.equal(image.subarray(8,12).toString(),"WEBP");
  }
 });
+
+import {advanceRail,emptySim,footprint,measureRail,railTargets,REST} from "../src/features/storefront/layouts/premium-masculino/rail-simulation.ts";
+test("Original continuous rail simulation fits desktop, centres mobile and settles without NaN",()=>{
+ for(const width of [360,390,768,1440,1920]){
+  const count=6,size=measureRail(width,count,470),s=emptySim();
+  const initial=railTargets(count,size.h,width,size.carousel,2);
+  const target=railTargets(count,size.h,width,size.carousel,3);
+  assert.equal(size.carousel,width===360||width===390);
+  if(size.carousel)assert.equal(target[3],width/2);
+  for(let i=0;i<count;i++){s.x[i]=initial[i];s.tx[i]=target[i];s.turn[i]=i===2?0:REST;s.tturn[i]=i===3?0:REST;s.vx[i]=s.vturn[i]=s.swing[i]=s.vswing[i]=s.tag[i]=s.vtag[i]=0;}
+  s.vswing[2]=44;
+  let maxSwing=0;
+  for(let frame=1;frame<=600;frame++){advanceRail(s,frame*1000/60,count,size);maxSwing=Math.max(maxSwing,...s.swing.map(Math.abs));}
+  assert.ok(maxSwing>0&&maxSwing<=12);
+  assert.ok(s.x.every(Number.isFinite));
+  assert.ok(Math.abs(s.turn[3])<.05);
+  assert.ok(s.x.every((x,i)=>i===0||x>s.x[i-1]));
+  assert.ok(footprint(size.h,REST)<footprint(size.h,0));
+ }
+});
+test("Rail physics converges at constrained edges for all supported sizes and featured counts",()=>{
+ for(const count of [1,2,6,12])for(const width of [360,390,640,768,1024,1440,1920])for(let selected=0;selected<count;selected++){
+  const size=measureRail(width,count,470),s=emptySim();
+  s.x=railTargets(count,size.h,width,size.carousel,selected);
+  s.tx=[...s.x];
+  for(let i=0;i<count;i++){s.vx[i]=s.vturn[i]=s.swing[i]=s.tag[i]=s.vtag[i]=0;s.turn[i]=s.tturn[i]=i===selected?0:REST;s.vswing[i]=46-i*2.5;}
+  let busy=true;
+  for(let frame=1;frame<=720&&busy;frame++)busy=advanceRail(s,frame*1000/60,count,size);
+  assert.equal(busy,false,`count=${count},width=${width},selected=${selected}`);
+ }
+});

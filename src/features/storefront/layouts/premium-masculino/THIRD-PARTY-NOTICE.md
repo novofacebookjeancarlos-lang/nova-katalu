@@ -21,3 +21,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Gesture thresholds, impulse and damped pendulum equations adapted from STILLFORM, src/components/ui/product-rail-gallery.tsx, revision efb3f4f30397848cd8e7df88ef7d08bf6c34ebbb. The Katálu presentation and data integration are independent.
+
+The photo-based rail simulation, collision equations, responsive footprint, pointer mechanics and lift/return keyframes are adapted directly from the user-supplied STILLFORM source archive. Original brand, artwork, product photos, payment implementation and database are not copied.
