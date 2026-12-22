@@ -32,3 +32,19 @@ test("Premium presentation is isolated and SQL allowlists do not rewrite stores"
  assert.match(migration,/public_media_reference_allowed_indexed/);
  assert.doesNotMatch(migration,/UPDATE\s+public\.stores/i);
 });
+
+import {premiumMenswearDemo} from "../src/features/storefront/demo/premium-menswear.ts";
+test("Premium demo has six actually existing, unique product images and selectable in-stock sizes",()=>{
+ const demo=premiumMenswearDemo();
+ assert.equal(demo.id,"demo");
+ assert.equal(demo.slug,"~premium-masculino");
+ assert.equal(demo.products.length,6);
+ assert.equal(new Set(demo.products.map(p=>p.photos[0])).size,6);
+ for(const p of demo.products){
+  assert(p.price_cents>0);
+  assert(p.variants.length===4&&p.variants.every(v=>v.stock>0));
+  const image=readFileSync("public"+p.photos[0]);
+  assert.equal(image.subarray(0,4).toString(),"RIFF");
+  assert.equal(image.subarray(8,12).toString(),"WEBP");
+ }
+});

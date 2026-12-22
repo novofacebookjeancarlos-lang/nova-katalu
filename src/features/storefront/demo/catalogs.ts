@@ -1,5 +1,6 @@
 import { defaultTheme, type Catalog, type SalesMode } from "../../../lib/catalog";
 
+import { premiumMenswearDemo } from "./premium-menswear";
 import type { LayoutId } from "../config/defaults";
 
 type Category = { name: string; products: string[]; options: string[]; price: number };
@@ -34,7 +35,7 @@ const demoDescriptions: Record<LayoutId, string[]> = {
 };
 
 export function getStoreDemo(slug: string): Catalog | undefined {
-  if(slug==="~premium-masculino")return {id:"demo",slug,sales_mode:"storefront",theme:{...defaultTheme,layoutId:"premium-masculino",name:"Linha Norte",segment:"Moda masculina",headline:"Peças para todos os dias",accent:"#353f2b"},products:[]};
+  if(slug==="~premium-masculino")return premiumMenswearDemo();
   const demo = storeDemos.find(item => item.slug === slug);
   if (!demo) return;
   const base = `/store-demos/${demo.media}`;
