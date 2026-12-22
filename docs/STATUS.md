@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — Moda: preservar a home na navegação de produto
+
+- DAD-07, SEG-16, LAY-01/02: investigação estática do print com `Buscando peças…` e arara ausente identificou resultado `requestedProduct` bloqueando consultas da coleção, substituição dos cards ocultos pelo produto e reinício de paginação na troca de rota. Janela da coleção preservada por sessão de loja, aquecimento em segundo plano em link direto, estados de erro/tentativa e dados independentes para grade/arara; fecha a inspeção imediatamente quando a coleção está disponível enquanto a URL retorna. Paginação e imagens não são descartadas por entrar no detalhe; mantém preço/estoque de detalhe, autorização pública, sacola e checkout canônicos. Sem alterações de banco, mídia, outros layouts ou regras comerciais. Revisão estática; sem suíte geral/Playwright conforme autorização vigente, nem medição de tempo real em navegador.
+
 ## 22/12/2026 — Detalhe Moda: peça ampliada e painel compacto
 
 - LAY-01/02, DAD-07, SEG-16, UI-ACTION-01: ajuste exclusivo da compra no Premium Masculino, motivado pelo print da loja Jean Carlos. A peça aproveita a altura disponível no desktop sem recorte; painel de compra mais estreito, com tipografia, espaçamentos e controles compactos (alvos de 44px preservados). Descrição completa em seção expansível após a compra. Em telas baixas ou com muitas variantes, o painel permite rolagem interna; no mobile, mantém o fluxo vertical. Mantidos cabide, animações, cores de tema, fotos, variantes, preço, estoque, sacola, pagamento, frete e demais layouts. Revisão estática; sem suíte geral, Playwright ou auditoria visual automática conforme decisão vigente. Publicação pelo workflow essencial da main; não atestado o resultado visual em navegador.

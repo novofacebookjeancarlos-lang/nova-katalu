@@ -19,6 +19,7 @@ import { publicDb } from "../lib/supabase";
 import { categoryFromSearch } from "../lib/host-routing";
 import { isCatalogUuid, readPublicCatalogWindow, type PublicCatalogWindow } from "../features/storefront/shared/public-catalog-window";
 import { usePublicCatalogListing } from "../features/storefront/shared/use-public-catalog-listing";
+import { usePremiumCollectionWindow } from "../features/storefront/shared/use-premium-collection-window";
 import {normalizePublicCheckoutStatus, unavailableCheckoutStatus} from "../features/storefront-checkout/status-contract";
 
 export const Route = createFileRoute("/loja/$slug")({
@@ -87,19 +88,14 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   const localCategories = initial.theme.layoutId === "premium-masculino";
   const [localCategory, setLocalCategory] = useState({ route: category, value: category });
   const activeCategory = localCategories && localCategory.route === category ? localCategory.value : category;
-  // The parent loader can revalidate to a product-only window while its child is open.
-  // Keep the last complete collection window within this keyed shop session, never
-  // substituting it for the canonical product detail or the basket's validation data.
-  const [collectionWindow, setCollectionWindow] = useState(() =>
-    localCategories && !initial.requestedProduct ? { initial, category } : undefined);
-  const collectionReady = localCategories && !product && !initial.requestedProduct;
-  if (collectionReady && (collectionWindow?.initial !== initial || collectionWindow?.category !== category))
-    setCollectionWindow({ initial, category });
-  const listingSource = localCategories && !collectionReady && collectionWindow
-    ? collectionWindow : { initial, category };
+  const collection = usePremiumCollectionWindow(initial, category, localCategories, product);
+  const listingSource = collection.source;
+  const missingCollection = localCategories && Boolean(listingSource.initial.requestedProduct);
   const { listing, paged, query, setQuery, setFavorites, loading, failed, unavailable, retry, loadMore } =
-    usePublicCatalogListing(listingSource.initial, activeCategory, listingSource.category, Boolean(product), localCategories);
-  const pageCatalog = product ? detail ?? (paged ? { ...initial, products: [] } : listing) : listing;
+    usePublicCatalogListing(listingSource.initial, activeCategory, listingSource.category,
+      localCategories ? missingCollection : Boolean(product), localCategories);
+  const collectionCatalog = missingCollection ? { ...listing, products: [], hasMore: false } : listing;
+  const pageCatalog = product ? detail ?? (paged ? { ...initial, products: [] } : listing) : collectionCatalog;
   const {cart,requestKey,ready,setCart,setRequestKey,restoredProducts,restorationFailed,retryRestoration}=useStoredBasket(initial,
     paged ? async (ids, signal) => {
       const variants = ids.filter(isCatalogUuid);
@@ -228,8 +224,11 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   }
   if (unavailable) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
   return <main className="vs-page"><Storefront key={catalog.slug} catalog={pageCatalog} productId={product}
-    listing={paged ? { query, setQuery, setFavorites, loading, failed, hasMore:listing.hasMore, retry, loadMore,
-      ...(localCategories ? { category: activeCategory, setCategory: (value: string) => setLocalCategory({route: category, value}), railSource: listingSource } : {}) } : undefined}
+    listing={paged ? { query, setQuery, setFavorites, loading:missingCollection ? collection.waiting : loading,
+      failed:missingCollection ? collection.failed : failed, hasMore:!missingCollection&&listing.hasMore,
+      retry:missingCollection ? collection.retry : retry, loadMore,
+      ...(localCategories ? { category: activeCategory, setCategory: (value: string) => setLocalCategory({route: category, value}),
+        railSource: listingSource, collection: collectionCatalog } : {}) } : undefined}
     checkoutStatus={onlineChecked?checkoutStatus:undefined}
     onOpenBag={canOrder||pixSession ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}
