@@ -21,7 +21,7 @@ interface Props {
   products: Product[];
   colorOf(p: Product): Colorway;
   openIndex: number | null;
-  viewport: { w: number; h: number };
+  viewport: { w: number; h: number; ready?: boolean };
   onOpen(index: number): void;
   onAvailability(index: number): void;
 }
@@ -30,7 +30,7 @@ type Controls = ReturnType<typeof animate>;
 const CAM_IN = { duration: 0.9, ease: EASE_IN_OUT };
 const CAM_OUT = { duration: 0.85, ease: EASE_IN_OUT };
 
-export function Rack({ ref, photographic = false, products, colorOf, openIndex, viewport: { w, h }, onOpen, onAvailability }: Props) {
+export function Rack({ ref, photographic = false, products, colorOf, openIndex, viewport: { w, h, ready }, onOpen, onAvailability }: Props) {
   const L = rackLayout(w, h, photographic);
   const n = products.length;
   const minX = -(n - 1) * L.S;
@@ -39,7 +39,8 @@ export function Rack({ ref, photographic = false, products, colorOf, openIndex, 
 
   // rackX = offset de the whole rail (0 → first garment centred). cam* = the camera that pushes into a garment.
   const start = photographic ? photoStart(n) : 0;
-  const rackX = useMotionValue(-start * L.S + (reduced ? 0 : photographic ? Math.min(100, w * 0.12) : w * 0.9));
+  // SSR and the first client render must agree, regardless of media preferences.
+  const rackX = useMotionValue(-start * L.S + (reduced && ready ? 0 : photographic ? Math.min(100, w * 0.12) : w * 0.9));
   const camS = useMotionValue(1);
   const camX = useMotionValue(0);
   const camY = useMotionValue(0);
@@ -106,7 +107,7 @@ export function Rack({ ref, photographic = false, products, colorOf, openIndex, 
 
   // Intro: the rail slides in from the right, so every hanger swings into place.
   useEffect(() => {
-    if (reduced) return;
+    if (reduced) { rackX.jump(-start * L.S); return; }
     const c = animate(rackX, -start * L.S, photographic ? PHOTO_SNAP : { type: "spring", stiffness: 38, damping: 13, delay: 0.25 });
     anim.current = c;
     return () => c.stop();

@@ -111,7 +111,7 @@
   .sr-stage[data-photo-compact] .sr-photo-detail-controls {flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px;}
   .sr-stage[data-photo-compact] .sr-photo-detail .sr-photo-cta {max-width:none;}
   @media(prefers-reduced-motion:reduce) {
-    .sr-stage[data-photo-rack] .marquee-track {animation:none;}
+    .sr-stage[data-photo-rack] .marquee-track:not([data-ticker-play]) {animation-play-state:paused;}
     .sr-photo-cta {transition:none;}
   }
 }
