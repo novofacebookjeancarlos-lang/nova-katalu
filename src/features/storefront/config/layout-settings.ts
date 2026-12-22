@@ -4,6 +4,8 @@ import type { CatalogBuilder } from "./builder";
 export type SectionId = "banner" | "categories" | "products";
 export type LayoutSettings = {
   builder?: CatalogBuilder;
+  premiumHomeProductIds?: string[];
+  premiumCategoryOrder?: string[];
   columns?: number;
   showRelated?: boolean;
   sections?: SectionId[];

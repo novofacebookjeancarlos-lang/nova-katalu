@@ -22,6 +22,7 @@ export const sections=[
  {id:"marketplaces",label:"Canais de venda",icon:Store},
  {id:"loja-frete",label:"Frete e retirada",icon:Truck},
  {id:"loja-config",label:"Meios de pagamento",icon:SlidersHorizontal},
+ {id:"layout-premium",label:"Layouts Premium",icon:Sparkles},
  {id:"configuracao",label:"Aparência e dados",icon:Settings},
  {id:"dominio",label:"Domínio próprio",icon:Globe},
  {id:"upgrades",label:"Recursos",icon:Puzzle},
@@ -31,7 +32,7 @@ type SalesMode="catalog"|"storefront";
 /** One canonical settings group. All links point to existing panel screens. */
 export const groups=[
  {id:"minha-loja",label:"Minha loja",icon:Store,
-  items:["configurar-loja","configuracao","catalogo-config","loja-config","loja-frete","loja-integracoes","marketing","marketplaces","dominio","previa"]},
+  items:["configurar-loja","configuracao","layout-premium","catalogo-config","loja-config","loja-frete","loja-integracoes","marketing","marketplaces","dominio","previa"]},
  {id:"produtos",label:"Produtos",icon:Package,items:["produtos","categorias","estoque","importar","compras"]},
  {id:"pedidos",label:"Pedidos",icon:ShoppingBag,items:["pedidos"]},
  {id:"clientes",label:"Clientes",icon:UsersRound,items:["clientes"]},

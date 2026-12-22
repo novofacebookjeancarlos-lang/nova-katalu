@@ -193,6 +193,14 @@
       "requires": [
         "20261222130000_premium_catalog_rail_views.sql"
       ]
+    },
+    {
+      "file": "20261222160000_premium_curation.sql",
+      "owner": "eva",
+      "blob": "d5ff42d82de6ea4fdf2acf765726c7d0b0210902",
+      "requires": [
+        "20261222140000_premium_showroom_layout.sql"
+      ]
     }
   ]
 }

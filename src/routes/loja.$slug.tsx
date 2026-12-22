@@ -97,11 +97,11 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   const knownProducts = known.current.initial === initial ? known.current.products : new Map<string,Product>();
   useEffect(() => { known.current = { initial, products: knownProducts }; }, [initial, knownProducts]);
   useEffect(() => {
-    for (const item of [...restoredProducts,...pageCatalog.products,...(pageCatalog.launchProducts??[])]) knownProducts.set(item.id,item);
-  }, [pageCatalog.products,pageCatalog.launchProducts,restoredProducts,knownProducts]);
+    for (const item of [...restoredProducts,...pageCatalog.products,...(pageCatalog.launchProducts??[]),...(pageCatalog.premiumHomeProducts??[])]) knownProducts.set(item.id,item);
+  }, [pageCatalog.products,pageCatalog.launchProducts,pageCatalog.premiumHomeProducts,restoredProducts,knownProducts]);
   const catalog: Catalog = {
     ...pageCatalog,
-    products: [...new Map([...knownProducts.values(),...restoredProducts,...pageCatalog.products,...(pageCatalog.launchProducts??[])].map(p=>[p.id,p])).values()],
+    products: [...new Map([...knownProducts.values(),...restoredProducts,...pageCatalog.products,...(pageCatalog.launchProducts??[]),...(pageCatalog.premiumHomeProducts??[])].map(p=>[p.id,p])).values()],
   };
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -230,3 +230,4 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
       pixSession={pixSession} onPixSession={updatePixSession} onPixFinish={finishPix} />}
   </main>;
 }
+

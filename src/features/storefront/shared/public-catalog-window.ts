@@ -1,3 +1,4 @@
+import { isPremiumLayout, premiumCuration, premiumHomeLimit } from "../config/premium-curation";
 import type { Catalog } from "../../../lib/catalog";
 import { publicDb } from "../../../lib/supabase";
 
@@ -27,5 +28,17 @@ export async function readPublicCatalogWindow(slug: string, filters: CatalogFilt
     return publicPurchaseWindow(result.data as PublicCatalogWindow | null);
   }
   if (error) throw error;
-  return publicPurchaseWindow(data as PublicCatalogWindow | null);
+  const window = publicPurchaseWindow(data as PublicCatalogWindow | null);
+  if (!window || !isPremiumLayout(window.theme.layoutId) || filters.page_offset || filters.category_name || filters.phrase || filters.product_ref || filters.variant_refs || filters.product_refs) return window;
+  const ids = [...new Set(premiumCuration(window.theme).ids)].filter(isCatalogUuid).slice(0, premiumHomeLimit);
+  if (!ids.length) return window;
+  const byId = new Map(window.products.map(p => [p.id, p]));
+  const missing = ids.filter(id => !byId.has(id));
+  if (missing.length) {
+    // Reuse the public window's existing tenant, visibility, stock and media checks.
+    const selected = await readPublicCatalogWindow(slug, {product_refs:missing}, signal);
+    for (const product of selected?.products ?? []) byId.set(product.id, product);
+  }
+  return {...window,premiumHomeProducts:ids.flatMap(id=>byId.get(id)??[])};
 }
+

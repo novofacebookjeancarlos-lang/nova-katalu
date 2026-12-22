@@ -48,6 +48,8 @@ export const catalogBuilderOptions = z.object({
 
 export const layoutOptions = z.object({
   builder:catalogBuilderOptions,
+  premiumHomeProductIds:z.array(z.string().max(128)).max(12).optional().catch(undefined),
+  premiumCategoryOrder:z.array(z.string().max(180)).max(100).optional().catch(undefined),
   columns: z.number().int().min(1).max(5).optional().catch(undefined),
   showRelated: optionalBoolean,
   sections: z.array(z.enum(["banner", "categories", "products"])).max(3)
