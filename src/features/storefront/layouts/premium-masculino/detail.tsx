@@ -89,7 +89,7 @@ export function PurchasePanel({catalog,product,pricing,phone,onAdd,onAddMany,con
   </div>
   {canAdd&&<button type="button" className="pm-sf-action pm-add-to-bag" disabled={!state.stock||!state.variant} onClick={add}><ShoppingBag size={20} aria-hidden="true"/><span>{catalog.theme.settings?.addLabel||"Adicionar à sacola"}</span><ArrowUpRight className="pm-purchase-arrow" size={18} aria-hidden="true"/></button>}
   {contact&&<a className={canAdd?"pm-sf-action pm-add-to-bag pm-contact-action":"pm-sf-action pm-add-to-bag"} href={contact} target="_blank" rel="noopener noreferrer"><span>Consultar produto</span><ArrowUpRight size={18} aria-hidden="true"/></a>}</>}
-  {product.description&&<section className="pm-purchase-facts"><h2>Detalhes da peça</h2><p className="pm-purchase-description">{product.description}</p></section>}
+  {product.description&&<details className="pm-purchase-facts"><summary tabIndex={0}>Detalhes da peça</summary><p className="pm-purchase-description">{product.description}</p></details>}
  </div>;
 }
 
