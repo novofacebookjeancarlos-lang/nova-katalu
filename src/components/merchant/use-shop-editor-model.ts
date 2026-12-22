@@ -104,7 +104,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
 
   const needsFullCatalog = section === "compras" || section === "estoque" ||
     section === "previa" || section === "pedidos" || section === "loja-pedidos" || section === "catalogo-pedidos" || section === "ia" || section === "marketplaces" ||
-    section === "configuracao" || (section === "produtos" && step < 7);
+    section === "configuracao" || section === "layout-premium" || (section === "produtos" && step < 7);
   const needsCategoryProducts = section === "categorias";
   const latestCategoryProducts = useRef(0);
   useEffect(() => {
@@ -131,7 +131,7 @@ export function useShopEditorModel({db,store,section,newProduct,subscriptionActi
     return () => { latestCategoryProducts.current++; };
   }, [db, store.id, panelOpen, needsCategoryProducts]);
   const needsLimits = section === "produtos" || section === "importar";
-  const needsCategories = needsCategoryProducts || section === "produtos" || section === "previa" || section === "configuracao";
+  const needsCategories = needsCategoryProducts || section === "produtos" || section === "previa" || section === "configuracao" || section === "layout-premium";
   const latestLoad = useRef(0);
   const refresh = useCallback(async (preserveWorkspace = false) => {
     const request = ++latestLoad.current;

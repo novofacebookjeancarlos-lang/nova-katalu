@@ -17,3 +17,17 @@
   .sc-editor-mobile-nav { display:none; }
  }
 }
+
+/* The premium editor groups the same catalogue records in a dedicated workspace. */
+@layer screens {
+.pt-premium-editor {display:grid;gap:var(--ui-space-4);}
+.pt-premium-summary {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ui-space-3);}
+.pt-premium-list {display:grid;gap:var(--ui-space-3);}
+.pt-premium-row {display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space-3);border:1px solid var(--ui-color-border);border-radius:var(--ui-radius-md);padding:var(--ui-space-3);}
+.pt-premium-photo {width:48px;height:56px;flex:none;border-radius:var(--ui-radius-sm);overflow:hidden;background:var(--ui-color-surface-alt);}
+.pt-premium-photo img {width:100%;height:100%;object-fit:contain;}
+.pt-premium-copy {display:grid;gap:var(--ui-space-1);flex:1;min-width:100px;overflow-wrap:anywhere;}
+.pt-premium-copy small {color:var(--ui-color-muted);}
+.pt-premium-actions {display:flex;flex-wrap:wrap;gap:var(--ui-space-2);}
+.pt-premium-actions .ui-button {min-width:var(--ui-touch);padding-inline:var(--ui-space-2);}
+}

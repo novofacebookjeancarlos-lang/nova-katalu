@@ -19,6 +19,7 @@ import { SalesReport } from "../../features/billing-reports";
 import { Inventory } from "./inventory";
 import { Categories } from "./categories";
 import { CatalogImport } from "./catalog-import";
+import { Appearance } from "./appearance";
 import { MerchantSettings, SalesSettings } from "./settings";
 import { MerchantIntegrations } from "../../features/commerce/merchant-integrations";
 import { MarketplaceWorkspace } from "../../features/marketplace/merchant-workspace";
@@ -49,7 +50,7 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
   const needsCategories = section === "categorias" || section === "produtos";
   return <PrivatePreviewProvider db={db} shop={store.id}>
     <p className="merchant-feedback" role="status">{status}</p>
-    {panelOpen && section !== "previa" && section !== "loja-frete" && section !== "loja-integracoes" && section !== "dominio" && section !== "pedidos" && section !== "catalogo-pedidos" && section !== "loja-pedidos" && section !== "compras" && section !== "faturamento" && section !== "contas-pagar" && section !== "catalogo-config" && section !== "loja-config" && section !== "estoque" && section !== "importar" && section !== "categorias" && section !== "clientes" && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "configurar-loja" && section !== "ia" && section !== "marketing" && <h1 className="pt-merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
+    {panelOpen && section !== "previa" && section !== "loja-frete" && section !== "loja-integracoes" && section !== "dominio" && section !== "pedidos" && section !== "catalogo-pedidos" && section !== "loja-pedidos" && section !== "compras" && section !== "faturamento" && section !== "contas-pagar" && section !== "catalogo-config" && section !== "loja-config" && section !== "estoque" && section !== "importar" && section !== "categorias" && section !== "clientes" && section !== "visao-geral" && section !== "produtos" && section !== "configuracao" && section !== "layout-premium" && section !== "configurar-loja" && section !== "ia" && section !== "marketing" && <h1 className="pt-merchant-page-title">{sections.find(item => item.id === section)?.label}</h1>}
     {panelOpen && waitsForWorkspace && (!dataReady || (needsCategories && !hasCategoryData && categoryState === "loading")) && <UiIsland><Card><Skeleton label="Carregando dados da loja"/></Card></UiIsland>}
     {panelOpen && (waitsForWorkspace || section === "produtos") && loadFailed && <UiIsland><Card><div role="alert"><p>Não foi possível carregar todos os dados da loja.</p>
       <ActionButton type="button" onClick={() => void refresh()}>Tentar novamente</ActionButton></div></Card></UiIsland>}
@@ -69,6 +70,9 @@ export function ShopEditor({ db, store, section, newProduct, subscriptionActive,
     {panelOpen && section === "configurar-loja" && <BasicStoreSetup key={salesMode} db={db} catalog={catalog} published={step===7} saving={savingStep} save={async next=>Boolean(await saveTheme(Math.max(6,step),next))} publish={publish}/>}
     {panelOpen && section === "configuracao" && <MerchantSettings db={db} catalog={catalog} categories={categories} refresh={refresh}
       publish={publish} save={()=>saveTheme(Math.max(6,step))} dirty={hasUnsavedChanges} loading={!dataReady&&!loadFailed} loadFailed={loadFailed} revision={editRevision} saving={savingStep} update={updateTheme}
+      updateLayout={(layout, patch) => setTheme(current => withLayoutSettingsPatch(current, layout, patch))} />}
+    {panelOpen && section === "layout-premium" && <Appearance premiumOnly db={db} catalog={catalog} categories={categories} refresh={refresh}
+      publish={publish} save={()=>saveTheme(Math.max(6,step))} dirty={hasUnsavedChanges} loading={!loadFailed&&categoryState!=="error"&&(!dataReady||categoryState==="loading")} loadFailed={loadFailed||categoryState==="error"} revision={editRevision} saving={savingStep} update={updateTheme}
       updateLayout={(layout, patch) => setTheme(current => withLayoutSettingsPatch(current, layout, patch))} />}
     {panelOpen && section === "ia" && <AIWorkspace products={products} db={db} shop={store.id} onApplied={async purpose=>{
         if(purpose==="banner"){
