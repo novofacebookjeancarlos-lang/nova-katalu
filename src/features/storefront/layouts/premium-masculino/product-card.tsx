@@ -23,7 +23,7 @@ export function ProductCard({product,slug,pricing,preview,demo,onOpen}:{product:
  </span>;
  return <Reveal as="article" className="pm-card" >
   <div className="pm-card-media">
-   {preview?<button type="button" className="pm-card-photo" aria-label={product.name} onClick={onOpen}>{visual}</button>:<Link className="pm-card-photo" aria-label={product.name} to="/loja/$slug/produto/$product" params={{slug,product:product.id}}>{visual}</Link>}
+   {preview?<button type="button" className="pm-card-photo" aria-label={product.name} onClick={onOpen}>{visual}</button>:<Link className="pm-card-photo" aria-label={product.name} to="/loja/$slug/produto/$product" params={{slug,product:product.id}} onClick={event=>{if(!event.defaultPrevented&&event.button===0&&!event.metaKey&&!event.ctrlKey&&!event.shiftKey&&!event.altKey){event.preventDefault();onOpen();}}}>{visual}</Link>}
    {media.back&&<button className="pm-card-turn" type="button" onClick={()=>setFlipped(v=>!v)} aria-label={(showingBack?"Ver frente de ":"Ver costas de ")+product.name}><RotateCw size={16} aria-hidden="true"/>{showingBack?"Ver frente":"Ver costas"}</button>}
   </div>
   <div className="pm-card-caption">
