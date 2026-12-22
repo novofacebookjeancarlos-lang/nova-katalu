@@ -1,5 +1,11 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — Marca transparente no cabeçalho Moda
+
+- Logo configurada pelo lojista passa a ser a única marca visível no cabeçalho e no menu móvel do Premium Masculino: proporção original, contenção responsiva e nenhuma superfície quadrada. Nome textual como fallback se ausente ou indisponível; demo Norte preservada. Reutilizada resolução oficial de mídia, inclusive preview privado. LAY-01/02, DAD-07, SEG-16; outros layouts, arara, URLs, estoque e checkout intactos.
+- Na loja Jean Carlos, somente o campo logo diferia entre rascunho e versão publicada. Publicada a referência do arquivo já enviado ao R2 pelo lojista, com escopo de loja, revisão 11, acesso ativo, produto visível, rascunho e publicado conferidos. Confirmados logo na projeção pública e as duas políticas de leitura de mídia. Sem alteração de schema, permissões ou outros dados comerciais.
+- Revisão estática e gates essenciais do deploy; sem suíte geral/Playwright conforme AGENTS.
+
 ## 22/12/2026 — Retorno instantâneo para a arara
 
 - Correção direcionada ao Moda/Premium Masculino (DAD-07, SEG-16, ARQ-01/02): a janela pública da coleção é preservada na sessão da mesma loja ao navegar para o detalhe; a janela reduzida do produto não substitui a arara/grade. React Activity conserva DOM e estado das imagens enquanto o detalhe está aberto. A entrada escalonada não se repete em retornos e o prazo inicial de decode não reinicia com objetos equivalentes de produtos. Links individuais, projeção canônica do detalhe, personalização, preço, estoque, carrinho e checkout mantidos; nenhuma mudança de banco ou outros layouts.
