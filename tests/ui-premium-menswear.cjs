@@ -29,7 +29,7 @@ async function views(page,width){
  const menuGeometry=await railMenu.evaluate(nav=>{const bounds=nav.getBoundingClientRect();const buttons=[...nav.querySelectorAll("button")];const rows=new Map();for(const b of buttons){const rect=b.getBoundingClientRect(),style=getComputedStyle(b);if(style.backgroundColor!=="rgba(0, 0, 0, 0)"||style.borderTopWidth!=="0px")throw Error("Menu da arara com fundo ou caixa");const y=Math.round(rect.top);const row=rows.get(y)||[];row.push(rect);rows.set(y,row);}return [...rows.values()].map(row=>Math.abs((row[0].left+row.at(-1).right)/2-(bounds.left+bounds.right)/2));});
  assert(menuGeometry.every(delta=>delta<2),JSON.stringify(menuGeometry));
  await railMenu.getByRole("button",{name:"Camisas",exact:true}).click();
- await page.waitForFunction(()=>document.querySelectorAll("[data-garment]").length===1&&document.querySelector(".pm-card")?.textContent.includes("Camisa Oxford"));
+ await page.waitForFunction(()=>document.querySelectorAll("[data-garment]").length===2&&document.querySelectorAll(".pm-card").length===2&&[...document.querySelectorAll(".pm-card .pm-product-name")].map(el=>el.textContent).every(name=>name.includes("Camisa Oxford")||name.includes("Polo Piqué")));
  assert.equal(await gridMenu.getByRole("button",{name:"Camisas",exact:true}).getAttribute("aria-pressed"),"true");
  assert.equal(await railMenu.getByRole("button",{name:"Camisas",exact:true}).getAttribute("aria-pressed"),"true");
  await page.screenshot({path:path.join(dir,`menu-categoria-${width}.png`)});
