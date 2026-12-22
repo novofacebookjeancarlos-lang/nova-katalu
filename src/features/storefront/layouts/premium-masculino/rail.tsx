@@ -1,11 +1,10 @@
 import * as React from "react";
 import type {Product} from "../../../../lib/catalog";
 import type {StorefrontSettings} from "../../config/defaults";
-import {publicMediaPath} from "../../../security-foundation/private-preview-path";
 import {usePrivatePreviewState} from "../../../security-foundation/private-preview-state";
-import {ClothingRailHero,type RailGarment,type RailCaptionContext,type RailDetailContext} from "./stillform/product-rail-gallery";
+import {ClothingRailHero,type RailGarment,type RailCaptionContext} from "./stillform/product-rail-gallery";
 import {railMedia} from "./rail-media";
-import {Price} from "./detail";
+import {Price,garment,PurchasePanel,type PurchaseProps} from "./detail";
 
 // Original RailHero viewport scaling and studio backdrop.
 function useRailHeight() {
@@ -27,10 +26,6 @@ function StudioLight(){
  </div>;
 }
 
-function garment(product:Product):RailGarment{
- const media=railMedia(product);
- return {id:product.id,name:product.name,description:product.description,image:media.front?publicMediaPath(media.front):undefined,sideImage:media.side?publicMediaPath(media.side):undefined,backImage:media.back?publicMediaPath(media.back):undefined};
-}
 type PreviewResolution={image?:string;sideImage?:string;backImage?:string};
 function ResolvePreview({product,report}:{product:Product;report:(id:string,images:PreviewResolution)=>void}){
  const media=railMedia(product);
@@ -53,30 +48,17 @@ function Caption({item,context,product,pricing,collectionId,coarse}:{item:RailGa
  </div>;
  return <div key={item.id} className="pm-sf-caption pm-sf-enter">
   <div className="flex items-baseline justify-between gap-4"><p className="pm-sf-label text-muted-foreground">{String(context.index+1).padStart(2,"0")} / {String(context.total).padStart(2,"0")}</p><Price product={product} settings={pricing}/></div>
-  <p className="text-[17px] font-medium leading-snug">{product.name}</p>
+  <p className="text-[17px] font-medium leading-snug">{item.name}</p>
   {product.description&&<p className="text-[13px] leading-relaxed text-muted-foreground">{product.description}</p>}
   <button type="button" onClick={context.open} className="pm-sf-action">Retirar da arara</button>
  </div>;
 }
-function Inspect({item,context,product,pricing,open}:{item:RailGarment;context:RailDetailContext;product:Product;pricing?:StorefrontSettings;open:(id:string)=>void}){
- return <div className="pm-sf-inspect mx-auto flex w-full max-w-sm flex-col gap-5 text-left md:mx-0 md:gap-6">
-   <div className="flex flex-col gap-2 md:gap-3">
-    <p className="pm-sf-label text-muted-foreground">Na arara · {context.index+1} de {context.total}</p>
-    <div className="flex flex-wrap items-baseline justify-between gap-4"><h3 id={context.titleId} className="pm-sf-wide text-[1.6rem] font-extralight leading-[1.1] tracking-[-0.01em] md:text-[1.9rem]">{product.name}</h3><Price product={product} settings={pricing}/></div>
-   </div>
-   {product.description&&<p className="text-[14px] leading-relaxed text-muted-foreground">{product.description}</p>}
-   {context.hasBack&&item.backImage&&<div role="group" aria-label="Vistas da peça" className="flex gap-6 pm-sf-views">
-     {(["front","back"] as const).map(face=><button key={face} type="button" aria-pressed={context.side===face} onClick={()=>context.turnTo(face)} className="pm-sf-label">{face==="front"?"Frente":"Costas"}</button>)}
-   </div>}
-   <button type="button" className="pm-sf-action" onClick={()=>open(product.id)}>Ver detalhes e tamanhos</button>
- </div>;
-}
-
-export function ProductRail({products,pricing,open,heading,collectionId,preview,demo,portalStyle}:{products:Product[];pricing?:StorefrontSettings;open:(id:string)=>void;heading:string;collectionId:string;preview?:boolean;demo?:boolean;portalStyle:React.CSSProperties}){
+export function ProductRail({products,heading,collectionId,preview,portalStyle,...purchase}:Omit<PurchaseProps,"product">&{products:Product[];heading:string;collectionId:string;preview?:boolean;portalStyle:React.CSSProperties}){
  const maxHeight=useRailHeight(),coarse=useCoarsePointer();
+ const {pricing,demo}=purchase;
  const [resolved,setResolved]=React.useState<Record<string,PreviewResolution>>({});
  const report=React.useCallback((id:string,images:PreviewResolution)=>setResolved(old=>({...old,[id]:images})),[]);
- const items=React.useMemo(()=>products.map(product=>({...garment(product),...(preview?resolved[product.id]:{})})).filter(item=>Boolean(item.image)),[products,preview,resolved]);
+ const items=React.useMemo(()=>products.map(product=>({...garment(product),...(demo&&product.name==="Camiseta Heavyweight"?{name:product.name+" — "+product.variants[0]?.attributes?.Cor}:{}),...(preview?resolved[product.id]:{})})).filter(item=>Boolean(item.image)),[products,preview,resolved,demo]);
  const byId=React.useMemo(()=>new Map(products.map(p=>[p.id,p])),[products]);
  const pending=preview&&products.some(p=>!resolved[p.id]);
  const allAngles=items.length>0&&items.every(p=>p.sideImage&&p.backImage);
@@ -91,7 +73,7 @@ export function ProductRail({products,pricing,open,heading,collectionId,preview,
    aside={<h1 className="pm-sf-heading pm-sf-wide order-last text-balance font-extralight leading-[0.95] tracking-[-0.035em] md:order-none">{heading}</h1>}
    footerClassName="relative z-10 mx-auto grid w-full max-w-[1600px] items-end gap-x-10 gap-y-8 px-4 pb-10 pt-2 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:pb-12 lg:px-10"
    renderCaption={(item,context)=><Caption item={item} context={context} product={item?byId.get(item.id):undefined} pricing={pricing} collectionId={collectionId} coarse={coarse}/>}
-   renderDetail={(item,context)=>{const p=byId.get(item.id);return p?<Inspect item={item} context={context} product={p} pricing={pricing} open={open}/>:null;}}
+   renderDetail={(item,context)=>{const p=byId.get(item.id);return p?<PurchasePanel key={p.id} {...purchase} product={p} context={context} fromRail/>:null;}}
   />}
  </>;
 }

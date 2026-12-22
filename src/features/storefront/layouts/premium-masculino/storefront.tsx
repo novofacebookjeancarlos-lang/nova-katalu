@@ -14,12 +14,13 @@ import {getLayoutBanners} from "../../config/banners";
 import {ProductImage} from "./photo";
 import {ProductRail} from "./rail";
 import {Reveal} from "./stillform/reveal";
-import {EditorialStatement,EditorialLookbook} from "./stillform/editorial";
+import {NorteManifesto,NorteLookbook,NorteFooter} from "./demo-editorial";
 import {StudioHeader} from "./stillform/header";
 import {Detail,Price} from "./detail";
 import {MenswearFooter} from "./footer";
 import "./storefront.css";
-export function PremiumMenswear({catalog,productId,onAdd,onOpenBag,cartCount=0,preview,listing}:StorefrontProps){
+import "./norte.css";
+export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,cartCount=0,preview,listing}:StorefrontProps){
  const {theme,slug}=catalog,navigate=useNavigate(),id=useId();
  const demo=catalog.id==="demo"&&slug==="~premium-masculino";
  const showEditorial=demo&&!preview;
@@ -30,6 +31,7 @@ export function PremiumMenswear({catalog,productId,onAdd,onOpenBag,cartCount=0,p
  const product=products.find(p=>p.id===(preview?previewProduct:productId));
  const pricing=purchase.showPrice?{...settings,pixPercent:catalog.sales_mode==="storefront"?undefined:settings?.pixPercent}:undefined;
  const colors=readableAccent(theme.accent),font=typePair(theme.font);
+ const purchaseProps={catalog,pricing,phone:purchase.showWhatsappButton&&!preview?theme.whatsapp:undefined,onAdd:purchase.showAddButton?onAdd:undefined,onAddMany:purchase.showAddButton?onAddMany:undefined,demo};
  const style={"--pm-accent":colors.bg,"--pm-on-accent":colors.fg,"--pm-columns":columns,"--pm-font":font.body,"--pm-heading":font.heading,...storefrontPaletteStyle(theme.palette)} as CSSProperties;
  function open(product:string){if(preview)setPreviewProduct(product);else void navigate({to:"/loja/$slug/produto/$product",params:{slug,product}});}
  function home(){if(preview)setPreviewProduct(undefined);else void navigate({to:"/loja/$slug",params:{slug}});}
@@ -42,17 +44,18 @@ export function PremiumMenswear({catalog,productId,onAdd,onOpenBag,cartCount=0,p
  const showLookbook=showEditorial&&!query&&!category;
  // A changed private image must remount preview resolution rather than reuse a revoked blob URL.
  const railKey=JSON.stringify(featured.map(p=>[p.id,...(preview?productPhotoSources(p):[])]));
- return <div className="pm-store" style={style} data-button-style={theme.buttonStyle} data-radius={theme.radius}>
+ return <div className={demo?"pm-store pm-norte-store":"pm-store"} style={style} data-button-style={theme.buttonStyle} data-radius={theme.radius}>
  {settings?.announcement&&<div className="pm-announcement">{settings.announcement}</div>}
- <StudioHeader name={theme.name} logo={theme.logo} count={cartCount} onBag={purchase.showAddButton?onOpenBag:undefined} home={home} collectionId={id} editorial={showLookbook} railVisible={showRail&&!preview} detail={Boolean(product)} preview={preview} portalStyle={style}/>
- {product?<Detail key={product.id} catalog={catalog} product={product} pricing={pricing} phone={purchase.showWhatsappButton&&!preview?theme.whatsapp:undefined} onAdd={purchase.showAddButton?onAdd:undefined} onBack={home}/>:<main className="pm-main">
- {showRail&&<ProductRail key={railKey} products={featured} pricing={pricing} open={open} heading={theme.headline||theme.segment||"Coleção"} collectionId={id} preview={preview} demo={demo} portalStyle={style}/>}
- {showLookbook&&<EditorialStatement/>}
+ <StudioHeader name={theme.name} logo={theme.logo} count={cartCount} onBag={purchase.showAddButton?onOpenBag:undefined} home={home} collectionId={id} editorial={showLookbook} railVisible={showRail&&!preview} detail={Boolean(product)} preview={preview} demo={demo} portalStyle={style}/>
+ {product?<Detail key={product.id} {...purchaseProps} product={product} portalStyle={style} onBack={home}/>:<main className="pm-main">
+ {showRail&&<ProductRail key={railKey} {...purchaseProps} products={featured} heading={theme.headline||theme.segment||"Coleção"} collectionId={id} preview={preview} portalStyle={style}/>}
+ {showLookbook&&<NorteManifesto collectionId={id}/>}
  {sections.includes("banner")&&!query&&!category&&(banners[0]||mobile[0])&&<div className="pm-campaign"><div className="pm-desktop-banner"><ProductImage src={banners[0]} alt="Banner da coleção" eager/></div><div className="pm-mobile-banner"><ProductImage src={mobile[0]||banners[0]} alt="Banner da coleção" eager/></div></div>}
- <section className="pm-products" id={id}><div className="pm-list-head"><h2>{category?catalog.subcategories?.find(s=>subcategoryKey(s.id)===category)?.name||category:"Todas as peças"}</h2>{settings?.showSearch!==false&&<label className="pm-search"><Search size={19}/><input aria-label="Buscar produtos" placeholder="Buscar peças" value={query} onChange={e=>setQuery(e.target.value)}/></label>}</div>
+ <section className="pm-products" id={id}><div className="pm-list-head"><div>{demo&&<p className="pm-sf-label pm-norte-collection-label">Guarda-roupa essencial</p>}<h2>{category?catalog.subcategories?.find(s=>subcategoryKey(s.id)===category)?.name||category:demo?"A coleção":"Todas as peças"}</h2></div>{settings?.showSearch!==false&&<label className="pm-search"><Search size={19}/><input aria-label="Buscar produtos" placeholder="Buscar peças" value={query} onChange={e=>setQuery(e.target.value)}/></label>}</div>
  {sections.includes("categories")&&settings?.showCategories!==false&&<nav className="pm-categories" aria-label="Categorias"><button type="button" aria-pressed={!category} onClick={()=>choose("")}>Todas</button>{categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>choose(name)}>{name}</button>)}{catalog.subcategories?.filter(s=>s.category===category||subcategoryKey(s.id)===category).map(s=><button type="button" key={s.id} aria-pressed={category===subcategoryKey(s.id)} onClick={()=>choose(subcategoryKey(s.id))}>{s.name}</button>)}</nav>}
- {sections.includes("products")&&<><div className="pm-grid">{results.map(p=><Reveal as="article" className="pm-card" key={p.id}>{preview?<button type="button" className="pm-card-photo" onClick={()=>open(p.id)} aria-label={p.name}><ProductImage sources={productPhotoSources(p)} alt={p.name}/></button>:<Link className="pm-card-photo" to="/loja/$slug/produto/$product" params={{slug,product:p.id}}><ProductImage sources={productPhotoSources(p)} alt={p.name}/></Link>}<button className="pm-product-name" type="button" onClick={()=>open(p.id)}>{p.name}</button><Price product={p} settings={pricing}/></Reveal>)}</div>{!results.length&&!listing?.loading&&<p>{query||category?"Nenhuma peça encontrada.":"Esta coleção ainda não possui produtos disponíveis."}</p>}{listing?.loading&&<p role="status">Buscando peças…</p>}{listing?.failed&&<button type="button" onClick={listing.retry}>Tentar novamente</button>}{listing?.hasMore&&<button className="pm-more" type="button" disabled={listing.loading} onClick={listing.loadMore}>Ver mais peças</button>}</>}
- </section>{showLookbook&&<EditorialLookbook/>}</main>}
- <MenswearFooter catalog={catalog}/>
+ {sections.includes("products")&&<><div className="pm-grid">{results.map(p=><Reveal as="article" className="pm-card" key={p.id}>{preview?<button type="button" className="pm-card-photo" onClick={()=>open(p.id)} aria-label={p.name}><ProductImage sources={productPhotoSources(p)} alt={p.name}/></button>:<Link className="pm-card-photo" to="/loja/$slug/produto/$product" params={{slug,product:p.id}}><ProductImage sources={productPhotoSources(p)} alt={p.name}/></Link>}<div className="pm-card-caption">{demo&&<p className="pm-sf-label">{p.category}{p.name==="Camiseta Heavyweight"?" · "+p.variants[0]?.attributes?.Cor:""}</p>}<button className="pm-product-name" type="button" onClick={()=>open(p.id)}>{p.name}</button><Price product={p} settings={pricing}/></div></Reveal>)}</div>{!results.length&&!listing?.loading&&<p>{query||category?"Nenhuma peça encontrada.":"Esta coleção ainda não possui produtos disponíveis."}</p>}{listing?.loading&&<p role="status">Buscando peças…</p>}{listing?.failed&&<button type="button" onClick={listing.retry}>Tentar novamente</button>}{listing?.hasMore&&<button className="pm-more" type="button" disabled={listing.loading} onClick={listing.loadMore}>Ver mais peças</button>}</>}
+ </section>{showLookbook&&<NorteLookbook open={open}/>}</main>}
+ {showLookbook&&!product?<NorteFooter collectionId={id}/>:<MenswearFooter catalog={catalog}/>}
  </div>;
 }
+

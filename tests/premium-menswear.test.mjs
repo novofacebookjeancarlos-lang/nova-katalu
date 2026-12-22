@@ -43,7 +43,8 @@ test("Premium demo has nine original products with unique images and selectable 
  assert.equal(new Set(demo.products.map(p=>p.photos[0])).size,9);
  for(const p of demo.products){
   assert(p.price_cents>0);
-  assert(p.variants.length===4&&p.variants.every(v=>v.stock>0));
+  assert(p.variants.length===(p.id==="premium-demo-0"||p.id==="premium-demo-7"?8:4)&&p.variants.every(v=>v.stock>0));
+  assert(p.variants.every(v=>v.attributes.Cor&&v.attributes.Tamanho&&p.photos.includes(v.photo)));
   const image=readFileSync("public"+p.photos[0]);
   assert.equal(image.subarray(0,4).toString(),"RIFF");
   assert.equal(image.subarray(8,12).toString(),"WEBP");
@@ -101,7 +102,7 @@ test("Nine original demo garments have distinct front, side and back WebP cutout
  assert.equal(all.size,27);
 });
 test("An unclassified merchant gallery is not misrepresented as front, lateral or back",()=>{
- const fake={...premiumMenswearDemo().products[0],photos:["/red.webp","/blue.webp","/detail.webp"]};
+ const fake={...premiumMenswearDemo().products[0],variants:[],photos:["/red.webp","/blue.webp","/detail.webp"]};
  const media=railMedia(fake);
  assert.equal(media.angleMedia,false);
  assert.equal(media.side,null);
@@ -128,4 +129,25 @@ test("The original STILLFORM rail, lift and scroll are the runtime implementatio
  assert.match(vendor,/img\.decode\(\)/);
  assert.match(vendor,/rotateY\(\$\{a\.value/);
  assert.match(readFileSync(base+"stillform/reveal.tsx","utf8"),/IntersectionObserver/);
+});
+
+test("Norte Estúdio uses actual paired colorway photographs, not synthetic recoloring",()=>{
+ const demo=premiumMenswearDemo(),tee=demo.products[0];
+ assert.equal(demo.theme.name,"Norte Estúdio");
+ assert.deepEqual([...new Set(tee.variants.map(v=>v.attributes.Cor))],["Off-white","Preto"]);
+ const black=tee.variants.find(v=>v.attributes.Cor==="Preto");
+ const media=railMedia(tee,black.photo);
+ assert(media.front.endsWith("black-front.webp"));
+ assert(media.back.endsWith("black-back.webp"));
+ assert(media.side.endsWith("black-side.webp"));
+ for(const product of demo.products.filter(p=>p.id!=="premium-demo-0"&&p.id!=="premium-demo-7"))assert.equal(new Set(product.variants.map(v=>v.attributes.Cor)).size,1);
+});
+test("Lift and direct product route use the same canonical purchase panel",()=>{
+ const base="src/features/storefront/layouts/premium-masculino/";
+ const rail=readFileSync(base+"rail.tsx","utf8"),detail=readFileSync(base+"detail.tsx","utf8");
+ assert.match(rail,/<PurchasePanel/);
+ assert.match(detail,/<StandaloneGarmentDetail/);
+ assert.match(detail,/useProductDetailState/);
+ assert.match(detail,/onAddMany\(\{\[state.variant.id\]:state.quantity\}\)/);
+ assert.doesNotMatch(rail,/Ver detalhes e tamanhos/);
 });

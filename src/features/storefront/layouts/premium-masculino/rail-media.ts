@@ -3,8 +3,8 @@ import { productPhotoSources } from "../../../../lib/product-photo.ts";
 
 // Only explicitly named front/side/back cutouts are classified.
 // Ordinary merchant uploads do not carry angle metadata yet.
-export function railMedia(product: Product) {
-  const photos = productPhotoSources(product);
+export function railMedia(product: Product, preferred?: string) {
+  const photos = productPhotoSources(product,preferred?{photo:preferred}:undefined);
   const front = photos[0];
   const prefix = front?.startsWith("/store-demos/premium-masculino/") && front.endsWith("-front.webp")
     ? front.slice(0,-"-front.webp".length) : undefined;
