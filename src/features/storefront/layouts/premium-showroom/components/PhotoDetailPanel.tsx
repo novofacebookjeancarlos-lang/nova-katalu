@@ -40,7 +40,6 @@ export function PhotoDetailPanel({
     </div>
     <h2 id="detail-title" ref={heading} tabIndex={-1}>{product.title}</h2>
     {product.price!==null&&<p className="sr-photo-detail-price">{formatPrice(product.price)}</p>}
-    {product.details.length>0&&<div className="sr-photo-description">{product.details.map(d=><p key={d}>{d}</p>)}</div>}
     <div className="sr-photo-detail-controls">
       {hasBack&&<FrontBackToggle side={side} onChange={onSide}/>}
       {product.colors.length>1?<fieldset className="sr-photo-colors">
@@ -49,5 +48,6 @@ export function PhotoDetailPanel({
       </fieldset>:<p className="sr-photo-color">Cor: {color.name}</p>}
     </div>
     <button type="button" aria-haspopup="dialog" className="sr-photo-cta" onClick={onAvailability}><ShoppingBag size={18} aria-hidden/>Ver disponibilidade</button>
+    {product.details.length>0&&<div className="sr-photo-description">{product.details.map(d=><p key={d}>{d}</p>)}</div>}
   </motion.div>;
 }

@@ -34,10 +34,13 @@ async function verify(browser,width,height,reducedMotion="no-preference"){
  await stage.getByRole("button",{name:"Próxima peça"}).first().click();
  await stage.locator('[data-centered="3"]').waitFor();await page.waitForTimeout(650);
  await clickGarment(page,stage,3);await stage.locator("#detail-title").waitFor();await page.waitForTimeout(750);
+ const detail=stage.locator(".sr-photo-detail");
+ const detailBox=await detail.boundingBox(),cta=await detail.getByRole("button",{name:"Ver disponibilidade"}).boundingBox();
+ assert(detailBox&&cta&&cta.y+cta.height<=detailBox.y+detailBox.height,"primary action initially visible");
  await photo("front");assert.match(await stage.locator("#detail-title").innerText(),/Palmeiras/);
  await stage.getByRole("radio",{name:"Costas"}).click();await page.waitForTimeout(800);
  assert.equal(await stage.getByRole("radio",{name:"Costas"}).getAttribute("aria-checked"),"true");await photo("back");
- await stage.getByRole("button",{name:"Voltar à arara"}).click();await stage.locator("#detail-title").waitFor({state:"detached"});await page.waitForTimeout(750);
+ await stage.getByRole("button",{name:"Voltar à arara",exact:true}).click();await stage.locator("#detail-title").waitFor({state:"detached"});await page.waitForTimeout(750);
  await stage.locator('[data-centered="3"]').waitFor();await clickGarment(page,stage,3);
  await stage.locator('.sr-photo-detail').getByRole("button",{name:"Ver disponibilidade"}).click();
  const drawer=stage.getByRole("dialog",{name:"Disponibilidade"});await drawer.waitFor();

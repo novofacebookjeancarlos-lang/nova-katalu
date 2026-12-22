@@ -28,7 +28,7 @@ export interface DetailLayout {
 export function detailLayout(w: number, h: number, tagCount = 3, photographic = false): DetailLayout {
   const compact = w < (photographic ? 900 : 768);
   const barY = Math.round(Math.max(80, h * 0.1));
-  const gh = Math.round(photographic ? (compact ? Math.min(h * 0.43, w * 1.05) : Math.min(h * 0.69, 680, w * 0.54)) : compact ? Math.min(h * 0.46, (w * 0.66) / 0.75) : Math.min(h * 0.56, 600, (w * 0.42) / 0.75));
+  const gh = Math.round(photographic ? (compact ? Math.min(h * (h < 735 ? 0.39 : 0.43), w * 1.05) : Math.min(h * 0.69, 680, w * 0.54)) : compact ? Math.min(h * 0.46, (w * 0.66) / 0.75) : Math.min(h * 0.56, 600, (w * 0.42) / 0.75));
   const gw = Math.round(gh * 0.75);
   const u = gh / 400;
   const tagGap = compact ? 28 : w < 1200 ? 84 : 104;
