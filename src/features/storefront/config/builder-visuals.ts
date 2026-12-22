@@ -51,7 +51,7 @@ const v2:Record<string,Targets>={
  faq:{root:[".v2-faq"],text:[".v2-faq h2",".v2-faq summary",".v2-faq details p"]},
  footer
 };
-const targets:Record<LayoutId,Record<string,Targets>>={classico:classic,colecoes:collections,vitrine2:v2};
+const targets:Record<LayoutId,Record<string,Targets>>={classico:classic,colecoes:collections,vitrine2:v2,"premium-masculino":{page:{root:[".pm-store"]},header:{root:[".pm-header"]},search:{root:[".pm-search"],hide:true},categories:{root:[".pm-categories"]},products:{root:[".pm-products"],grid:[".pm-grid"]},productCard:{root:[".pm-card"]},buyButton:{root:[".pm-buy"]},productDetail:{root:[".pm-detail"]},footer}};
 export function visualTargets(layout:LayoutId,area:string):Targets|undefined{
  if(textBlockId.test(area))return {root:['[data-builder-block="'+area+'"]'],text:['[data-builder-block="'+area+'"] h2','[data-builder-block="'+area+'"] p']};
  return Object.prototype.hasOwnProperty.call(targets[layout],area)?targets[layout][area]:undefined;

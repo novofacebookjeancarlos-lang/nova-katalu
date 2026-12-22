@@ -6,7 +6,7 @@ import type { UpdateLayoutSettings } from "./layout-settings-patch";
 import { getThemeId } from "../../features/storefront/config/defaults";
 import { layoutSettings, sectionNames, type LayoutSettings, type SectionId } from "../../features/storefront/config/layout-settings";
 
-export function LayoutOptions({ theme, updateLayout, builderEnabled=false }: { theme: Theme; updateLayout: UpdateLayoutSettings;builderEnabled?:boolean }) {
+export function LayoutOptions({ theme, updateLayout, builderEnabled=false,premium=false }: { theme: Theme; updateLayout: UpdateLayoutSettings;builderEnabled?:boolean;premium?:boolean }) {
   const id = getThemeId(theme.layoutId);
   const defaults = layoutSettings[id];
   const saved = theme.settingsByLayout?.[id];
@@ -22,7 +22,7 @@ export function LayoutOptions({ theme, updateLayout, builderEnabled=false }: { t
   }
   const selectedColumns=Math.max(1,Math.min(5,saved?.columns??defaults.columns));
   const columnGroup=useId();
-  return <Card title="Configurações deste layout" description={builderEnabled?"Configurações de grade e produtos relacionados deste layout.":"Organize a quantidade de produtos por linha e a ordem das seções da página inicial."}>
+  return <Card title="Configurações deste layout" description={premium?"Configure a quantidade de peças por linha.":builderEnabled?"Configurações de grade e produtos relacionados deste layout.":"Organize a quantidade de produtos por linha e a ordem das seções da página inicial."}>
     <fieldset className="pt-editor-fieldset">
       <legend className="pt-editor-legend">Produtos por linha no computador</legend>
       <div className="pt-editor-column-grid">
@@ -35,9 +35,9 @@ export function LayoutOptions({ theme, updateLayout, builderEnabled=false }: { t
       </div>
       <small className="pt-editor-note">Selecionado: {selectedColumns} {selectedColumns===1?"coluna":"colunas"}. Confira na prévia Desktop. Use Publicar alterações para atualizar a vitrine.</small>
     </fieldset>
-    <label className="ui-choice"><input className="ui-choice-input" type="checkbox" checked={saved?.showRelated !== false}
-      onChange={event => save({ showRelated: event.target.checked })} /> Mostrar produtos relacionados</label>
-    {!builderEnabled&&<><h3 className="pt-editor-legend">Seções da página inicial</h3>
+    {!premium&&<label className="ui-choice"><input className="ui-choice-input" type="checkbox" checked={saved?.showRelated !== false}
+      onChange={event => save({ showRelated: event.target.checked })} /> Mostrar produtos relacionados</label>}
+    {!builderEnabled&&!premium&&<><h3 className="pt-editor-legend">Seções da página inicial</h3>
     <p className="ui-muted">Arraste as seções ou use os botões para mudar a ordem.</p>
     <ul className="pt-editor-list">
       {[...sections, ...defaults.sections.filter(item => !sections.includes(item))].map((section, index) => <li

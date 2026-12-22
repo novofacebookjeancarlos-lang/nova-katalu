@@ -50,6 +50,7 @@ export const sectionNames: Record<SectionId, string> = {
 };
 
 export const layoutSettings: Record<LayoutId, { columns: number; max: number; sections: SectionId[]; bag: "side" | "page" | "bottom" }> = {
+  "premium-masculino": { columns: 3, max: 5, sections: ["banner","categories","products"], bag: "side" },
   colecoes: { columns: 3, max: 5, sections: ["banner", "categories", "products"], bag: "page" },
   vitrine2: { columns: 4, max: 5, sections: ["banner", "products", "categories"], bag: "side" },
   classico: { columns: 4, max: 5, sections: ["banner", "categories", "products"], bag: "side" },
