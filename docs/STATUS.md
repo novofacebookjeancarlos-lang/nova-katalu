@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — Detalhe Moda: peça ampliada e painel compacto
+
+- LAY-01/02, DAD-07, SEG-16, UI-ACTION-01: ajuste exclusivo da compra no Premium Masculino, motivado pelo print da loja Jean Carlos. A peça aproveita a altura disponível no desktop sem recorte; painel de compra mais estreito, com tipografia, espaçamentos e controles compactos (alvos de 44px preservados). Descrição completa em seção expansível após a compra. Em telas baixas ou com muitas variantes, o painel permite rolagem interna; no mobile, mantém o fluxo vertical. Mantidos cabide, animações, cores de tema, fotos, variantes, preço, estoque, sacola, pagamento, frete e demais layouts. Revisão estática; sem suíte geral, Playwright ou auditoria visual automática conforme decisão vigente. Publicação pelo workflow essencial da main; não atestado o resultado visual em navegador.
+
 ## 22/12/2026 — Acabamento da arara, marca e sacola Moda
 
 - Logo transparente ocupa a altura da faixa, sem duplicação do nome. Card ativo passa a faixa horizontal imediatamente abaixo da arara, com identidade da peça, preço, cores/tamanhos e ação; adaptação em duas/três linhas para telas estreitas, sem reduzir a informação. Altura das peças considera espaço disponível e o modo carrossel respeita o limite; navegação móvel rolável horizontalmente com centralização quando cabe. Mantidas navegação SPA, fotos, movimentos, detalhe e variantes (LAY-01/02, UI-ACTION-01, DAD-07, SEG-16).
