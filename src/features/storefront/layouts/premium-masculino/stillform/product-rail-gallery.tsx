@@ -639,7 +639,7 @@ export function ClothingRailHero({
       const activeK = footprint(1, 0, sideW) + GAP;
       const fit = (width - 24) / (count * restK + (activeK - restK));
       const carousel = fit < MIN_WIDE_H;
-      const h = carousel ? Math.min(CAROUSEL_H, Math.max(220, width * 0.86)) : Math.min(maxHeight, fit);
+      const h = carousel ? Math.min(maxHeight, CAROUSEL_H, Math.max(220, width * 0.86)) : Math.min(maxHeight, fit);
       setSize((old) => (Math.abs(old.width - width) < 0.5 && old.carousel === carousel && Math.abs(old.h - h) < 0.5 ? old : { width, h: Math.round(h), carousel }));
     };
     measure(stage.clientWidth);

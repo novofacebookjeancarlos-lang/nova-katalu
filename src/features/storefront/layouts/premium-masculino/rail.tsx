@@ -10,8 +10,12 @@ import {Price,garment,PurchasePanel,type PurchaseProps} from "./detail";
 
 // Original RailHero viewport scaling and studio backdrop.
 function useRailHeight() {
-  const pick = () => Math.round(Math.min(540, Math.max(300, window.innerHeight * 0.52)));
-  const [height, setHeight] = React.useState(440);
+  const pick = () => {
+    // Reserve the header, category navigation and compact product strip before sizing the clothes.
+    const reserved = window.innerWidth < 768 ? 365 : window.innerWidth < 1080 ? 320 : 270;
+    return Math.round(Math.min(500, Math.max(160, (window.innerHeight - reserved) / 1.13)));
+  };
+  const [height, setHeight] = React.useState(340);
   React.useEffect(() => {
     const onResize = () => setHeight(pick());
     onResize();
@@ -49,10 +53,12 @@ function Caption({item,context,product,pricing,collectionId,coarse}:{item:RailGa
   <a href={"#"+collectionId} className="pm-sf-label pm-sf-link self-start py-1">Ver todas as peças</a>
  </div>;
  return <div key={item.id} className="pm-sf-caption pm-rail-card pm-sf-enter">
-  <div className="pm-rail-card-meta">{product.category&&<p className="pm-card-category">{product.category}</p>}<p className="pm-rail-position" aria-label={`Peça ${context.index+1} de ${context.total}`}>{String(context.index+1).padStart(2,"0")} / {String(context.total).padStart(2,"0")}</p></div>
-  <p className="pm-rail-card-name">{item.name}</p>
-  <Price product={product} settings={pricing}/>
-  <ProductAvailability product={product}/>
+  <div className="pm-rail-card-identity">
+   <div className="pm-rail-card-meta">{product.category&&<p className="pm-card-category">{product.category}</p>}<p className="pm-rail-position" aria-label={`Peça ${context.index+1} de ${context.total}`}>{String(context.index+1).padStart(2,"0")} / {String(context.total).padStart(2,"0")}</p></div>
+   <p className="pm-rail-card-name">{item.name}</p>
+  </div>
+  <div className="pm-rail-card-price"><Price product={product} settings={pricing}/></div>
+  <div className="pm-rail-card-options"><ProductAvailability product={product}/></div>
   <button type="button" onClick={context.open} className="pm-sf-action pm-rail-card-action">Retirar da arara<ArrowUpRight size={19} aria-hidden="true"/></button>
  </div>;
 }
@@ -71,11 +77,11 @@ export function ProductRail({products,heading,collectionId,preview,portalStyle,c
   {!pending&&items.length>0&&<ClothingRailHero
    id="rail" items={items} hanger={allAngles?"none":"wood"} heading={heading} aria-label="Arara de roupas"
    maxHeight={maxHeight} autoplay={false} quickSwap={quickSwap} onSelectProduct={onProductOpen?index=>{const item=items[index];if(item)onProductOpen(item.id);}:undefined} labels={{front:"Frente",back:"Costas",close:"Voltar à arara",show:"Mostrar"}}
-   portalStyle={portalStyle} className="pm-stillform flex flex-col md:min-h-[calc(100svh-65px)] md:justify-center"
+   portalStyle={portalStyle} className="pm-stillform pm-rail-hero"
    backdrop={<StudioLight/>}
    header={<>{categoryMenu}</>}
    aside={<h1 className="pm-sf-heading pm-sf-wide order-last text-balance font-extralight leading-[0.95] tracking-[-0.035em] md:order-none">{heading}</h1>}
-   footerClassName="relative z-10 mx-auto grid w-full max-w-[1600px] items-end gap-x-10 gap-y-8 px-4 pb-10 pt-2 sm:px-6 md:grid-cols-[minmax(0,1fr)_minmax(0,22rem)] md:pb-12 lg:px-10"
+   footerClassName="pm-rail-footer"
    renderCaption={(item,context)=><Caption item={item} context={context} product={item?byId.get(item.id):undefined} pricing={pricing} collectionId={collectionId} coarse={coarse}/>}
    renderDetail={(item,context)=>{const p=byId.get(item.id);return p?<PurchasePanel key={p.id} {...purchase} product={p} context={context} fromRail/>:null;}}
   />}

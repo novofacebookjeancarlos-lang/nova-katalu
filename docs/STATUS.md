@@ -1,5 +1,10 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — Acabamento da arara, marca e sacola Moda
+
+- Logo transparente ocupa a altura da faixa, sem duplicação do nome. Card ativo passa a faixa horizontal imediatamente abaixo da arara, com identidade da peça, preço, cores/tamanhos e ação; adaptação em duas/três linhas para telas estreitas, sem reduzir a informação. Altura das peças considera espaço disponível e o modo carrossel respeita o limite; navegação móvel rolável horizontalmente com centralização quando cabe. Mantidas navegação SPA, fotos, movimentos, detalhe e variantes (LAY-01/02, UI-ACTION-01, DAD-07, SEG-16).
+- Sacola Premium Masculino passa a usar pares de cor calculados para fundo/superfície e botões/controles de tema, com contraste de ícones, bordas, campos, opções e foco. Sem alteração de contrato de compra, estoque, valores, checkout, outros layouts ou banco. Revisão estática; preservados gates essenciais do release, sem suíte geral automática conforme AGENTS.
+
 ## 22/12/2026 — Marca transparente no cabeçalho Moda
 
 - Logo configurada pelo lojista passa a ser a única marca visível no cabeçalho e no menu móvel do Premium Masculino: proporção original, contenção responsiva e nenhuma superfície quadrada. Nome textual como fallback se ausente ou indisponível; demo Norte preservada. Reutilizada resolução oficial de mídia, inclusive preview privado. LAY-01/02, DAD-07, SEG-16; outros layouts, arara, URLs, estoque e checkout intactos.

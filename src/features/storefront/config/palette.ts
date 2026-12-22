@@ -65,6 +65,8 @@ export function storefrontPaletteStyle(value: unknown): CSSProperties | undefine
     "--shop-background": palette.background,
     "--shop-surface": palette.surface,
     "--shop-text": palette.text,
+    "--shop-on-background": onColor(palette.background, palette),
+    "--shop-on-surface": onColor(palette.surface, palette),
     "--shop-primary": palette.primary,
     "--shop-on-primary": onColor(palette.primary, palette),
     "--shop-primary-text": highlight(palette.primary),
