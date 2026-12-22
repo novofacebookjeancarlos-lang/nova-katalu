@@ -38,6 +38,17 @@ export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,car
  function home(){setBrowseAll(false);setQuery("");setCategory("");if(preview)setPreviewProduct(undefined);else void navigate({to:"/loja/$slug",params:{slug}});}
  function choose(name:string,all=false){setPreviewProduct(undefined);setBrowseAll(all);setQuery("");setCategory(name);}
  const sections=theme.settingsByLayout?.["premium-masculino"]?.sections??["banner","categories","products"];
+ const showCategories=sections.includes("categories")&&settings?.showCategories!==false;
+ const menuItems=[
+  {key:"home",label:"Início",value:"",all:false,selected:!category&&!browseAll},
+  {key:"all",label:"Todos",value:"",all:true,selected:!category&&browseAll},
+  ...orderedCategories(categories,premiumCuration(theme).categoryOrder).map(name=>({key:"category:"+name,label:name,value:name,all:false,selected:category===name})),
+  ...(catalog.subcategories??[]).filter(sub=>sub.category===category||subcategoryKey(sub.id)===category).map(sub=>({key:"sub:"+sub.id,label:sub.name,value:subcategoryKey(sub.id),all:false,selected:category===subcategoryKey(sub.id)})),
+ ];
+ function categoryMenu(placement:"rail"|"collection"){
+  if(!showCategories)return null;
+  return <nav className={placement==="rail"?"pm-rail-categories":"pm-categories"} aria-label={placement==="rail"?"Categorias da arara":"Categorias"}>{menuItems.map(item=><button type="button" key={item.key} aria-pressed={item.selected} onClick={()=>choose(item.value,item.all)}>{item.label}</button>)}</nav>;
+ }
  const banners=getLayoutBanners(theme,"desktop"),mobile=getLayoutBanners(theme,"mobile");
  // Filter first, then cap the physical rail; the catalog grid still shows all products.
  const browsing=Boolean(query.trim()||category||browseAll);
@@ -52,11 +63,11 @@ export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,car
  {settings?.announcement&&<div className="pm-announcement">{settings.announcement}</div>}
  <StudioHeader name={theme.name} logo={theme.logo} count={cartCount} onBag={purchase.showAddButton?onOpenBag:undefined} home={home} collectionId={id} editorial={showLookbook} railVisible={showRail&&!preview} detail={Boolean(product)} preview={preview} demo={demo} portalStyle={style}/>
  {product?<Detail key={product.id} {...purchaseProps} product={product} portalStyle={style} onBack={home}/>:<main className="pm-main">
- {showRail&&<ProductRail key={railKey} {...purchaseProps} products={featured} heading={category?(catalog.subcategories?.find(s=>subcategoryKey(s.id)===category)?.name||category):query.trim()?"Resultado da busca":theme.headline||theme.segment||"Coleção"} collectionId={id} preview={preview} portalStyle={style}/>}
+ {showRail?<ProductRail key={railKey} {...purchaseProps} products={featured} heading={category?(catalog.subcategories?.find(s=>subcategoryKey(s.id)===category)?.name||category):query.trim()?"Resultado da busca":theme.headline||theme.segment||"Coleção"} collectionId={id} preview={preview} portalStyle={style} categoryMenu={categoryMenu("rail")}/>:categoryMenu("rail")}
  {showLookbook&&<NorteManifesto collectionId={id}/>}
  {sections.includes("banner")&&!query&&!category&&(banners[0]||mobile[0])&&<div className="pm-campaign"><div className="pm-desktop-banner"><ProductImage src={banners[0]} alt="Banner da coleção" eager/></div><div className="pm-mobile-banner"><ProductImage src={mobile[0]||banners[0]} alt="Banner da coleção" eager/></div></div>}
  <section className="pm-products" id={id}><div className="pm-list-head"><div>{demo&&<p className="pm-sf-label pm-norte-collection-label">Guarda-roupa essencial</p>}<h2>{category?catalog.subcategories?.find(s=>subcategoryKey(s.id)===category)?.name||category:demo?"A coleção":"Todas as peças"}</h2></div>{settings?.showSearch!==false&&<label className="pm-search"><Search size={19}/><input aria-label="Buscar produtos" placeholder="Buscar peças" value={query} onChange={e=>setQuery(e.target.value)}/></label>}</div>
- {sections.includes("categories")&&settings?.showCategories!==false&&<nav className="pm-categories" aria-label="Categorias"><button type="button" aria-pressed={!category&&!browseAll} onClick={()=>choose("")}>Início</button><button type="button" aria-pressed={!category&&browseAll} onClick={()=>choose("",true)}>Todos</button>{orderedCategories(categories,premiumCuration(theme).categoryOrder).map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>choose(name)}>{name}</button>)}{catalog.subcategories?.filter(s=>s.category===category||subcategoryKey(s.id)===category).map(s=><button type="button" key={s.id} aria-pressed={category===subcategoryKey(s.id)} onClick={()=>choose(subcategoryKey(s.id))}>{s.name}</button>)}</nav>}
+  {categoryMenu("collection")}
  {sections.includes("products")&&<><div className="pm-grid">{results.map(p=><ProductCard key={p.id} product={p} slug={slug} pricing={pricing} preview={preview} demo={demo} onOpen={()=>open(p.id)}/>)}</div>{!results.length&&!listing?.loading&&<p>{query||category?"Nenhuma peça encontrada.":"Esta coleção ainda não possui produtos disponíveis."}</p>}{listing?.loading&&<p role="status">Buscando peças…</p>}{listing?.failed&&<button type="button" onClick={listing.retry}>Tentar novamente</button>}{listing?.hasMore&&<button className="pm-more" type="button" disabled={listing.loading} onClick={listing.loadMore}>Ver mais peças</button>}</>}
  </section>{showLookbook&&<NorteLookbook open={open}/>}</main>}
  {showLookbook&&!product?<NorteFooter collectionId={id}/>:<MenswearFooter catalog={catalog}/>}

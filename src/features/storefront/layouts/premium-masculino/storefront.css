@@ -31,6 +31,12 @@
 .pm-list-head h2{font-size:clamp(24px,4cqw,40px)}
 .pm-search{display:flex;align-items:center;gap:10px;border:1px solid currentColor;min-height:44px;padding:0 12px;max-width:100%}
 .pm-search input{background:none;border:0;outline-offset:0;min-width:0;width:100%;min-height:44px}
+/* The upper navigation shares the filter state with the grid, not its boxed styling. */
+.pm-rail-categories{position:relative;z-index:10;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:clamp(12px,2.2cqw,34px);row-gap:0;width:100%;max-width:1600px;margin-inline:auto;padding:12px clamp(16px,3cqw,48px) 0;text-align:center}
+.pm-store .pm-rail-categories button,.pm-store .pm-rail-categories button[aria-pressed="true"]{background:transparent;border:0;color:inherit;border-radius:0;padding:4px 2px;min-height:44px;max-width:100%;font-size:clamp(14px,1.3cqw,17px);font-weight:500;line-height:1.2;overflow-wrap:anywhere;text-align:center}
+.pm-store .pm-rail-categories button[aria-pressed="true"]{font-weight:750}
+@media(hover:hover){.pm-store .pm-rail-categories button:hover{text-decoration:underline;text-underline-offset:4px}}
+@container(max-width:640px){.pm-rail-categories{column-gap:14px;padding:4px 12px 0}}
 .pm-categories{display:flex;gap:8px;overflow:auto;padding:20px 0;white-space:nowrap}
 .pm-store .pm-categories button,.pm-store .pm-options button{padding:10px 16px;border:1px solid currentColor}
 .pm-store button[aria-pressed="true"]{background:var(--pm-btn);color:var(--pm-ink);border-color:var(--pm-btn)}
