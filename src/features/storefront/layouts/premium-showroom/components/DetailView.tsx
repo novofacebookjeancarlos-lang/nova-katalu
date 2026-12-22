@@ -12,8 +12,11 @@ import { clamp, EASE_IN_OUT, EASE_OUT, formatPrice, pad2 } from "../lib/util";
 import { FrontBackToggle, type Side } from "./FrontBackToggle";
 import { SwatchTagGroup, TagLoops } from "./SwatchTag";
 import { FOCUS, RoundButton } from "./ui";
+import { PhotoDetailPanel } from "./PhotoDetailPanel";
+import { PHOTO_REVEAL, PHOTO_TURN, photoTurn } from "../lib/photo-motion";
 
 export interface DetailViewProps {
+  photographic?: boolean;
   products: Product[];
   index: number;
   color: Colorway;
@@ -27,11 +30,11 @@ export interface DetailViewProps {
 }
 
 export function DetailView({
-  products, index, color, viewport: { w, h }, covered, onSelectColor, onNavigate, onClose, onAvailability,
+  photographic = false, products, index, color, viewport: { w, h }, covered, onSelectColor, onNavigate, onClose, onAvailability,
 }: DetailViewProps) {
   const product = products[index];
   const n = products.length;
-  const D = detailLayout(w, h, Math.min(product.colors.length, 3));
+  const D = detailLayout(w, h, Math.min(product.colors.length, 3), photographic);
   const displayedColors = product.colors.length <= 3 ? product.colors : [color,...product.colors.filter(c=>c.id!==color.id).slice(0,2)];
   const reduced = useReducedMotion() ?? false;
   const present = useIsPresent();
@@ -43,10 +46,10 @@ export function DetailView({
   if (nav.index !== index) setNav({ index, dir: Math.sign(index - nav.index) });
 
   // The first reveal waits for the rack's camera push-in to land; later swaps are immediate.
-  const reveal = nav.dir === 0 ? (reduced ? 0.1 : 0.7) : 0;
+  const reveal = nav.dir === 0 ? (reduced ? 0 : photographic ? PHOTO_REVEAL : 0.7) : 0;
   const slide: SlideCustom = { dir: nav.dir, gw: D.gw, delay: reveal, reduced };
 
-  const railH = 14 * D.u;
+  const railH = (photographic ? 10 : 14) * D.u;
   const sideRoom = D.centerX - D.gw / 2 - 48;
   const wide = !D.compact && sideRoom >= 240;
   const infoW = D.compact ? w - 32 : 420;
@@ -77,13 +80,13 @@ export function DetailView({
       aria-labelledby="detail-title"
       inert={!present}
       className="absolute inset-0 z-10"
-      exit={{ opacity: 0, transition: { duration: 0.3 } }}
+      exit={{ opacity: 0, transition: { duration: reduced ? 0 : photographic ? 0.24 : 0.3 } }}
     >
       <AnimatePresence custom={slide}>
-        <InspectGarment key={product.id} product={product} color={color} side={shownSide} D={D} custom={slide} />
+        <InspectGarment photographic={photographic} key={product.id} product={product} color={color} side={shownSide} D={D} custom={slide} />
       </AnimatePresence>
 
-      <AnimatePresence>
+      {!photographic&&<AnimatePresence>
         <motion.div
           key={product.id}
           className="pointer-events-none absolute inset-0"
@@ -92,19 +95,19 @@ export function DetailView({
         >
           <SwatchTagGroup product={{...product,colors:displayedColors}} colorId={color.id} D={D} delay={reveal + 0.15} onSelect={onSelectColor} />
         </motion.div>
-      </AnimatePresence>
+      </AnimatePresence>}
 
       {/* Same position and thickness as the zoomed rack rail, so the crossfade is seamless. */}
       <motion.div
         aria-hidden
-        className="chrome-bar pointer-events-none absolute rounded-full"
+        className={photographic ? "sr-photo-rail pointer-events-none absolute" : "chrome-bar pointer-events-none absolute rounded-full"}
         style={{ left: -24, right: -24, top: D.barY - railH / 2, height: railH, zIndex: 20 }}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: reveal, duration: 0.25 }}
       />
 
-      <AnimatePresence>
+      {!photographic&&<AnimatePresence>
         <motion.div
           key={product.id}
           aria-hidden
@@ -116,9 +119,9 @@ export function DetailView({
         >
           <TagLoops D={D} count={displayedColors.length} />
         </motion.div>
-      </AnimatePresence>
+      </AnimatePresence>}
 
-      {wide && (
+      {!photographic && wide && (
         <motion.aside
           aria-label="Detalhes da peça"
           className="absolute"
@@ -141,7 +144,9 @@ export function DetailView({
         </motion.aside>
       )}
 
-      <motion.div
+      {photographic ? <PhotoDetailPanel product={product} color={color} side={shownSide} hasBack={hasBack}
+        index={index} count={n} heading={heading} infoTop={D.infoTop} delay={reveal}
+        onSide={setSide} onColor={onSelectColor} onPrev={prev} onNext={next} onClose={onClose} onAvailability={onAvailability}/> : <motion.div
         className="absolute flex flex-col items-center text-center"
         style={{ top: D.infoTop, left: infoLeft, width: infoW, zIndex: 30 }}
         initial={{ opacity: 0, y: 12 }}
@@ -180,7 +185,7 @@ export function DetailView({
             <Pager index={index} n={n} onPrev={prev} onNext={next} />
           </div>
         )}
-      </motion.div>
+      </motion.div>}
 
       <p className="sr-only" aria-live="polite">{`${product.title}, ${index + 1} de ${n}`}</p>
     </motion.section>
@@ -217,6 +222,7 @@ const SLIDE: Variants = {
 const FLIP = { type: "spring", stiffness: 60, damping: 11 } as const;
 
 interface InspectProps {
+  photographic?: boolean;
   product: Product;
   color: Colorway;
   side: Side;
@@ -224,38 +230,39 @@ interface InspectProps {
   custom: SlideCustom;
 }
 
-function InspectGarment({ product, color, side, D, custom }: InspectProps) {
+function InspectGarment({ photographic = false, product, color, side, D, custom }: InspectProps) {
   const wt = product.weight;
   const x = useMotionValue(0);
   const hold = useRef(0);
   const grab = useRef<{ id: number; x0: number; moved: boolean } | null>(null);
-  const maxPull = 18 - 4 * wt;
+  const maxPull = photographic ? 9 : 18 - 4 * wt;
 
   // Sliding along the rail drags the hem behind; a held hem pulls toward the pointer.
   const { angle, velocity, kick, nudge } = usePendulum({
-    stiffness: 22,
-    damping: 1.3 + 1.5 * wt,
-    max: 20 - 5 * wt,
-    idle: 0.35 / wt,
+    stiffness: photographic ? 26 : 22,
+    damping: photographic ? 4.1 : 1.3 + 1.5 * wt,
+    max: photographic ? 10 : 20 - 5 * wt,
+    idle: photographic ? 0.15 / wt : 0.35 / wt,
     phase: 1.3,
     drive: () => hold.current + clamp((x.getVelocity() * 0.006) / Math.sqrt(wt), -14, 14),
   });
-  const skew = useTransform(velocity, (v) => clamp(v * 0.045, -6, 6));
+  const skew = useTransform(velocity, (v) => photographic ? clamp(v * 0.012, -1.6, 1.6) : clamp(v * 0.045, -6, 6));
 
   // Front / back: a real 180° turn on the hook, with a spring that overshoots a touch.
   const rotY = useMotionValue(side === "back" ? 180 : 0);
   useEffect(() => {
     const target = side === "back" ? 180 : 0;
     if (rotY.get() === target) return;
-    kick(side === "back" ? 40 : -40);
-    const c = animate(rotY, target, custom.reduced ? { duration: 0 } : FLIP);
+    kick((side === "back" ? 1 : -1) * (photographic ? 16 : 40));
+    const c = animate(rotY, target, custom.reduced ? { duration: 0 } : photographic ? PHOTO_TURN : FLIP);
     return () => c.stop();
   }, [side]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The cloth dims as it turns edge-on. Faces also switch by opacity at 90°,
   // so the flip holds up where backface-visibility misbehaves with SVG filters.
-  const light = useTransform(rotY, (r) => `brightness(${(1 - 0.3 * Math.abs(Math.sin((r * Math.PI) / 180))).toFixed(3)})`);
-  const frontOn = useTransform<number, number>(rotY, (r) => (Math.cos((r * Math.PI) / 180) >= 0 ? 1 : 0));
+  const light = useTransform(rotY, (r) => `brightness(${(photographic ? photoTurn(r).light : 1 - 0.3 * Math.abs(Math.sin((r * Math.PI) / 180))).toFixed(3)})`);
+  const photoScale = useTransform(rotY, r=>photoTurn(r).scale);
+  const frontOn = useTransform<number, number>(rotY, (r) => (photographic ? 1-photoTurn(r).back : Math.cos((r * Math.PI) / 180) >= 0 ? 1 : 0));
   const backOn = useTransform(frontOn, (v) => 1 - v);
 
   // The garment answers a colourway change with a small swing.
@@ -263,7 +270,7 @@ function InspectGarment({ product, color, side, D, custom }: InspectProps) {
   useEffect(() => {
     if (lastColor.current === color.id) return;
     lastColor.current = color.id;
-    kick(22);
+    kick(photographic ? 10 : 22);
   }, [color.id, kick]);
 
   const onPointerDown = (e: RPointerEvent<HTMLDivElement>) => {
@@ -298,7 +305,7 @@ function InspectGarment({ product, color, side, D, custom }: InspectProps) {
       animate="center"
       exit="exit"
       role="img"
-      aria-label={`${product.title} in ${color.name}, ${side} view`}
+      aria-label={`${product.title}, ${color.name}, vista ${side==="front"?"frente":"costas"}`}
       className="absolute"
       style={{ x, left: D.centerX - D.gw / 2, top: D.garmentTop, width: D.gw, height: D.gh, zIndex: 10 }}
     >
@@ -309,13 +316,13 @@ function InspectGarment({ product, color, side, D, custom }: InspectProps) {
         <motion.div className="size-full" style={{ skewX: skew, originX: 0.5, originY: 0.035 }}>
           <motion.div
             className="relative size-full"
-            style={{ rotateY: rotY, transformPerspective: 1100, transformStyle: "preserve-3d" }}
+            style={photographic ? {scaleX:photoScale} : { rotateY: rotY, transformPerspective: 1100, transformStyle: "preserve-3d" }}
           >
-            <Face on={frontOn} light={light}>
-              <Art product={product} color={color} side="front" />
+            <Face photographic={photographic} on={frontOn} light={light}>
+              <Art photographic={photographic} product={product} color={color} side="front" />
             </Face>
-            <Face on={backOn} light={light} back>
-              <Art product={product} color={color} side="back" />
+            <Face photographic={photographic} on={backOn} light={light} back>
+              <Art photographic={photographic} product={product} color={color} side="back" />
             </Face>
           </motion.div>
         </motion.div>
@@ -332,11 +339,11 @@ function InspectGarment({ product, color, side, D, custom }: InspectProps) {
   );
 }
 
-function Face({ on, light, back, children }: { on: MotionValue<number>; light: MotionValue<string>; back?: boolean; children: ReactNode }) {
+function Face({ photographic, on, light, back, children }: { photographic: boolean; on: MotionValue<number>; light: MotionValue<string>; back?: boolean; children: ReactNode }) {
   return (
     <motion.div
       className="absolute inset-0"
-      style={{ opacity: on, rotateY: back ? 180 : 0, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+      style={photographic ? {opacity:on} : { opacity: on, rotateY: back ? 180 : 0, backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
     >
       <motion.div className="size-full" style={{ filter: light }}>
         {children}
@@ -346,7 +353,7 @@ function Face({ on, light, back, children }: { on: MotionValue<number>; light: M
 }
 
 /** Vector garments animate their own fills; photo cutouts crossfade between colourways. */
-function Art({ product, color, side }: { product: Product; color: Colorway; side: Side }) {
+function Art({ photographic, product, color, side }: { photographic: boolean; product: Product; color: Colorway; side: Side }) {
   const key = product.images?.[color.id] ? color.id : "vector";
   return (
     <AnimatePresence initial={false}>
@@ -358,7 +365,7 @@ function Art({ product, color, side }: { product: Product; color: Colorway; side
         exit={{ opacity: 0 }}
         transition={{ duration: 0.45 }}
       >
-        <GarmentArt product={product} color={color} side={side} shadow className="block size-full" />
+        <GarmentArt photographic={photographic} product={product} color={color} side={side} shadow className="block size-full" />
       </motion.div>
     </AnimatePresence>
   );
