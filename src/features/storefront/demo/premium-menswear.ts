@@ -13,6 +13,7 @@ export function premiumMenswearDemo():Catalog{
  return {id:"demo",slug:"~premium-masculino",sales_mode:"storefront",theme:{...defaultTheme,layoutId:"premium-masculino",name:"Linha Norte",segment:"Moda masculina",headline:"Essenciais da temporada",accent:"#2c382c",settings:{showPrice:true,showCategories:true,showSearch:true}},categories:pieces.map(p=>p.category),products:pieces.map((p,i)=>{
   const id="premium-demo-"+i;
   const sizes=i===3||i===4?["38","40","42","44"]:["P","M","G","GG"];
-  return {id,name:p.name,category:p.category,description:p.description,price_cents:p.price,photos:[`/store-demos/premium-masculino/peca-${i}.webp`],variants:sizes.map((label,j)=>({id:id+"-"+j,label,stock:8,price_cents:p.price}))};
+  return {id,name:p.name,category:p.category,description:p.description,price_cents:p.price,photos:["front","side","back"].map(view=>`/store-demos/premium-masculino/angles/peca-${i}-${view}.webp`),variants:sizes.map((label,j)=>({id:id+"-"+j,label,stock:8,price_cents:p.price}))};
  })};
 }
+

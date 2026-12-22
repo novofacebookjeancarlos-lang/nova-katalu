@@ -1,6 +1,7 @@
 // Motion and gesture mechanics adapted from STILLFORM (MIT).
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type PointerEvent} from "react";
 import {ASPECT,REST,advanceRail,clamp,emptySim,footprint,measureRail,railTargets} from "./rail-simulation";
+import {railProfile} from "./rail-media";
 export function useRail(count:number) {
  const stage=useRef<HTMLDivElement>(null);
  const slots=useRef<(HTMLButtonElement|null)[]>([]);
@@ -15,6 +16,7 @@ export function useRail(count:number) {
   const s=sim.current,slot=slots.current[i];if(!slot)return;
   slot.style.transform=`translate3d(${(s.x[i]-live.current.size.h*ASPECT/2).toFixed(2)}px,0,0)`;
   slot.style.setProperty("--rail-turn",`${s.turn[i]}deg`);
+  slot.style.setProperty("--rail-profile",String(railProfile(s.turn[i],REST)));
   slot.style.setProperty("--rail-swing",`${s.swing[i]}deg`);
   slot.style.setProperty("--rail-drape",`${clamp(-s.vswing[i]*.018,-5,5)}deg`);
   slot.style.setProperty("--rail-tag",`${-12+s.tag[i]}deg`);
@@ -51,7 +53,7 @@ export function useRail(count:number) {
  },[]);
  useLayoutEffect(()=>{
   const el=stage.current;if(!el)return;
-  const measure=()=>{const next=measureRail(el.clientWidth,count,Math.min(540,Math.max(300,innerHeight*.52)));setSize(old=>old.width===next.width&&old.h===next.h&&old.carousel===next.carousel?old:next);};
+  const measure=()=>{const next=measureRail(el.clientWidth,count,Math.min(610,Math.max(320,innerHeight*.64)));setSize(old=>old.width===next.width&&old.h===next.h&&old.carousel===next.carousel?old:next);};
   measure();const observer=new ResizeObserver(measure);observer.observe(el);window.addEventListener("resize",measure);
   return ()=>{observer.disconnect();window.removeEventListener("resize",measure);};
  },[count]);
@@ -108,3 +110,4 @@ export function useRail(count:number) {
  }
  return {stage,slots,size,active,reduced,choose,down,move,finish,pointer,impulse};
 }
+

@@ -1,5 +1,5 @@
 // Adapted from STILLFORM product-rail-gallery.tsx, MIT (see THIRD-PARTY-NOTICE.md).
-export const ASPECT = 200 / 310;
+export const ASPECT = 420 / 500;
 export const REST = -70;
 export const GAP = 0.035;
 export const clamp = (value:number,min:number,max:number) => Math.min(max,Math.max(min,value));
@@ -39,7 +39,7 @@ export function measureRail(width:number,count:number,maxHeight:number):RailSize
  const restK=footprint(1,REST)+GAP,activeK=footprint(1,0)+GAP;
  const fit=(width-24)/(count*restK+(activeK-restK)+0.12);
  const carousel=fit<200;
- return {width,carousel,h:Math.round(carousel?Math.min(340,Math.max(220,width*.86)):Math.min(maxHeight,fit))};
+ return {width,carousel,h:Math.round(carousel?Math.min(450,Math.max(250,width*1.08)):Math.min(maxHeight,fit))};
 }
 export function advanceRail(s:Sim,now:number,n:number,size:RailSize) {
     const dt = s.last ? Math.max(0.001,Math.min(0.034, (now - s.last) / 1000)) : 1 / 60;
@@ -103,3 +103,4 @@ export function advanceRail(s:Sim,now:number,n:number,size:RailSize) {
     if (s.drag >= 0 || now < s.free) busy = true;
  return busy;
 }
+
