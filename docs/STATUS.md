@@ -1,5 +1,10 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — Retorno instantâneo para a arara
+
+- Correção direcionada ao Moda/Premium Masculino (DAD-07, SEG-16, ARQ-01/02): a janela pública da coleção é preservada na sessão da mesma loja ao navegar para o detalhe; a janela reduzida do produto não substitui a arara/grade. React Activity conserva DOM e estado das imagens enquanto o detalhe está aberto. A entrada escalonada não se repete em retornos e o prazo inicial de decode não reinicia com objetos equivalentes de produtos. Links individuais, projeção canônica do detalhe, personalização, preço, estoque, carrinho e checkout mantidos; nenhuma mudança de banco ou outros layouts.
+- Revisão estática independente e skills de depuração, catálogo público, React e verificação. Sem suíte geral/Playwright/auditoria visual automática (decisão vigente em AGENTS). Operação condicionada aos gates essenciais do release; tempo real de retorno ainda não medido em produção.
+
 ## 22/12/2026 — Cards e detalhe streetwear do Premium Masculino
 
 - Refinamento visual de coleção, seleção na arara e detalhe (UI-ACTION-01, DAD-07, LAY-01/02, SEG-16, ARQ-01/02). Fotos continuam sem superfície quadrada, com frente/costas real e navegação/links individuais preservados. Nova hierarquia tipográfica, área de informações com contraste e CTA, cores/tamanhos reais reutilizados na grade e arara, desconto percentual calculado pela mesma autoridade de preço e apenas quando promoção permitida. Descrição completa no detalhe, depois das ações de compra, sem dados inventados; variantes/quantidade/estoque e handlers canônicos intactos. Cores derivadas dos tokens de personalização --shop-* e estados acessíveis. Sem alterações no banco, outros layouts ou sistema administrativo.

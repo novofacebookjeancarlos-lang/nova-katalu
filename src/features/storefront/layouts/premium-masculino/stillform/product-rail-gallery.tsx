@@ -804,15 +804,20 @@ export function ClothingRailHero({
   // Hold the garments back until the photos visible at rest have decoded, so the
   // opening brush along the rail plays on real cloth rather than empty hangers.
   const [ready, setReady] = React.useState(() => quickSwap || !items.some((item) => item.image));
+  // The parent can re-render with equivalent item objects while catalog data refreshes.
+  // Only a real change to the resting images should restart the initial decode.
+  const restingSourcesKey = JSON.stringify(items.map((item) => item.sideImage ?? item.image).filter(Boolean));
   React.useEffect(() => {
     if (ready) return;
+    if (quickSwap) { setReady(true); return; }
     let cancelled = false;
-    const sources = items.map((item) => item.sideImage ?? item.image).filter((src): src is string => Boolean(src));
+    const sources = JSON.parse(restingSourcesKey) as string[];
     const decode = (src: string) => { const img = new Image(); img.src = src; return img.decode().catch(() => undefined); };
-    const timeout = new Promise((resolve) => window.setTimeout(resolve, 2500));
-    void Promise.race([Promise.all(sources.map(decode)), timeout]).then(() => { if (!cancelled) setReady(true); });
-    return () => { cancelled = true; };
-  }, [items, ready]);
+    const finish = () => { if (!cancelled) setReady(true); };
+    const timer = window.setTimeout(finish, 2500);
+    void Promise.all(sources.map(decode)).then(() => { window.clearTimeout(timer); finish(); });
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [restingSourcesKey, ready, quickSwap]);
 
   const brushed = React.useRef(false);
   React.useEffect(() => {
@@ -1052,7 +1057,7 @@ export function ClothingRailHero({
               aria-describedby={`${uid}-caption`}
               aria-pressed={turned}
               className="absolute left-0 cursor-pointer rounded-xl outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              style={{ top: railY - (HOOK_TOP / VB_H) * h, width: boxW, height: h, zIndex: turned ? 30 : 10 + i, visibility: lifted === i ? "hidden" : undefined, opacity: ready ? 1 : 0, transition: reduced || quickSwap ? undefined : `opacity 700ms ease ${i * 45}ms`, transform: `translate3d(${((sim.current.x[i] ?? 0) - boxW / 2).toFixed(2)}px,0,0)` }}
+              style={{ top: railY - (HOOK_TOP / VB_H) * h, width: boxW, height: h, zIndex: turned ? 30 : 10 + i, visibility: lifted === i ? "hidden" : undefined, opacity: ready || quickSwap ? 1 : 0, transition: reduced || quickSwap ? undefined : `opacity 700ms ease ${i * 45}ms`, transform: `translate3d(${((sim.current.x[i] ?? 0) - boxW / 2).toFixed(2)}px,0,0)` }}
               onFocus={() => { setFocusIndex(i); if (pointer.current.id < 0) { stop(); choose(i); } }}
               onClick={(event) => { const pending = pendingOpen.current; pendingOpen.current = -1; if (event.detail === 0) open(i); else if (pending >= 0) open(pending); }}
             >

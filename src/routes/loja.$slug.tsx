@@ -87,8 +87,18 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   const localCategories = initial.theme.layoutId === "premium-masculino";
   const [localCategory, setLocalCategory] = useState({ route: category, value: category });
   const activeCategory = localCategories && localCategory.route === category ? localCategory.value : category;
+  // The parent loader can revalidate to a product-only window while its child is open.
+  // Keep the last complete collection window within this keyed shop session, never
+  // substituting it for the canonical product detail or the basket's validation data.
+  const [collectionWindow, setCollectionWindow] = useState(() =>
+    localCategories && !initial.requestedProduct ? { initial, category } : undefined);
+  const collectionReady = localCategories && !product && !initial.requestedProduct;
+  if (collectionReady && (collectionWindow?.initial !== initial || collectionWindow?.category !== category))
+    setCollectionWindow({ initial, category });
+  const listingSource = localCategories && !collectionReady && collectionWindow
+    ? collectionWindow : { initial, category };
   const { listing, paged, query, setQuery, setFavorites, loading, failed, unavailable, retry, loadMore } =
-    usePublicCatalogListing(initial, activeCategory, category, Boolean(product), localCategories);
+    usePublicCatalogListing(listingSource.initial, activeCategory, listingSource.category, Boolean(product), localCategories);
   const pageCatalog = product ? detail ?? (paged ? { ...initial, products: [] } : listing) : listing;
   const {cart,requestKey,ready,setCart,setRequestKey,restoredProducts,restorationFailed,retryRestoration}=useStoredBasket(initial,
     paged ? async (ids, signal) => {
@@ -219,7 +229,7 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   if (unavailable) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
   return <main className="vs-page"><Storefront key={catalog.slug} catalog={pageCatalog} productId={product}
     listing={paged ? { query, setQuery, setFavorites, loading, failed, hasMore:listing.hasMore, retry, loadMore,
-      ...(localCategories ? { category: activeCategory, setCategory: (value: string) => setLocalCategory({route: category, value}), railSource: {initial, category} } : {}) } : undefined}
+      ...(localCategories ? { category: activeCategory, setCategory: (value: string) => setLocalCategory({route: category, value}), railSource: listingSource } : {}) } : undefined}
     checkoutStatus={onlineChecked?checkoutStatus:undefined}
     onOpenBag={canOrder||pixSession ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}
