@@ -1,5 +1,7 @@
 import * as React from "react";
 import type {Product} from "../../../../lib/catalog";
+import {ArrowUpRight} from "lucide-react";
+import {ProductAvailability} from "./product-availability";
 import type {StorefrontSettings} from "../../config/defaults";
 import {usePrivatePreviewState} from "../../../security-foundation/private-preview-state";
 import {ClothingRailHero,type RailGarment,type RailCaptionContext} from "./stillform/product-rail-gallery";
@@ -46,11 +48,12 @@ function Caption({item,context,product,pricing,collectionId,coarse}:{item:RailGa
   <p className="text-[14px] leading-relaxed text-muted-foreground">{coarse?"Deslize pela arara e toque em uma peça para aproximá-la.":"Passe o cursor pela arara. Clique em uma peça para retirá-la."}</p>
   <a href={"#"+collectionId} className="pm-sf-label pm-sf-link self-start py-1">Ver todas as peças</a>
  </div>;
- return <div key={item.id} className="pm-sf-caption pm-sf-enter">
-  <div className="flex items-baseline justify-between gap-4"><p className="pm-sf-label text-muted-foreground">{String(context.index+1).padStart(2,"0")} / {String(context.total).padStart(2,"0")}</p><Price product={product} settings={pricing}/></div>
-  <p className="text-[17px] font-medium leading-snug">{item.name}</p>
-  {product.description&&<p className="text-[13px] leading-relaxed text-muted-foreground">{product.description}</p>}
-  <button type="button" onClick={context.open} className="pm-sf-action">Retirar da arara</button>
+ return <div key={item.id} className="pm-sf-caption pm-rail-card pm-sf-enter">
+  <div className="pm-rail-card-meta">{product.category&&<p className="pm-card-category">{product.category}</p>}<p className="pm-rail-position" aria-label={`Peça ${context.index+1} de ${context.total}`}>{String(context.index+1).padStart(2,"0")} / {String(context.total).padStart(2,"0")}</p></div>
+  <p className="pm-rail-card-name">{item.name}</p>
+  <Price product={product} settings={pricing}/>
+  <ProductAvailability product={product}/>
+  <button type="button" onClick={context.open} className="pm-sf-action pm-rail-card-action">Retirar da arara<ArrowUpRight size={19} aria-hidden="true"/></button>
  </div>;
 }
 export function ProductRail({products,heading,collectionId,preview,portalStyle,categoryMenu,onProductOpen,quickSwap,...purchase}:Omit<PurchaseProps,"product">&{products:Product[];heading:string;collectionId:string;preview?:boolean;portalStyle:React.CSSProperties;categoryMenu?:React.ReactNode;onProductOpen?:(product:string)=>void;quickSwap?:boolean}){
