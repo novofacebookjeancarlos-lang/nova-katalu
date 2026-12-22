@@ -106,9 +106,10 @@ export function HangingGarment({
         </motion.div>
         <button
           ref={buttonRef}
+          data-showroom-garment={index}
           type="button"
           tabIndex={isCentered ? 0 : -1}
-          aria-label={`${product.title}, ${color.name}, ${formatPrice(product.price)}. ${index + 1} de ${count}. Open`}
+          aria-label={`${product.title}, ${color.name}, ${formatPrice(product.price)}. ${index + 1} de ${count}. Abrir`}
           className="pointer-events-auto absolute left-[18%] top-[16%] h-[82%] w-[64%] cursor-pointer rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-[var(--sr-ink)]"
           onPointerEnter={(e) => onHoverStart(index, e)}
           onPointerLeave={onHoverEnd}

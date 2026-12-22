@@ -14,14 +14,19 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    const page=await browser.newPage({viewport:{width,height:900}});
    await page.goto(base+"/loja/~premium-showroom",{waitUntil:"domcontentloaded"});
    const stage=page.locator(".sr-stage");
-   await stage.waitFor();
+   page.on("pageerror",error=>console.error("PAGE ERROR",error));
+   await page.locator('.sr-stage[data-hydrated="true"]').waitFor();
+   await page.waitForTimeout(3500);
+   await page.locator('.sr-stage[data-hydrated="true"]').waitFor();
    const next=stage.getByRole("button",{name:"Próxima peça"}).first();
-   await next.click();await page.waitForTimeout(1400);
+   await next.click();
+   await page.locator('[data-centered="1"]').waitFor();
+   await page.waitForTimeout(1000);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
    await page.screenshot({path:dir+"/arara-"+width+".png"});
-   const garment=stage.locator('button[aria-label*="Open"]').filter({visible:true});
-   const active=garment.locator('xpath=self::button[@tabindex="0"]');
-   await active.press("Enter");
+   const active=stage.locator('[data-showroom-garment="1"]');
+   await active.click();
+   await stage.locator("#detail-title").waitFor();
    await stage.getByRole("radio",{name:"Costas"}).waitFor();
    await stage.getByRole("radio",{name:"Costas"}).click();
    await page.waitForTimeout(1200);
@@ -31,7 +36,9 @@ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","dev","--ho
    await drawer.waitFor();
    await drawer.getByRole("button",{name:"M",exact:true}).click();
    await page.screenshot({path:dir+"/compra-"+width+".png"});
-   await drawer.getByRole("button",{name:"Fechar",exact:true}).click();
+   await drawer.getByRole("button",{name:"Adicionar à sacola",exact:true}).click();
+   await page.getByRole("dialog",{name:/Minha sacola/}).waitFor();
+   assert((await page.getByRole("dialog",{name:/Minha sacola/}).innerText()).includes("M"));
    await page.close();
   }
  }finally{await browser?.close();server.kill();}

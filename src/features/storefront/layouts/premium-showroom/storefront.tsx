@@ -57,7 +57,7 @@ function ShowroomStage({catalog,productId,preview,listing,cartCount=0,onOpenBag,
  const banner=usePrivatePreviewSrc(getLayoutBanners(catalog.theme,"desktop")[0]);
  const mobileBanner=usePrivatePreviewSrc(getLayoutBanners(catalog.theme,"mobile")[0]);
  const choose=(name:string)=>{selectCategory(name);setOpenId(undefined);};
- return <div className="sr-stage" data-preview={preview||undefined} data-button-style={catalog.theme.buttonStyle} data-radius={catalog.theme.radius} style={style} ref={stage}>
+ return <div className="sr-stage" data-hydrated={viewport.ready} data-preview={preview||undefined} data-button-style={catalog.theme.buttonStyle} data-radius={catalog.theme.radius} style={style} ref={stage}>
   <SvgDefs/><StudioBackdrop floorY={L.floorY}/>
   <main><h1 className="sr-only">{catalog.theme.name} — coleção</h1>
    {adapted.length?<Rack key={JSON.stringify(adapted.map(p=>p.id))} ref={rack} products={adapted} colorOf={colorOf} openIndex={detail} viewport={viewport} onOpen={i=>setOpenId(adapted[i]?.id)} onAvailability={i=>setDrawer(adapted[i]?.id)}/>:<p className="absolute inset-0 grid place-items-center">{listing?.loading?"Buscando peças…":"Nenhuma peça disponível."}</p>}

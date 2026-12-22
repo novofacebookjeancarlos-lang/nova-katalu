@@ -299,7 +299,7 @@ export function Rack({ ref, products, colorOf, openIndex, viewport: { w, h }, on
         e.preventDefault();
       }}
     >
-      <section aria-roledescription="carousel" aria-label="Arara de roupas" className="absolute inset-0" onKeyDown={onKeyDown}>
+      <section data-centered={centered} aria-roledescription="carousel" aria-label="Arara de roupas" className="absolute inset-0" onKeyDown={onKeyDown}>
         <motion.div
           className="absolute inset-0"
           style={{ scale: camS, x: camX, y: camY, opacity: stageAlpha, originX: 0, originY: 0 }}
