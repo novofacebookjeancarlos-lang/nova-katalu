@@ -1,8 +1,9 @@
-import {useId,useState,type CSSProperties} from "react";
-import {useNavigate} from "@tanstack/react-router";
+import {useId,useRef,useState,type CSSProperties} from "react";
+import {useNavigate,useRouter,useRouterState} from "@tanstack/react-router";
 import {Search} from "lucide-react";
 import type {StorefrontProps} from "../../shared/contracts";
-import {useStorefrontCategory} from "../../shared/category-navigation";
+import {categoryFromSearch} from "../../../../lib/host-routing";
+import {usePublicCatalogListing} from "../../shared/use-public-catalog-listing";
 import {featuredRail,orderedCategories,premiumCuration} from "../../config/premium-curation";
 import {resolveStorefront} from "../../config/resolve";
 import {storefrontPaletteStyle} from "../../config/palette";
@@ -22,11 +23,17 @@ import {MenswearFooter} from "./footer";
 import "./storefront.css";
 import "./norte.css";
 export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,cartCount=0,preview,listing}:StorefrontProps){
- const {theme,slug}=catalog,navigate=useNavigate(),id=useId();
+ const {theme,slug}=catalog,navigate=useNavigate(),router=useRouter(),id=useId();
  const demo=catalog.id==="demo"&&slug==="~premium-masculino";
  const showEditorial=demo&&!preview;
  const [localQuery,setLocalQuery]=useState(""),[previewProduct,setPreviewProduct]=useState<string>(),[browseAll,setBrowseAll]=useState(false);
- const [category,setCategory]=useStorefrontCategory(slug,preview);
+ const routeCategory=useRouterState({select:state=>categoryFromSearch(state.location.search.categoria)});
+ const [localCategory,setLocalCategory]=useState(preview?"":routeCategory);
+ const category=listing?.category??localCategory,setCategory=listing?.setCategory??setLocalCategory;
+ const [railCategory,setRailCategory]=useState(preview?"":routeCategory),[railAll,setRailAll]=useState(false),[railInteracted,setRailInteracted]=useState(false);
+ const railInitial=listing?.railSource?.initial??catalog;
+ const railWindow=usePublicCatalogListing(railInitial,railCategory,listing?.railSource?.category??"",Boolean(productId)||Boolean(preview),true);
+ const railResults=resolveStorefront(railWindow.listing,"",railCategory).results;
  const query=listing?.query??localQuery,setQuery=listing?.setQuery??setLocalQuery;
  const {settings,purchase,products,results,categories,columns}=resolveStorefront(catalog,listing?"":query,category);
  const product=products.find(p=>p.id===(preview?previewProduct:productId));
@@ -34,26 +41,33 @@ export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,car
  const colors=readableAccent(theme.accent),font=typePair(theme.font);
  const purchaseProps={catalog,pricing,phone:purchase.showWhatsappButton&&!preview?theme.whatsapp:undefined,onAdd:purchase.showAddButton?onAdd:undefined,onAddMany:purchase.showAddButton?onAddMany:undefined,demo};
  const style={"--pm-accent":colors.bg,"--pm-on-accent":colors.fg,"--pm-columns":columns,"--pm-font":font.body,"--pm-heading":font.heading,...storefrontPaletteStyle(theme.palette)} as CSSProperties;
- function open(product:string){if(preview)setPreviewProduct(product);else void navigate({to:"/loja/$slug/produto/$product",params:{slug,product}});}
- function home(){setBrowseAll(false);setQuery("");setCategory("");if(preview)setPreviewProduct(undefined);else void navigate({to:"/loja/$slug",params:{slug}});}
+ const openedHere=useRef<string|undefined>(undefined);
+ function open(product:string){if(preview)setPreviewProduct(product);else{openedHere.current=product;void navigate({to:"/loja/$slug/produto/$product",params:{slug,product},resetScroll:false});}}
+ function home(){setBrowseAll(false);setRailAll(false);setRailCategory("");setQuery("");setCategory("");if(preview)setPreviewProduct(undefined);else if(productId||routeCategory)void navigate({to:"/loja/$slug",params:{slug}});}
+ function back(){if(preview)setPreviewProduct(undefined);else if(openedHere.current===productId&&router.history.canGoBack()){openedHere.current=undefined;router.history.back();}else void navigate({to:"/loja/$slug",params:{slug},replace:true,resetScroll:false});}
  function choose(name:string,all=false){setPreviewProduct(undefined);setBrowseAll(all);setQuery("");setCategory(name);}
+ function chooseRail(name:string,all=false){setRailInteracted(true);setRailAll(all);setRailCategory(name);}
  const sections=theme.settingsByLayout?.["premium-masculino"]?.sections??["banner","categories","products"];
  const showCategories=sections.includes("categories")&&settings?.showCategories!==false;
- const menuItems=[
-  {key:"home",label:"Início",value:"",all:false,selected:!category&&!browseAll},
-  {key:"all",label:"Todos",value:"",all:true,selected:!category&&browseAll},
-  ...orderedCategories(categories,premiumCuration(theme).categoryOrder).map(name=>({key:"category:"+name,label:name,value:name,all:false,selected:category===name})),
-  ...(catalog.subcategories??[]).filter(sub=>sub.category===category||subcategoryKey(sub.id)===category).map(sub=>({key:"sub:"+sub.id,label:sub.name,value:subcategoryKey(sub.id),all:false,selected:category===subcategoryKey(sub.id)})),
- ];
  function categoryMenu(placement:"rail"|"collection"){
   if(!showCategories)return null;
-  return <nav className={placement==="rail"?"pm-rail-categories":"pm-categories"} aria-label={placement==="rail"?"Categorias da arara":"Categorias"}>{menuItems.map(item=><button type="button" key={item.key} aria-pressed={item.selected} onClick={()=>choose(item.value,item.all)}>{item.label}</button>)}</nav>;
+  const selectedCategory=placement==="rail"?railCategory:category;
+  const selectedAll=placement==="rail"?railAll:browseAll;
+  const select=placement==="rail"?chooseRail:choose;
+  const menuItems=[
+  {key:"home",label:"Início",value:"",all:false,selected:!selectedCategory&&!selectedAll},
+  {key:"all",label:"Todos",value:"",all:true,selected:!selectedCategory&&selectedAll},
+  ...orderedCategories(categories,premiumCuration(theme).categoryOrder).map(name=>({key:"category:"+name,label:name,value:name,all:false,selected:selectedCategory===name})),
+  ...(catalog.subcategories??[]).filter(sub=>sub.category===selectedCategory||subcategoryKey(sub.id)===selectedCategory).map(sub=>({key:"sub:"+sub.id,label:sub.name,value:subcategoryKey(sub.id),all:false,selected:selectedCategory===subcategoryKey(sub.id)})),
+ ];
+  return <nav className={placement==="rail"?"pm-rail-categories":"pm-categories"} aria-label={placement==="rail"?"Categorias da arara":"Categorias"}>{menuItems.map(item=><button type="button" key={item.key} aria-pressed={item.selected} onClick={()=>select(item.value,item.all)}>{item.label}</button>)}</nav>;
  }
  const banners=getLayoutBanners(theme,"desktop"),mobile=getLayoutBanners(theme,"mobile");
  // Filter first, then cap the physical rail; the catalog grid still shows all products.
- const browsing=Boolean(query.trim()||category||browseAll);
- const homeSource=catalog.premiumHomeProducts?.length?catalog.premiumHomeProducts:products;
- const railSource=(browsing?results:homeSource).filter(p=>{const front=productPhotoSources(p)[0];return Boolean(front&&(preview||publicMediaPath(front)))&&(settings?.showSoldOut!==false||p.variants.some(v=>v.stock>0));});
+ const browsing=Boolean(railCategory||railAll);
+ const curated=railWindow.listing.premiumHomeProducts??railInitial.premiumHomeProducts;
+ const homeSource=curated?.length?curated:railResults;
+ const railSource=(browsing?railResults:homeSource).filter(p=>{const front=productPhotoSources(p)[0];return Boolean(front&&(preview||publicMediaPath(front)))&&(settings?.showSoldOut!==false||p.variants.some(v=>v.stock>0));});
  const featured=browsing?railSource:featuredRail(catalog,railSource,8);
  const showRail=featured.length>0;
  const showLookbook=showEditorial&&!query&&!category;
@@ -62,8 +76,8 @@ export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,car
  return <div className={demo?"pm-store pm-norte-store":"pm-store"} style={style} data-button-style={theme.buttonStyle} data-radius={theme.radius}>
  {settings?.announcement&&<div className="pm-announcement">{settings.announcement}</div>}
  <StudioHeader name={theme.name} logo={theme.logo} count={cartCount} onBag={purchase.showAddButton?onOpenBag:undefined} home={home} collectionId={id} editorial={showLookbook} railVisible={showRail&&!preview} detail={Boolean(product)} preview={preview} demo={demo} portalStyle={style}/>
- {product?<Detail key={product.id} {...purchaseProps} product={product} portalStyle={style} onBack={home}/>:<main className="pm-main">
- {showRail?<ProductRail key={railKey} {...purchaseProps} products={featured} heading={category?(catalog.subcategories?.find(s=>subcategoryKey(s.id)===category)?.name||category):query.trim()?"Resultado da busca":theme.headline||theme.segment||"Coleção"} collectionId={id} preview={preview} portalStyle={style} categoryMenu={categoryMenu("rail")}/>:categoryMenu("rail")}
+ {product?<Detail key={product.id} {...purchaseProps} product={product} portalStyle={style} onBack={back}/>:<main className="pm-main">
+ {showRail?<ProductRail key={railKey} {...purchaseProps} products={featured} heading={railCategory?(catalog.subcategories?.find(s=>subcategoryKey(s.id)===railCategory)?.name||railCategory):theme.headline||theme.segment||"Coleção"} collectionId={id} preview={preview} portalStyle={style} categoryMenu={categoryMenu("rail")} quickSwap={railInteracted} onProductOpen={preview?undefined:open}/>:<>{categoryMenu("rail")}{railWindow.loading&&<p role="status" className="pm-sf-label">Buscando peças…</p>}{railWindow.failed&&<button type="button" onClick={railWindow.retry}>Tentar novamente</button>}{railCategory&&!railWindow.loading&&!railWindow.failed&&<p role="status" className="pm-sf-label">Nenhuma peça disponível na arara.</p>}</>}
  {showLookbook&&<NorteManifesto collectionId={id}/>}
  {sections.includes("banner")&&!query&&!category&&(banners[0]||mobile[0])&&<div className="pm-campaign"><div className="pm-desktop-banner"><ProductImage src={banners[0]} alt="Banner da coleção" eager/></div><div className="pm-mobile-banner"><ProductImage src={mobile[0]||banners[0]} alt="Banner da coleção" eager/></div></div>}
  <section className="pm-products" id={id}><div className="pm-list-head"><div>{demo&&<p className="pm-sf-label pm-norte-collection-label">Guarda-roupa essencial</p>}<h2>{category?catalog.subcategories?.find(s=>subcategoryKey(s.id)===category)?.name||category:demo?"A coleção":"Todas as peças"}</h2></div>{settings?.showSearch!==false&&<label className="pm-search"><Search size={19}/><input aria-label="Buscar produtos" placeholder="Buscar peças" value={query} onChange={e=>setQuery(e.target.value)}/></label>}</div>
