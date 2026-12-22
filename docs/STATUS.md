@@ -1,5 +1,10 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — apresentação física do premium masculino (candidato)
+
+- Base main 41cd000a04e0f1d17829074e7b93bb0ec5a8ddef. LAY-01/02/05, DAD-07, UI-ACTION-01: corrigida causa da aparência achatada (rotateY de foto única a -70°), preservando física MIT, colisões, gestos e caminho comercial. Demo: 18 imagens originais geradas, recortadas e conferidas em montagem (frente/lateral/costas de seis produtos fictícios), WebP com cabides e escala alinhada. Expositor usa vistas distintas em vez de achatamento. Inspeção permite gestos e seleção direta de ângulos, com lift/return. Reduzido título e espaço vazio; CSS com escopo premium e cores da loja. Fotos comerciais sem metadados permanecem fotos numeradas; IA e cadastro estruturado de vistas ficam para etapa posterior. Sem SQL, banco, checkout, permissões ou layouts legados.
+- Testes locais Node 24: 8/8 premium, 18 ativos WebP e simulação em tamanhos/contagens variados. Revisão independente identificou fallback sobreposto, gesto longo e recuperação de fotos; corrigidos. Run 51047215932: typecheck, build, 8 testes, Chromium e axe da inspeção aprovados em 390/768/1440. Capturas revistas. Arquitetura aprovada. A suíte geral reproduziu as mesmas 13 falhas do PR #358 (run 51035433605); scanner reproduziu sete declarações SQL herdadas e um falso positivo novo de RegExp.exec (eva.file-execution), substituído por comparação exata com seis prefixos permitidos. Gates intactos; release pendente. Guias de design, UX, composição React, arquitetura, revisão, catálogo, testes, CI, operação e verificação consultados. Exposição própria, sem identidade/arte de terceiros.
+
 ## 22/12/2026 — arara premium com motor STILLFORM (candidato)
 
 - Base publicada fc3368fe4f8073ebe87041b88104c112155a5ebc. DAD-07, ARQ-01, UI-ACTION-01: mecânica MIT do arquivo fornecido pelo proprietário portada para simulação numérica e integração React separadas; CSS exclusivo, perspectiva, pêndulo, colisões, arraste desktop/swipe, inspeção e devolução animadas. Mantém os contratos de catálogo, produto, estoque, preço, sacola e checkout existentes. Nenhum SQL, alteração de direitos ou dados. Sem arte/marca/fotos de terceiros; arquivo clothing-rack-showroom sem licença, não copiado. Segunda foto opcional como outra vista, não presumida verso. Seis peças fictícias existentes; IA e fotos traseiras da demo não incluídas.
@@ -321,3 +326,4 @@ Branch `reconstrucao-visual/lojista-integral`, fundada em #335 e incluindo #332.
 - PR #336: matriz funcional integral aprovada no SHA 357e6b1b8aecb1a76883080c2daeee64e87c1d06 (49769824431). Atualização de seletores legados de formulários/autoridade visual; sem merge ou deploy, gates do novo SHA pendentes.
 
 - PR #336 — iteração dirigida: 9/9 formulários/feedback, Control restaurado e 18/18 cliques, 7/7 jobs, comparação Control 27/27. Migração da referência visual fixa (33 cenas nominalmente justificadas, 60 comparações obrigatórias sem tolerância nova), evidência run 49783500319. Publicação bloqueada até parecer do SHA final e autorização.
+

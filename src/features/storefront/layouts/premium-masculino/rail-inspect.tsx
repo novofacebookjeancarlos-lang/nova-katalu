@@ -3,17 +3,13 @@ import {useLayoutEffect,useRef,useState} from "react";
 import {X,ArrowUpRight} from "lucide-react";
 import type {Product} from "../../../../lib/catalog";
 import type {StorefrontSettings} from "../../config/defaults";
-import {productPhotoSources} from "../../../../lib/product-photo";
-import {ProductImage} from "./photo";
+import {railMedia} from "./rail-media";
+import {RailViews} from "./rail-views";
 import {Price} from "./detail";
 export function RailInspect({product,pricing,reduced,source,close,open}:{product:Product;pricing?:StorefrontSettings;reduced:boolean;source:()=>DOMRect|null;close:()=>void;open:()=>void}){
  const dialog=useRef<HTMLDialogElement>(null),figure=useRef<HTMLDivElement>(null),closing=useRef(false),animation=useRef<Animation|null>(null);
  const [shown,setShown]=useState(false);
- const drag=useRef<number|null>(null);
- const [angle,setAngle]=useState(0),[view,setView]=useState(0);
- const photos=product.photos.filter(Boolean);
- const hasOther=photos.length>1;
- const flip=(next:number)=>{if(!hasOther)return;setView(next);setAngle(next*180);};
+ const {views}=railMedia(product);
  useLayoutEffect(()=>{
   const d=dialog.current,f=figure.current,from=source();if(!d||!f)return;
   d.showModal();
@@ -37,6 +33,11 @@ export function RailInspect({product,pricing,reduced,source,close,open}:{product
  }
  return <dialog ref={dialog} className="pm-inspect" data-shown={shown} aria-label={product.name} onCancel={e=>{e.preventDefault();dismiss();}} onClick={e=>{if(e.target===e.currentTarget)dismiss();}}>
  <button type="button" className="pm-inspect-close" onClick={dismiss}>Voltar à arara <X size={18}/></button>
- <div className="pm-inspect-body"><div ref={figure} className="pm-inspect-figure"><div className="pm-inspect-spin" style={{transform:`rotateY(${angle}deg)`}} onPointerDown={e=>{if(reduced)return;drag.current=e.clientX;e.currentTarget.setPointerCapture(e.pointerId);}} onPointerMove={e=>{if(drag.current!==null)setAngle(view*180+Math.max(hasOther?-180:-24,Math.min(hasOther?180:24,(e.clientX-drag.current)*.45)));}} onPointerUp={()=>{drag.current=null;if(hasOther&&Math.abs(angle-view*180)>90)flip(view===0?1:0);else setAngle(view*180);}} onPointerCancel={()=>{drag.current=null;setAngle(view*180);}}><div className="pm-inspect-face"><ProductImage sources={productPhotoSources(product)} alt={product.name} eager/></div>{hasOther&&<div className="pm-inspect-face pm-inspect-reverse"><ProductImage src={photos[1]} alt={product.name+" — outra vista"} eager/></div>}</div></div>
- <div className="pm-inspect-info"><span>{product.category}</span><h2>{product.name}</h2><Price product={product} settings={pricing}/><p>{product.description}</p>{hasOther&&<div className="pm-inspect-views" role="group" aria-label="Vistas da peça"><button type="button" aria-pressed={view===0} onClick={()=>flip(0)}>Foto principal</button><button type="button" aria-pressed={view===1} onClick={()=>flip(1)}>Outra vista</button></div>}<button type="button" className="pm-rail-details" onClick={open}>Ver detalhes e tamanhos <ArrowUpRight size={18}/></button></div></div></dialog>;
+ <div className="pm-inspect-body">
+  <div className="pm-inspect-figure"><RailViews views={views} name={product.name} reduced={reduced} figureRef={figure}/></div>
+  <div className="pm-inspect-info"><span>{product.category}</span><h2>{product.name}</h2><Price product={product} settings={pricing}/><p>{product.description}</p>
+   <button type="button" className="pm-rail-details" onClick={open}>Ver detalhes e tamanhos <ArrowUpRight size={18}/></button>
+  </div>
+ </div></dialog>;
 }
+

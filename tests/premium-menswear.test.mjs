@@ -79,3 +79,34 @@ test("Rail physics converges at constrained edges for all supported sizes and fe
   assert.equal(busy,false,`count=${count},width=${width},selected=${selected}`);
  }
 });
+
+
+import {railMedia,railProfile} from "../src/features/storefront/layouts/premium-masculino/rail-media.ts";
+test("Six original demo garments have distinct front, side and back WebP cutouts",()=>{
+ const all=new Set();
+ for(const product of premiumMenswearDemo().products){
+  const media=railMedia(product);
+  assert.equal(media.angleMedia,true);
+  assert.deepEqual(media.views.map(v=>v.label),["Frente","Lateral","Costas"]);
+  assert.equal(media.side,product.photos[1]);
+  for(const view of media.views){
+   const img=readFileSync("public"+view.src);
+   assert.equal(img.subarray(8,12).toString(),"WEBP");
+   assert(img.length<100000);
+   assert(!all.has(view.src));
+   all.add(view.src);
+  }
+ }
+ assert.equal(all.size,18);
+});
+test("An unclassified merchant gallery is not misrepresented as front, lateral or back",()=>{
+ const fake={...premiumMenswearDemo().products[0],photos:["/red.webp","/blue.webp","/detail.webp"]};
+ const media=railMedia(fake);
+ assert.equal(media.angleMedia,false);
+ assert.equal(media.side,null);
+ assert.deepEqual(media.views.map(v=>v.label),["Foto principal","Foto 2","Foto 3"]);
+ assert.equal(railMedia({...fake,photos:["/red.webp"]}).views.length,1);
+ assert.equal(railProfile(0,REST),0);
+ assert.equal(railProfile(REST,REST),1);
+ assert(railProfile(REST/2,REST)>.45&&railProfile(REST/2,REST)<.55);
+});
