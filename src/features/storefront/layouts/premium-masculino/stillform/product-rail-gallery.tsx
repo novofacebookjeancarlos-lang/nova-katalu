@@ -78,6 +78,10 @@ export interface ClothingRailHeroProps extends React.ComponentProps<"section"> {
   hanger?: "wood" | "matte" | "none";
   labels?: ClothingRailHeroLabels;
   onOpenChange?: (index: number | null) => void;
+  /** Delegate selection to a shareable product route in the public storefront. */
+  onSelectProduct?: (index: number) => void;
+  /** Category swaps show available images immediately, without the first-visit entrance. */
+  quickSwap?: boolean;
   /** Tallest a garment may hang, in pixels. The rail shrinks below this to fit its width. */
   maxHeight?: number;
   /** Replaces the default caption under the rail. Receives the piece turned to the front, if any. */
@@ -575,6 +579,8 @@ export function ClothingRailHero({
   hanger = "wood",
   labels = DEFAULT_LABELS,
   onOpenChange,
+  onSelectProduct,
+  quickSwap = false,
   maxHeight = MAX_H,
   renderCaption,
   renderDetail,
@@ -797,7 +803,7 @@ export function ClothingRailHero({
 
   // Hold the garments back until the photos visible at rest have decoded, so the
   // opening brush along the rail plays on real cloth rather than empty hangers.
-  const [ready, setReady] = React.useState(() => !items.some((item) => item.image));
+  const [ready, setReady] = React.useState(() => quickSwap || !items.some((item) => item.image));
   React.useEffect(() => {
     if (ready) return;
     let cancelled = false;
@@ -810,11 +816,11 @@ export function ClothingRailHero({
 
   const brushed = React.useRef(false);
   React.useEffect(() => {
-    if (!size.width || !ready || brushed.current || reduced) return;
+    if (!size.width || !ready || brushed.current || reduced || quickSwap) return;
     brushed.current = true;
     const timers = items.map((_, i) => window.setTimeout(() => impulse(i, 46 - i * 2.5), 120 + i * 55));
     return () => { timers.forEach((t) => window.clearTimeout(t)); brushed.current = false; };
-  }, [size.width, ready, reduced, items, impulse]);
+  }, [size.width, ready, reduced, items, impulse, quickSwap]);
 
   React.useEffect(() => () => { cancelAnimationFrame(sim.current.raf); sim.current.raf = 0; }, []);
 
@@ -851,9 +857,10 @@ export function ClothingRailHero({
   const open = React.useCallback((index: number) => {
     stop();
     setActive(index);
+    if (onSelectProduct) { onSelectProduct(index); return; }
     setOpenIndex(index);
     onOpenChange?.(index);
-  }, [onOpenChange, stop]);
+  }, [onOpenChange, onSelectProduct, stop]);
 
   const close = React.useCallback(() => {
     setOpenIndex(null);
@@ -1045,7 +1052,7 @@ export function ClothingRailHero({
               aria-describedby={`${uid}-caption`}
               aria-pressed={turned}
               className="absolute left-0 cursor-pointer rounded-xl outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
-              style={{ top: railY - (HOOK_TOP / VB_H) * h, width: boxW, height: h, zIndex: turned ? 30 : 10 + i, visibility: lifted === i ? "hidden" : undefined, opacity: ready ? 1 : 0, transition: reduced ? undefined : `opacity 700ms ease ${i * 45}ms`, transform: `translate3d(${((sim.current.x[i] ?? 0) - boxW / 2).toFixed(2)}px,0,0)` }}
+              style={{ top: railY - (HOOK_TOP / VB_H) * h, width: boxW, height: h, zIndex: turned ? 30 : 10 + i, visibility: lifted === i ? "hidden" : undefined, opacity: ready ? 1 : 0, transition: reduced || quickSwap ? undefined : `opacity 700ms ease ${i * 45}ms`, transform: `translate3d(${((sim.current.x[i] ?? 0) - boxW / 2).toFixed(2)}px,0,0)` }}
               onFocus={() => { setFocusIndex(i); if (pointer.current.id < 0) { stop(); choose(i); } }}
               onClick={(event) => { const pending = pendingOpen.current; pendingOpen.current = -1; if (event.detail === 0) open(i); else if (pending >= 0) open(pending); }}
             >
