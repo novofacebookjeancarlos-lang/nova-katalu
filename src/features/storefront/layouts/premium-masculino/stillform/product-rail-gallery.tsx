@@ -42,7 +42,11 @@ export interface RailCaptionContext {
   open: () => void;
 }
 
+export type RailInspectionMedia = Pick<RailGarment, "image" | "backImage" | "sideImage">;
+
 export interface RailDetailContext {
+  /** Product selection may replace the inspected photo set without restarting the lift. */
+  setMedia: (media: RailInspectionMedia) => void;
   /** Put this id on the panel's title; the dialog is labelled by it. */
   titleId: string;
   index: number;
@@ -816,7 +820,7 @@ export function ClothingRailHero({
     if (openIndex !== null || lifted !== null || returnFocus.current === null) return;
     const index = returnFocus.current;
     returnFocus.current = null;
-    slots.current[index]?.focus({ preventScroll: true });
+    if (!document.querySelector("dialog[open]")) slots.current[index]?.focus({ preventScroll: true });
   }, [openIndex, lifted]);
 
   const choose = React.useCallback((index: number | null) => {
@@ -1160,6 +1164,8 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
   const closeRef = React.useRef(null as HTMLButtonElement | null);
   const [side, setSide] = React.useState("front" as "front" | "back");
   const [shown, setShown] = React.useState(false);
+  const [inspectionMedia, setMedia] = React.useState<RailInspectionMedia>();
+  const stageItem = inspectionMedia ? { ...item, ...inspectionMedia } : item;
   const angle = React.useRef({ value: 0, target: 0, velocity: 0, raf: 0, last: 0, dragging: false, startX: 0, startAngle: 0 });
   const closing = React.useRef(false);
   const sourceRef = React.useRef(source); sourceRef.current = source;
@@ -1170,7 +1176,7 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
   const titleId = `${uid}-detail-title`;
   // A photographed piece without a back photograph only ever shows its front;
   // the drawn illustrations have both sides.
-  const hasBack = !item.image || Boolean(item.backImage);
+  const hasBack = inspectionMedia ? Boolean(inspectionMedia.backImage) : !item.image || Boolean(item.backImage);
 
   const spin = React.useCallback(() => {
     const a = angle.current;
@@ -1198,6 +1204,10 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
     setSide(next);
     spin();
   }, [spin, hasBack]);
+
+  React.useLayoutEffect(() => {
+    if (!hasBack && side === "back") turnTo("front");
+  }, [hasBack, side, turnTo]);
 
   React.useLayoutEffect(() => {
     const figure = figureRef.current;
@@ -1246,7 +1256,7 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
   React.useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const dialog = dialogRef.current;
-      if (!dialog || dialog.contains(event.target as Node)) return;
+      if (closing.current || !dialog || dialog.contains(event.target as Node) || document.querySelector("dialog[open]")) return;
       if (event.key === "Escape") { event.preventDefault(); dismiss(); }
       else if (event.key === "ArrowLeft" || event.key === "ArrowRight") turnTo(side === "front" ? "back" : "front");
       else if (event.key === "Tab") { const first = dialog.querySelector<HTMLElement>(FOCUSABLE); if (first) { event.preventDefault(); first.focus(); } }
@@ -1256,6 +1266,7 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
   }, [dismiss, turnTo, side]);
 
   const onKeyDown = (event: React.KeyboardEvent) => {
+    if (closing.current) return;
     if (event.key === "Escape") { event.preventDefault(); dismiss(); return; }
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
       if (event.defaultPrevented || (event.target as HTMLElement).closest("input, select, textarea, [role=radiogroup]")) return;
@@ -1285,10 +1296,10 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
         <div ref={spinRef} data-sf-spin className="absolute inset-0 [transform-style:preserve-3d]">
           {(hasBack ? (["front", "back"] as const) : (["front"] as const)).map((face) => (
             <div key={face} data-sf-inspect-face={face} className="absolute inset-0 [backface-visibility:hidden]" style={{ transform: face === "back" ? "rotateY(180deg)" : undefined, ["--garment-color" as string]: color, ["--garment-under" as string]: mix(color, -0.42) }}>
-              <Hanger uid={uid} side={face} kind={item.image ? null : kind} material={hanger} />
-              {item.image
-                ? <Photo src={(face === "back" ? item.backImage : undefined) ?? item.image} alt={face === "front" ? item.name : ""} full={hanger === "none"} />
-                : <Fabric uid={uid} kind={kind} side={face} color={color} trim={trim} />}
+              <Hanger uid={uid} side={face} kind={stageItem.image ? null : kind} material={hanger} />
+              {stageItem.image
+                ? <Photo src={(face === "back" ? stageItem.backImage : undefined) ?? stageItem.image} alt={face === "front" ? item.name : ""} full={hanger === "none"} />
+                : inspectionMedia ? <p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">Foto indisponível</p> : <Fabric uid={uid} kind={kind} side={face} color={color} trim={trim} />}
             </div>
           ))}
         </div>
@@ -1307,7 +1318,7 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
       <div className="relative my-auto grid w-full max-w-5xl items-center gap-5 pt-8 md:gap-10 md:pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         {stage}
         <div className={`flex flex-col gap-4 text-center transition-[opacity,transform] delay-150 duration-500 motion-reduce:transition-none md:text-left ${shown ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
-          {renderDetail ? <DetailSlot render={renderDetail} item={item} context={{ titleId, index, total, hasBack, side, turnTo, close: dismiss }} /> : (
+          {renderDetail ? <DetailSlot render={renderDetail} item={item} context={{ titleId, index, total, hasBack, side, turnTo, close: dismiss, setMedia }} /> : (
             <>
               <p className="font-mono text-[11px] tracking-[0.2em] text-muted-foreground">{String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}</p>
               <h3 id={titleId} className="text-2xl font-medium tracking-tight sm:text-3xl">{item.name}</h3>
@@ -1333,6 +1344,20 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
     </div>,
     document.body,
   );
+}
+
+export function StandaloneGarmentDetail({item,portalStyle,hanger,renderDetail,onClose,fallback}:{item:RailGarment;portalStyle:React.CSSProperties;hanger:"wood"|"none";renderDetail:NonNullable<ClothingRailHeroProps["renderDetail"]>;onClose:()=>void;fallback:React.ReactNode}) {
+  const uid = React.useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const [mounted,setMounted] = React.useState(false);
+  const [reduced,setReduced] = React.useState(false);
+  React.useEffect(() => {
+    setMounted(true);
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(media.matches);
+    update(); media.addEventListener("change",update);
+    return () => media.removeEventListener("change",update);
+  }, []);
+  return mounted ? <><Defs uid={uid}/><Detail uid={uid} item={item} portalStyle={portalStyle} hanger={hanger} index={0} total={1} reduced={reduced} labels={{front:"Frente",back:"Costas",close:"Voltar à coleção",show:"Mostrar"}} renderDetail={renderDetail} source={()=>null} onLift={()=>{}} onClose={onClose}/></> : <>{fallback}</>;
 }
 
 export default ClothingRailHero;
