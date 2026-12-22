@@ -84,8 +84,11 @@ function Shop() {
 
 function ShopContent({ initial, category, product, detail }: { initial: PublicCatalogWindow; category: string; product?: string; detail?: PublicCatalogWindow | null }) {
   const bag = useBagDialog();
+  const localCategories = initial.theme.layoutId === "premium-masculino";
+  const [localCategory, setLocalCategory] = useState({ route: category, value: category });
+  const activeCategory = localCategories && localCategory.route === category ? localCategory.value : category;
   const { listing, paged, query, setQuery, setFavorites, loading, failed, unavailable, retry, loadMore } =
-    usePublicCatalogListing(initial, category, category, Boolean(product));
+    usePublicCatalogListing(initial, activeCategory, category, Boolean(product), localCategories);
   const pageCatalog = product ? detail ?? (paged ? { ...initial, products: [] } : listing) : listing;
   const {cart,requestKey,ready,setCart,setRequestKey,restoredProducts,restorationFailed,retryRestoration}=useStoredBasket(initial,
     paged ? async (ids, signal) => {
@@ -215,7 +218,8 @@ function ShopContent({ initial, category, product, detail }: { initial: PublicCa
   }
   if (unavailable) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
   return <main className="vs-page"><Storefront key={catalog.slug} catalog={pageCatalog} productId={product}
-    listing={paged ? { query, setQuery, setFavorites, loading, failed, hasMore:listing.hasMore, retry, loadMore } : undefined}
+    listing={paged ? { query, setQuery, setFavorites, loading, failed, hasMore:listing.hasMore, retry, loadMore,
+      ...(localCategories ? { category: activeCategory, setCategory: (value: string) => setLocalCategory({route: category, value}), railSource: {initial, category} } : {}) } : undefined}
     checkoutStatus={onlineChecked?checkoutStatus:undefined}
     onOpenBag={canOrder||pixSession ? openBag : undefined} cartCount={Object.values(cart).reduce((sum, quantity) => sum + quantity, 0)}
     onAdd={canOrder?(id,quantity=1)=>{addVariants({[id]:quantity});}:undefined}

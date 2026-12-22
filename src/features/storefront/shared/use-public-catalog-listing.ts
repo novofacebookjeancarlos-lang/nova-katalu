@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { subcategoryKey } from "./subcategory-key";
 import { isCatalogUuid, publicCatalogPageSize, readPublicCatalogWindow, type PublicCatalogWindow } from "./public-catalog-window";
 
 export type PublicListingControls = {
@@ -9,9 +10,12 @@ export type PublicListingControls = {
   retry?: () => void;
   loadMore?: () => void;
   loading?: boolean;
+  category?: string;
+  setCategory?: (category: string) => void;
+  railSource?: { initial: PublicCatalogWindow; category: string };
 };
 
-export function usePublicCatalogListing(initial: PublicCatalogWindow, category: string, initialCategory: string, detail: boolean) {
+export function usePublicCatalogListing(initial: PublicCatalogWindow, category: string, initialCategory: string, detail: boolean, localCategories = false) {
   const [query, setQuery] = useState("");
   const [favorites, setFavorites] = useState<string[]>();
   const [pages, setPages] = useState<{ key: string; initial: PublicCatalogWindow; data: PublicCatalogWindow }>();
@@ -25,10 +29,15 @@ export function usePublicCatalogListing(initial: PublicCatalogWindow, category: 
   const key = JSON.stringify([category, phrase, favorites]);
   const matching = pages?.key === key && pages.initial === initial ? pages.data : undefined;
   const starting = !phrase && category === initialCategory && !favorites;
-  const listing = matching ?? (starting || !paged ? initial : { ...initial, products: [], hasMore: false });
+  // A complete public window can be filtered immediately without another request.
+  const local = localCategories && paged && !initial.hasMore && !initial.requestedProduct &&
+    !phrase && !favorites && (!initialCategory || category === initialCategory);
+  const localListing = local && category ? { ...initial, products: initial.products.filter(product =>
+    product.category === category || (product.subcategory_id && subcategoryKey(product.subcategory_id) === category)) } : initial;
+  const listing = local ? localListing : matching ?? (starting || !paged ? initial : { ...initial, products: [], hasMore: false });
 
   useEffect(() => {
-    if (!paged || detail || (starting && next === 0)) {
+    if (!paged || detail || local || (starting && next === 0)) {
       setFailed(false);
       setLoading(false);
       return;
@@ -65,7 +74,7 @@ export function usePublicCatalogListing(initial: PublicCatalogWindow, category: 
       });
     }, phrase && !next ? 250 : 0);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [initial, category, detail, starting, paged, key, phrase, favorites, next, revision]);
+  }, [initial, category, detail, starting, paged, key, phrase, favorites, next, revision, local]);
 
   function search(value: string) { setQuery(value); setNext(0); }
   const showFavorites = useCallback((ids: string[] | undefined) => { setFavorites(ids); setNext(0); }, []);
@@ -73,7 +82,7 @@ export function usePublicCatalogListing(initial: PublicCatalogWindow, category: 
   useEffect(() => { setNext(0); }, [initial, category]);
   return {
     listing, paged, query, setQuery: search, setFavorites: showFavorites,
-    loading: loading || (paged && !detail && !starting && !matching && !failed), failed, unavailable: unavailableFor === initial, retry: () => setRevision(n => n + 1),
+    loading: !local && (loading || (paged && !detail && !starting && !matching && !failed)), failed, unavailable: unavailableFor === initial, retry: () => setRevision(n => n + 1),
     loadMore: () => setNext(offset => offset + publicCatalogPageSize),
   };
 }

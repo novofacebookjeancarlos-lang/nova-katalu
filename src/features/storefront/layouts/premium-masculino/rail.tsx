@@ -53,7 +53,7 @@ function Caption({item,context,product,pricing,collectionId,coarse}:{item:RailGa
   <button type="button" onClick={context.open} className="pm-sf-action">Retirar da arara</button>
  </div>;
 }
-export function ProductRail({products,heading,collectionId,preview,portalStyle,categoryMenu,...purchase}:Omit<PurchaseProps,"product">&{products:Product[];heading:string;collectionId:string;preview?:boolean;portalStyle:React.CSSProperties;categoryMenu?:React.ReactNode}){
+export function ProductRail({products,heading,collectionId,preview,portalStyle,categoryMenu,onProductOpen,quickSwap,...purchase}:Omit<PurchaseProps,"product">&{products:Product[];heading:string;collectionId:string;preview?:boolean;portalStyle:React.CSSProperties;categoryMenu?:React.ReactNode;onProductOpen?:(product:string)=>void;quickSwap?:boolean}){
  const maxHeight=useRailHeight(),coarse=useCoarsePointer();
  const {pricing,demo}=purchase;
  const [resolved,setResolved]=React.useState<Record<string,PreviewResolution>>({});
@@ -67,7 +67,7 @@ export function ProductRail({products,heading,collectionId,preview,portalStyle,c
   {(pending||items.length===0)&&categoryMenu}
   {!pending&&items.length>0&&<ClothingRailHero
    id="rail" items={items} hanger={allAngles?"none":"wood"} heading={heading} aria-label="Arara de roupas"
-   maxHeight={maxHeight} autoplay={false} labels={{front:"Frente",back:"Costas",close:"Voltar à arara",show:"Mostrar"}}
+   maxHeight={maxHeight} autoplay={false} quickSwap={quickSwap} onSelectProduct={onProductOpen?index=>{const item=items[index];if(item)onProductOpen(item.id);}:undefined} labels={{front:"Frente",back:"Costas",close:"Voltar à arara",show:"Mostrar"}}
    portalStyle={portalStyle} className="pm-stillform flex flex-col md:min-h-[calc(100svh-65px)] md:justify-center"
    backdrop={<StudioLight/>}
    header={<>{categoryMenu}</>}
