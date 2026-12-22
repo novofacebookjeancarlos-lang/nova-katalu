@@ -36,6 +36,9 @@
    The styling is opt-in for the jersey collection, and inherits the merchant palette. */
 @scope ([data-layout-boundary="premium-showroom"]) {
   .sr-stage[data-photo-rack] {
+    /* Drawer and offscreen garments may receive focus while animating. Clip without
+       creating a scroll container, so focus cannot shift the entire stage. */
+    overflow:clip;
     --sr-rail-metal: #484c4d;
     --sr-rail-glint: #b9c0be;
     --sr-rail-dark: #252928;
