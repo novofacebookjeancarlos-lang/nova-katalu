@@ -1,6 +1,6 @@
 @import "./rail.css";
 @scope ([data-layout-boundary="premium-masculino"]) {
-.pm-store{--pm-bg:var(--shop-background,#f4f3ed);--pm-surface:var(--shop-surface,#e8e8df);--pm-text:var(--shop-text,#232820);--pm-btn:var(--shop-primary,var(--pm-accent));--pm-ink:var(--shop-on-primary,var(--pm-on-accent));background:var(--pm-bg);color:var(--pm-text);font-family:var(--pm-font),sans-serif;container-type:inline-size;min-width:0;overflow:hidden}
+.pm-store{--pm-bg:var(--shop-background,#f4f3ed);--pm-surface:var(--shop-surface,#e8e8df);--pm-text:var(--shop-text,#232820);--pm-btn:var(--shop-primary,var(--pm-accent));--pm-ink:var(--shop-on-primary,var(--pm-on-accent));background:var(--pm-bg);color:var(--pm-text);font-family:var(--pm-font),sans-serif;container-type:inline-size;min-width:0;overflow:clip}
 .pm-store *{box-sizing:border-box}
 .pm-store button,.pm-store input{font:inherit;color:inherit}
 .pm-store button{cursor:pointer;background:none;border:0;min-height:44px}
@@ -13,7 +13,8 @@
 .pm-brand .pm-photo{width:42px;height:42px}
 .pm-bag-toggle{display:flex;align-items:center;gap:8px}
 .pm-announcement{text-align:center;padding:10px;background:var(--pm-text);color:var(--pm-bg);font-size:13px}
-.pm-main,.pm-detail,.pm-back{max-width:1440px;margin-inline:auto}
+.pm-main{width:100%;margin-inline:auto}
+.pm-detail,.pm-back{max-width:1440px;margin-inline:auto}
 .pm-intro{padding:24px clamp(16px,4cqw,64px) 16px;display:flex;align-items:end;justify-content:space-between;gap:16px}
 .pm-intro p{font-size:13px;margin:7px 0 0;opacity:.75}
 .pm-intro h1{font-size:clamp(24px,3.2cqw,42px);letter-spacing:-.045em}
@@ -21,11 +22,11 @@
 .pm-campaign{margin:0 clamp(16px,4cqw,64px) 24px;overflow:hidden}
 .pm-campaign .pm-photo{max-height:260px}
 .pm-mobile-banner{display:none}
-.pm-photo{display:grid;place-items:center;width:100%;height:100%;overflow:hidden;min-width:0}
+.pm-photo{display:block;width:100%;height:100%;overflow:hidden;min-width:0}
 .pm-photo img{width:100%;height:100%;object-fit:contain;display:block}
 .pm-hanger{position:absolute;top:0;left:50%;width:16px;height:26px;border:2px solid currentColor;border-radius:50% 50% 0 0;border-bottom:0;transform:translateX(-50%);color:var(--pm-text);opacity:.65}
 .pm-store .pm-rail-details{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--pm-btn);color:var(--pm-ink);padding:8px 22px;min-height:44px;border-radius:3px;margin-top:5px;font-weight:600}
-.pm-products{padding:24px clamp(16px,5cqw,72px) 56px}
+.pm-products{scroll-margin-top:65px;max-width:1600px;margin-inline:auto;padding:24px clamp(16px,5cqw,72px) 56px}
 .pm-list-head{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
 .pm-list-head h2{font-size:clamp(24px,4cqw,40px)}
 .pm-search{display:flex;align-items:center;gap:10px;border:1px solid currentColor;min-height:44px;padding:0 12px;max-width:100%}

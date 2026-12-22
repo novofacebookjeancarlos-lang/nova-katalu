@@ -1,6 +1,6 @@
 import {useId,useState,type CSSProperties} from "react";
 import {useNavigate,Link} from "@tanstack/react-router";
-import {Search,ShoppingBag} from "lucide-react";
+import {Search} from "lucide-react";
 import type {StorefrontProps} from "../../shared/contracts";
 import {useStorefrontCategory} from "../../shared/category-navigation";
 import {resolveStorefront} from "../../config/resolve";
@@ -8,15 +8,21 @@ import {storefrontPaletteStyle} from "../../config/palette";
 import {typePair} from "../../config/identity";
 import {readableAccent} from "../../../../lib/catalog";
 import {productPhotoSources} from "../../../../lib/product-photo";
+import {publicMediaPath} from "../../../security-foundation/private-preview-path";
 import {subcategoryKey} from "../../shared/subcategory-key";
 import {getLayoutBanners} from "../../config/banners";
 import {ProductImage} from "./photo";
 import {ProductRail} from "./rail";
+import {Reveal} from "./stillform/reveal";
+import {EditorialStatement,EditorialLookbook} from "./stillform/editorial";
+import {StudioHeader} from "./stillform/header";
 import {Detail,Price} from "./detail";
 import {MenswearFooter} from "./footer";
 import "./storefront.css";
 export function PremiumMenswear({catalog,productId,onAdd,onOpenBag,cartCount=0,preview,listing}:StorefrontProps){
  const {theme,slug}=catalog,navigate=useNavigate(),id=useId();
+ const demo=catalog.id==="demo"&&slug==="~premium-masculino";
+ const showEditorial=demo&&!preview;
  const [localQuery,setLocalQuery]=useState(""),[previewProduct,setPreviewProduct]=useState<string>();
  const [category,setCategory]=useStorefrontCategory(slug,preview);
  const query=listing?.query??localQuery,setQuery=listing?.setQuery??setLocalQuery;
@@ -30,17 +36,23 @@ export function PremiumMenswear({catalog,productId,onAdd,onOpenBag,cartCount=0,p
  function choose(name:string){setPreviewProduct(undefined);setQuery("");setCategory(name);}
  const sections=theme.settingsByLayout?.["premium-masculino"]?.sections??["banner","categories","products"];
  const banners=getLayoutBanners(theme,"desktop"),mobile=getLayoutBanners(theme,"mobile");
+ // Filter first, then cap the physical rail; the catalog grid still shows all products.
+ const featured=products.filter(p=>{const front=productPhotoSources(p)[0];return Boolean(front&&(preview||publicMediaPath(front)));}).slice(0,8);
+ const showRail=!query&&!category&&featured.length>0;
+ const showLookbook=showEditorial&&!query&&!category;
+ // A changed private image must remount preview resolution rather than reuse a revoked blob URL.
+ const railKey=JSON.stringify(featured.map(p=>[p.id,...(preview?productPhotoSources(p):[])]));
  return <div className="pm-store" style={style} data-button-style={theme.buttonStyle} data-radius={theme.radius}>
  {settings?.announcement&&<div className="pm-announcement">{settings.announcement}</div>}
- <header className="pm-header"><button type="button" className="pm-brand" onClick={home}>{theme.logo&&<ProductImage src={theme.logo} alt=""/>}{theme.name}</button>
- {purchase.showAddButton&&<button type="button" onClick={onOpenBag} className="pm-bag-toggle" aria-label={`Sacola, ${cartCount} itens`}><ShoppingBag size={22}/><span>{cartCount}</span></button>}</header>
+ <StudioHeader name={theme.name} logo={theme.logo} count={cartCount} onBag={purchase.showAddButton?onOpenBag:undefined} home={home} collectionId={id} editorial={showLookbook} railVisible={showRail&&!preview} detail={Boolean(product)} preview={preview} portalStyle={style}/>
  {product?<Detail key={product.id} catalog={catalog} product={product} pricing={pricing} phone={purchase.showWhatsappButton&&!preview?theme.whatsapp:undefined} onAdd={purchase.showAddButton?onAdd:undefined} onBack={home}/>:<main className="pm-main">
- {!query&&!category&&products.length>0&&<ProductRail key={products.slice(0,12).map(p=>p.id).join(",")} products={products.slice(0,12)} pricing={pricing} open={open} heading={theme.headline||theme.segment||"Coleção"} collectionId={id}/>}
+ {showRail&&<ProductRail key={railKey} products={featured} pricing={pricing} open={open} heading={theme.headline||theme.segment||"Coleção"} collectionId={id} preview={preview} demo={demo} portalStyle={style}/>}
+ {showLookbook&&<EditorialStatement/>}
  {sections.includes("banner")&&!query&&!category&&(banners[0]||mobile[0])&&<div className="pm-campaign"><div className="pm-desktop-banner"><ProductImage src={banners[0]} alt="Banner da coleção" eager/></div><div className="pm-mobile-banner"><ProductImage src={mobile[0]||banners[0]} alt="Banner da coleção" eager/></div></div>}
  <section className="pm-products" id={id}><div className="pm-list-head"><h2>{category?catalog.subcategories?.find(s=>subcategoryKey(s.id)===category)?.name||category:"Todas as peças"}</h2>{settings?.showSearch!==false&&<label className="pm-search"><Search size={19}/><input aria-label="Buscar produtos" placeholder="Buscar peças" value={query} onChange={e=>setQuery(e.target.value)}/></label>}</div>
  {sections.includes("categories")&&settings?.showCategories!==false&&<nav className="pm-categories" aria-label="Categorias"><button type="button" aria-pressed={!category} onClick={()=>choose("")}>Todas</button>{categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>choose(name)}>{name}</button>)}{catalog.subcategories?.filter(s=>s.category===category||subcategoryKey(s.id)===category).map(s=><button type="button" key={s.id} aria-pressed={category===subcategoryKey(s.id)} onClick={()=>choose(subcategoryKey(s.id))}>{s.name}</button>)}</nav>}
- {sections.includes("products")&&<><div className="pm-grid">{results.map(p=><article className="pm-card" key={p.id}>{preview?<button type="button" className="pm-card-photo" onClick={()=>open(p.id)} aria-label={p.name}><ProductImage sources={productPhotoSources(p)} alt={p.name}/></button>:<Link className="pm-card-photo" to="/loja/$slug/produto/$product" params={{slug,product:p.id}}><ProductImage sources={productPhotoSources(p)} alt={p.name}/></Link>}<button className="pm-product-name" type="button" onClick={()=>open(p.id)}>{p.name}</button><Price product={p} settings={pricing}/></article>)}</div>{!results.length&&!listing?.loading&&<p>{query||category?"Nenhuma peça encontrada.":"Esta coleção ainda não possui produtos disponíveis."}</p>}{listing?.loading&&<p role="status">Buscando peças…</p>}{listing?.failed&&<button type="button" onClick={listing.retry}>Tentar novamente</button>}{listing?.hasMore&&<button className="pm-more" type="button" disabled={listing.loading} onClick={listing.loadMore}>Ver mais peças</button>}</>}
- </section></main>}
+ {sections.includes("products")&&<><div className="pm-grid">{results.map(p=><Reveal as="article" className="pm-card" key={p.id}>{preview?<button type="button" className="pm-card-photo" onClick={()=>open(p.id)} aria-label={p.name}><ProductImage sources={productPhotoSources(p)} alt={p.name}/></button>:<Link className="pm-card-photo" to="/loja/$slug/produto/$product" params={{slug,product:p.id}}><ProductImage sources={productPhotoSources(p)} alt={p.name}/></Link>}<button className="pm-product-name" type="button" onClick={()=>open(p.id)}>{p.name}</button><Price product={p} settings={pricing}/></Reveal>)}</div>{!results.length&&!listing?.loading&&<p>{query||category?"Nenhuma peça encontrada.":"Esta coleção ainda não possui produtos disponíveis."}</p>}{listing?.loading&&<p role="status">Buscando peças…</p>}{listing?.failed&&<button type="button" onClick={listing.retry}>Tentar novamente</button>}{listing?.hasMore&&<button className="pm-more" type="button" disabled={listing.loading} onClick={listing.loadMore}>Ver mais peças</button>}</>}
+ </section>{showLookbook&&<EditorialLookbook/>}</main>}
  <MenswearFooter catalog={catalog}/>
  </div>;
 }
