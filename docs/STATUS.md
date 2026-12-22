@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — autorização de publicação para teste do premium masculino
+
+- Proprietário autorizou publicação incremental do piloto. Corrigido o inventário append-only das seis migrações faltantes (cinco preexistentes e premium), hashes verificados; sem modificar SQL histórico. O teste de lifecycle que falhava por inventário passou juntamente aos três testes do piloto. Replay isolado PGlite das definições reais das funções (somente metadados do banco) executou a migração: 8 combinações de layout/modo e fallback aprovados, ACL e security definer das duas funções de mídia preservados. Não é prova de replay PG17 integral nem homologação visual. CI inicial: arquitetura, typecheck, Gitleaks e checkout transparente aprovados; Semgrep apontou sete declarações privilegiadas herdadas (arquivos de 16/12, sem novas ocorrências no piloto). Manter gates oficiais, release e healthcheck; não alterar permissões ou dados de lojas. 
+
 ## 22/12/2026 — piloto de layout premium masculino (candidato, sem publicação)
 
 - Base main: `98007d11f9d4f55da6a95148b0de058529af7b09`. A nova direção do proprietário permite um quarto layout independente, de adesão explícita, sem remover ou migrar as três vitrines existentes. O painel oferece grupo Layout Premium. IA, moda feminina, tênis e regras comerciais de cobrança premium fora do escopo.
