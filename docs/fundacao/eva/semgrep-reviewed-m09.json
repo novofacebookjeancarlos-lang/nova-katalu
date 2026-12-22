@@ -4658,5 +4658,105 @@
     "rule": "eva.file-execution",
     "disposition": "false_positive",
     "reviewer": "Agente executor — revisão técnica Emenda 12 (não independente)"
+  },
+  {
+    "path": "supabase/migrations/20261216185323_category_photo_canonical_writer.sql",
+    "blob": "e15f30b4a83cebe9fda8e4be6003aac68a875e38",
+    "line": 4,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de segurança (agente review, PR 362)",
+    "reason": "commercial_category_mutation_with_photo: adaptador autorizado para foto da categoria; não é escritor independente de categoria.",
+    "evidence": "Revisão do corpo: auth.uid não nulo, owner_verified(shop,uid), somente new/edit; URL limitada ao prefixo e chave do próprio shop, sem SQL dinâmico. Em edição usa lock_shop e loja FOR UPDATE, chama commercial_category_mutation (verificação de direito e escopo); UPDATE por id retornado E store_id. search_path vazio; ACL revoga PUBLIC/anon/authenticated/service_role e concede apenas authenticated (migration anterior 20261205130020 para a autoridade delegada)."
+  },
+  {
+    "path": "supabase/migrations/20261216190633_independent_catalog_device_banners.sql",
+    "blob": "ec185ad7c9c4b1e73a5894c8963636d639b63428",
+    "line": 71,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de segurança (agente review, PR 362)",
+    "reason": "public_media_reference_allowed: leitura privilegiada necessária para autorizar uma referência pública sem expor tabelas privadas.",
+    "evidence": "CREATE OR REPLACE preserva ACL service_role-only explicitada em 20261205130028 e 20261208123404; search_path vazio, STABLE, chave regex ancorada ao UUID da loja, loja publicada e não suspensa, shop_available e rights.allowed. Retorna somente boolean; procura referências da loja, incluindo banners de layout ativo e fotos de produtos visíveis via public_product_photo_urls com limite de contrato, sem DML. PG17 run 51066174129 confirmou teste public photo limit/variant/direct media denial/ACL; nenhuma alteração nesta PR."
+  },
+  {
+    "path": "supabase/migrations/20261216190633_independent_catalog_device_banners.sql",
+    "blob": "ec185ad7c9c4b1e73a5894c8963636d639b63428",
+    "line": 147,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de segurança (agente review, PR 362)",
+    "reason": "public_media_reference_allowed_indexed: autorização booleana indexada da mídia publicada, sem leitura pública direta de tabelas.",
+    "evidence": "CREATE OR REPLACE mantém ACL service_role-only de 20261214231000; search_path vazio, STABLE, valida UUID/padrão de chave, published e suspended_at, direitos publicAllowed e allowed, limite de fotos; compara chaves canonicalizadas de banners, categorias com produtos visíveis e candidatos de produto autorizados de mesma loja. Sem DML, SQL dinâmico ou exposição de URL privada. PG17 run 51066174129 confirmou testes media authority e public photo limit/ACL."
+  },
+  {
+    "path": "supabase/migrations/20261216195000_subcategories.sql",
+    "blob": "1cbed3a13946fa7067c460460fd3c2932a1d76ca",
+    "line": 30,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de segurança (agente review, PR 362)",
+    "reason": "commercial_subcategory_mutation: única autoridade de criação, edição e remoção, mantendo isolamento de loja e categoria.",
+    "evidence": "auth.uid e owner_verified, enum de operação e limites de nome/IDs; lock_shop e row lock de loja, entitlement catalog.category.write para new/edit; delete do próprio lojista permitido. INSERT com FK composta store/category; UPDATE/DELETE por shop, category_id e subcategory ID; RLS de SELECT owner, FK composta impede categoria de outro tenant; search_path vazio, ACL authenticated-only explícita."
+  },
+  {
+    "path": "supabase/migrations/20261216195000_subcategories.sql",
+    "blob": "1cbed3a13946fa7067c460460fd3c2932a1d76ca",
+    "line": 58,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de segurança (agente review, PR 362)",
+    "reason": "save_catalog_product_with_subcategory: extensão estreita do escritor canônico, não duplica autoridade de estoque/preço.",
+    "evidence": "Chama save_catalog_product_with_launch -> with_shipping -> save_catalog_product_cost; último valida auth.uid, owner_verified, direito catalog.product.write e locks. UPDATE de subcategory_id por produto e loja somente; FK composta exige mesma loja/categoria; não aceita subcategoria sem categoria. Tudo mesma transação; search_path vazio, ACL authenticated-only explícita. PG17 run 51066174129 confirmou create/edit, quota, stock, owner isolation e ausência de DML direto."
+  },
+  {
+    "path": "supabase/migrations/20261216195000_subcategories.sql",
+    "blob": "1cbed3a13946fa7067c460460fd3c2932a1d76ca",
+    "line": 69,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de segurança (agente review, PR 362)",
+    "reason": "public_catalog_window: leitura pública paginada sob autoridade da loja, com subcategorias públicas.",
+    "evidence": "CREATE OR REPLACE retém grants anon/authenticated de 20261214173000. STABLE/search_path vazio; limites offset/refs, escopo por slug e direitos, shop_available, somente produtos visíveis, filtros e variantes por store_id, limitação de fotos pela autoridade public_product_photo_urls, ocultação de preço conforme tema. Campos de subcategoria via FK de mesmo tenant; não retorna custo, estoque privado extra ou tabelas inteiras. Nenhuma DML."
+  },
+  {
+    "path": "supabase/migrations/20261216195000_subcategories.sql",
+    "blob": "1cbed3a13946fa7067c460460fd3c2932a1d76ca",
+    "line": 157,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de segurança (agente review, PR 362)",
+    "reason": "merchant_product_page: projeção de página para painel de lojista, não acesso público à tabela.",
+    "evidence": "CREATE OR REPLACE mantém authenticated-only ACL de 20261214182000; coalesce(owns_store(shop),false) nega outros tenants, valida offset e comprimento de busca, queries de produtos/variantes com store_id, filtros fixos e limite 51. STABLE/search_path vazio; sem SQL dinâmico/DML. Adiciona somente subcategory_id ao retorno da página do dono; não altera ACL."
+  },
+  {
+    "path": "supabase/migrations/20261222130000_premium_catalog_rail_views.sql",
+    "blob": "e899907685579d4e2bb4b0e9127232f429a1e86f",
+    "line": 49,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de segurança (agente review, PR 362)",
+    "reason": "personalized_private.prune_rail_views: trigger interno necessário para podar metadados quando galeria muda sem perder compatibilidade com editores antigos.",
+    "evidence": "BEFORE UPDATE OF photos: somente altera NEW.rail_views da própria linha quando photos mudam e metadados não mudaram, por helper puro project_rail_views limitado a URLs remanescentes. Não consulta tabelas nem executa SQL dinâmico; CHECK valida estrutura/URLs. search_path vazio; EXECUTE revogado de PUBLIC, anon, authenticated, service_role; exclusividade do trigger. Teste PGlite independente de UPDATE/INSERT com service_role e tests/premium-rail-database.test.mjs passou."
+  },
+  {
+    "path": "supabase/migrations/20261222130000_premium_catalog_rail_views.sql",
+    "blob": "e899907685579d4e2bb4b0e9127232f429a1e86f",
+    "line": 66,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de segurança (agente review, PR 362)",
+    "reason": "save_catalog_product_with_rail_views: adapter autorizado para vistas de galeria, delega operações comerciais ao escritor existente.",
+    "evidence": "auth.uid, owner_verified e owns_store; valida views JSON e cada referência de frente/costas/lateral única e contida em photo_urls; chama save_catalog_product_with_subcategory (cadeia de estoque, preço, quota, frete, entitlement e locks), UPDATE por produto E store_id, CHECK persistido confirma associação. search_path vazio e ACL somente authenticated após revogar as quatro roles. Teste PGlite premium-rail-database confirma isolamento, validação, writer, rollback do importador e service_role."
+  },
+  {
+    "path": "supabase/migrations/20261222130000_premium_catalog_rail_views.sql",
+    "blob": "e899907685579d4e2bb4b0e9127232f429a1e86f",
+    "line": 143,
+    "rule": "eva.sql-security-definer-review",
+    "disposition": "legitimate_privileged",
+    "reviewer": "Revisão independente de segurança (agente review, PR 362)",
+    "reason": "public_catalog_window: adiciona somente metadados visuais limitados às mesmas fotos já públicas no premium.",
+    "evidence": "CREATE OR REPLACE preserva ACL anon/authenticated de 20261214173000 e comportamento da 20261216195000. STABLE/search_path vazio; mesmos limites, rights/shop_available, slug/tenant, produto visível, preços condicionais e foto pública sob quota. Delta exclusivo rail_views só para layout premium-masculino; helper project_rail_views exige front/back em media.urls e remove lateral fora da lista. Nenhum custo/dado privado, DML ou ampliação de ACL; test premium-rail-database e revisão de diff da projeção."
   }
 ]

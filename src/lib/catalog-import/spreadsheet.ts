@@ -1,4 +1,5 @@
 import {UserError} from "../user-errors.ts";
+import type {PremiumImportFields} from "./premium-fields.ts";
 import type {readBackup} from "./archive.ts";
 
 type Backup=Awaited<ReturnType<typeof readBackup>>;
@@ -48,7 +49,7 @@ type Variant={
  label:string;stock:number;sku:string;photo:string;attributes:Record<string,string>;
  price_cents:number|null;
 };
-type Item={
+type Item=PremiumImportFields & {
  name:string;category:string|undefined;description:string;sku:string;barcode:string;
  visible:boolean;price_cents:number;sale_price_cents:number|null;
  photos:string[];variants:Variant[];
@@ -129,3 +130,4 @@ export async function readCsvCatalog(file:File):Promise<Backup>{
  const digest=[...hash].map(x=>x.toString(16).padStart(2,"0")).join("");
  return {...parsed,photos:new Map<string,File>(),digest};
 }
+

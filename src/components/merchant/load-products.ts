@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { MerchantProduct } from "./types";
 
-export const merchantProductColumns = "id,category_id,subcategory_id,name,description,price_cents,sale_price_cents,cost_cents,photos,visible,featured_launch,archived_at,sku,barcode,variants(id,label,stock,price_cents,bulk_regular_price_cents,photo,attributes,sku)";
+export const merchantProductColumns = "id,category_id,subcategory_id,name,description,price_cents,sale_price_cents,cost_cents,photos,rail_views,visible,featured_launch,archived_at,sku,barcode,variants(id,label,stock,price_cents,bulk_regular_price_cents,photo,attributes,sku)";
 
 /**
  * Read bounded windows of embedded variants. The inventory route uses 500-row
@@ -35,3 +35,4 @@ export async function loadMerchantProducts(db: SupabaseClient, shop: string, sig
     offset += rows.length;
   }
 }
+

@@ -1,3 +1,5 @@
+import {validRailColorways} from "../rail-view-metadata.ts";
+import {parseImportShipping,parseRailViews} from "./premium-fields.ts";
 import { UserError } from "../user-errors.ts";
 type Entry = Record<string, unknown>;
 const record = (value: unknown): value is Entry => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -65,10 +67,17 @@ export function parseManifest(input: unknown) {
     const price = integer(item.price, `Preço de ${name}`, 100);
     const sale = item.sale_price == null || item.sale_price === "" ? null : integer(item.sale_price, `Promoção de ${name}`, 100);
     if (sale !== null && sale >= price) throw new UserError(`A promoção de ${name} deve ser menor que o preço normal.`);
+    const railViews=parseRailViews(item.rail_views,photos,name);
+    if(railViews&&!validRailColorways(railViews,variants))throw new UserError("Em "+name+", vincule cada cor à sua própria foto frontal em todas as variações.");
+    const shipping=parseImportShipping(item.shipping,name);
     return {
+      ...(railViews!==undefined?{rail_views:railViews}:{}),
+      ...(shipping?{shipping}:{}),
+      ...(item.cost!=null&&item.cost!==""?{cost_cents:integer(item.cost,`Custo de ${name}`,100)}:{}),
       sale_price_cents: sale, name, category, photos, variants, visible: item.status === undefined || item.status === "active" || item.status === true, description: text(item.description), sku: text(item.sku),
       barcode: text(item.barcode), price_cents: price,
     };
   });
   return { categories: [...new Set(categories.values())], categoryPhotos: [...categoryPhotos].map(([name, photo]) => ({ name, photo })), products };
 }
+

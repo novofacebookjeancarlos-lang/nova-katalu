@@ -61,7 +61,7 @@ export function ProductRail({products,heading,collectionId,preview,portalStyle,.
  const items=React.useMemo(()=>products.map(product=>({...garment(product),...(demo&&product.name==="Camiseta Heavyweight"?{name:product.name+" — "+product.variants[0]?.attributes?.Cor}:{}),...(preview?resolved[product.id]:{})})).filter(item=>Boolean(item.image)),[products,preview,resolved,demo]);
  const byId=React.useMemo(()=>new Map(products.map(p=>[p.id,p])),[products]);
  const pending=preview&&products.some(p=>!resolved[p.id]);
- const allAngles=items.length>0&&items.every(p=>p.sideImage&&p.backImage);
+ const allAngles=items.length>0&&items.every(p=>p.hangerIncluded);
  return <>
   {preview&&products.map(product=><ResolvePreview key={product.id} product={product} report={report}/>)}
   {!pending&&items.length>0&&<ClothingRailHero
@@ -77,3 +77,4 @@ export function ProductRail({products,heading,collectionId,preview,portalStyle,.
   />}
  </>;
 }
+

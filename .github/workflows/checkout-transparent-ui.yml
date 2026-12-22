@@ -22,3 +22,4 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node tests/ui-storefront-transparent.cjs
+      - run: F02_LAYOUTS=premium EVA_VIEWPORTS=390,1440 node tests/ui-storefront-transparent.cjs

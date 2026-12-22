@@ -1,3 +1,5 @@
+import {RailViewsEditor} from "./rail-views-editor";
+import {validRailViews,availableRailViews,validRailColorways} from "../../lib/rail-view-metadata";
 import { PreviewImage } from "../../features/security-foundation/private-preview";
 import { countDistinctPhotos } from "../../features/platform-subscription/merchant-limits";
 import {permittedPhotoEdit} from "../../features/commerce/photo-capacity.ts";
@@ -133,6 +135,12 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
       setError(violation.message);
       return;
     }
+    if(!validRailViews(draft.railViews,photos)){
+      navigateSection("photos");setError("Confira as vistas da arara: escolha frente e costas distintas de cada cor, sem repetir fotos.");return;
+    }
+    if(withOptions&&!validRailColorways(draft.railViews,options)){
+      navigateSection("photos");setError("Vincule cada cor à sua foto frontal nas variações, ou remova as associações de vistas incompletas.");return;
+    }
     let shippingMeasures:ShippingMeasures|null=null;
     try{
       const shippingChanged=copying||JSON.stringify(measures)!==JSON.stringify(originalMeasures.current);
@@ -151,7 +159,8 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         setError("O novo limite não permite aumentar as fotos. Você pode manter ou reduzir as existentes.");return;
       }
       if(withOptions&&options.length>200){setError("O produto ultrapassa o limite técnico de 200 variações.");return;}
-      const result = await db.rpc("save_catalog_product_with_subcategory", {
+      const withRail=Boolean(draft.railViews.length||product?.rail_views?.length);
+      const result = await db.rpc(withRail?"save_catalog_product_with_rail_views":"save_catalog_product_with_subcategory", {
         shop, product: id, category: form.get("category") || null,
         subcategory: form.get("subcategory") || null,
         product_name: form.get("name"), product_description: form.get("description"),
@@ -161,6 +170,7 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
         product_price: Math.round(Number(form.get("price")) * 100), photo_urls: photos,
         options: withOptions ? options : [{ ...simpleVariant, sku: copying ? null : simpleVariant?.sku, id: defaultVariantId, label: "Padrão", stock: Number(form.get("stock")) }],
         measures:shippingMeasures, featured_launch:draft.featuredLaunch,
+        ...(withRail?{views:draft.railViews}:{}),
       });
       if (result.error) { setError(userErrorMessage(result.error, "Não foi possível salvar o produto. Confira os campos e tente novamente.")); return; }
       clear();
@@ -211,13 +221,14 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
           {index > 0 && <Button type="button" variant="secondary" aria-label={`Usar foto ${index + 1} como capa`}
             onClick={() => change("photos", current => [url, ...current.filter(item => item !== url)])}><Check size={14} aria-hidden="true"/> Definir capa</Button>}
           <Button type="button" variant="danger" aria-label={`Remover foto ${index + 1}`}
-            onClick={() => change("photos", current => current.filter(item => item !== url))}><Trash2 size={16} aria-hidden="true" /></Button>
+            onClick={() => {const next=photos.filter(item=>item!==url);change("photos",next);change("railViews",availableRailViews(draft.railViews,next));}}><Trash2 size={16} aria-hidden="true" /></Button>
         </motion.div>)}</AnimatePresence>
         {photoCount>currentPhotoLimit&&<InlineStatus tone="warning">Você tem {photoCount} fotos, mas sua loja permite exibir {currentPhotoLimit}. As excedentes permanecem salvas e privadas. Fale com o parceiro para ampliar o limite.</InlineStatus>}
         {remainingPhotos===0&&<p>Limite de fotos atingido. Fale com o parceiro para solicitar mais fotos.</p>}
         {remainingPhotos > 0 && <div className="pt-editor-media"><MediaField foundation db={db} shop={shop} area="product" count={remainingPhotos} onUploadChange={updateUploads}
           onUploaded={urls => change("photos", current => [...new Set([...current, ...urls])])} /></div>}
         </div>
+        <RailViewsEditor photos={photos} views={draft.railViews} onChange={value=>change("railViews",value)}/>
       </fieldset>
       <fieldset className="pt-product-fields" data-section="prices" hidden={section !== "prices"} id={`product-${id}-prices`} disabled={busy}>
         <legend className="ui-sr-only">Preços</legend><h2 className="pt-editor-legend" aria-hidden="true">Preços</h2>
@@ -297,3 +308,4 @@ export function ProductForm({ db, shop, categories, product, copying, close, onS
     </div>
   </section></UiIsland>;
 }
+

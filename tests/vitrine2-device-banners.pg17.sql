@@ -28,11 +28,11 @@ BEGIN
  THEN RAISE EXCEPTION 'DEVICE_BANNER_VALIDATION_FAILED'; END IF;
 
  legacy:=public.normalize_storefront_layout_options(jsonb_build_object(
-   'classico',jsonb_build_object('columns',3,'desktopBanners',jsonb_build_array('https://cdn.example/ignored.webp'))
+   'classico',jsonb_build_object('columns',3,'desktopBanners',jsonb_build_array('https://cdn.example/classico.webp'))
  ));
  IF legacy#>>'{classico,columns}' IS DISTINCT FROM '3'
-    OR legacy#>'{classico,desktopBanners}' IS NOT NULL
+    OR legacy#>'{classico,desktopBanners}' IS DISTINCT FROM '["https://cdn.example/classico.webp"]'::jsonb
     OR legacy#>'{classico,mobileBanners}' IS NOT NULL
  THEN RAISE EXCEPTION 'LEGACY_LAYOUT_SETTINGS_CHANGED'; END IF;
- RAISE NOTICE 'PASS Vitrine V2 desktop/mobile banners persist independently and old layouts unchanged';
+ RAISE NOTICE 'PASS Vitrine V2 desktop/mobile banners and canonical Classic list persist independently';
 END $verify$;

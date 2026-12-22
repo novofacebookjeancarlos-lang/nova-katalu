@@ -21,6 +21,8 @@ export interface RailGarment {
   backImage?: string;
   /** Side-on photo shown while the piece rests on the rail; omit to show the front photo turned away. */
   sideImage?: string;
+  /** Catalog metadata: the source photo already includes its hanger. */
+  hangerIncluded?: boolean;
   /** Short hang-tag text such as a price or a size. */
   tag?: string;
   /** Short facts listed in the detail view. */
@@ -42,7 +44,7 @@ export interface RailCaptionContext {
   open: () => void;
 }
 
-export type RailInspectionMedia = Pick<RailGarment, "image" | "backImage" | "sideImage">;
+export type RailInspectionMedia = Pick<RailGarment, "image" | "backImage" | "sideImage" | "hangerIncluded">;
 
 export interface RailDetailContext {
   /** Product selection may replace the inspected photo set without restarting the lift. */
@@ -1029,7 +1031,8 @@ export function ClothingRailHero({
           const trim = item.trim ?? mix(color, -0.12);
           const turned = active === i;
           const mask = item.image ? `url("${item.image}")` : silhouetteMask(kind, "front");
-          const photoBox = hanger === "none" ? "inset-0" : "inset-x-0 bottom-0 top-[8%]";
+          const itemHanger = item.hangerIncluded === undefined ? hanger : item.hangerIncluded ? "none" : "wood";
+          const photoBox = itemHanger === "none" ? "inset-0" : "inset-x-0 bottom-0 top-[8%]";
           return (
             <button
               key={item.id}
@@ -1052,17 +1055,17 @@ export function ClothingRailHero({
                 </span>
                 {(item.sideImage || !item.image) && (
                   <span ref={(node) => { sides.current[i] = node; }} data-face="side" className="absolute inset-0" style={{ transform: `perspective(${PERSPECTIVE}px) rotateY(0deg)` }}>
-                    <SideHanger uid={uid} material={hanger} />
-                    {item.sideImage ? <Photo src={item.sideImage} alt="" full={hanger === "none"} /> : <SideArt uid={uid} kind={kind} color={color} trim={trim} />}
+                    <SideHanger uid={uid} material={itemHanger} />
+                    {item.sideImage ? <Photo src={item.sideImage} alt="" full={itemHanger === "none"} /> : <SideArt uid={uid} kind={kind} color={color} trim={trim} />}
                   </span>
                 )}
                 <span ref={(node) => { turns.current[i] = node; }} data-turn className="absolute inset-0 rounded-lg [transform-style:preserve-3d]" style={{ transform: `perspective(${PERSPECTIVE}px) rotateY(${REST}deg)`, opacity: item.image && !item.sideImage ? 1 : 0 }}>
                   {(["front", "back"] as const).map((side) => (
                     <span key={side} data-face={side} className="absolute inset-0 [backface-visibility:hidden]" style={{ transform: side === "back" ? "rotateY(180deg)" : undefined, ["--garment-color" as string]: color, ["--garment-under" as string]: mix(color, -0.42) }}>
-                      <Hanger uid={uid} side={side} kind={item.image ? null : kind} material={hanger} />
+                      <Hanger uid={uid} side={side} kind={item.image ? null : kind} material={itemHanger} />
                       <span ref={side === "front" ? (node) => { drapes.current[i] = node; } : undefined} data-drape className="absolute inset-0 origin-top [transform:skewX(var(--drape,0deg))]" style={side === "back" ? { transform: "skewX(calc(var(--drape, 0deg) * -1))" } : undefined}>
                         {item.image
-                          ? <Photo src={(side === "back" ? item.backImage : undefined) ?? item.image} alt="" full={hanger === "none"} />
+                          ? <Photo src={(side === "back" ? item.backImage : undefined) ?? item.image} alt="" full={itemHanger === "none"} />
                           : <Fabric uid={uid} kind={kind} side={side} color={color} trim={trim} />}
                         <span ref={side === "front" ? (node) => { shades.current[i] = node; } : undefined} className={`pointer-events-none absolute bg-black ${item.image ? photoBox : "inset-0"}`} style={{ opacity: "var(--shade, 0.2)", WebkitMask: `${item.image ? `url("${(side === "back" ? item.backImage : undefined) ?? item.image}")` : silhouetteMask(kind, side)} top center / contain no-repeat`, mask: `${item.image ? `url("${(side === "back" ? item.backImage : undefined) ?? item.image}")` : silhouetteMask(kind, side)} top center / contain no-repeat` }} />
                       </span>
@@ -1166,6 +1169,7 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
   const [shown, setShown] = React.useState(false);
   const [inspectionMedia, setMedia] = React.useState<RailInspectionMedia>();
   const stageItem = inspectionMedia ? { ...item, ...inspectionMedia } : item;
+  const stageHanger = stageItem.hangerIncluded === undefined ? hanger : stageItem.hangerIncluded ? "none" : "wood";
   const angle = React.useRef({ value: 0, target: 0, velocity: 0, raf: 0, last: 0, dragging: false, startX: 0, startAngle: 0 });
   const closing = React.useRef(false);
   const sourceRef = React.useRef(source); sourceRef.current = source;
@@ -1296,9 +1300,9 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
         <div ref={spinRef} data-sf-spin className="absolute inset-0 [transform-style:preserve-3d]">
           {(hasBack ? (["front", "back"] as const) : (["front"] as const)).map((face) => (
             <div key={face} data-sf-inspect-face={face} className="absolute inset-0 [backface-visibility:hidden]" style={{ transform: face === "back" ? "rotateY(180deg)" : undefined, ["--garment-color" as string]: color, ["--garment-under" as string]: mix(color, -0.42) }}>
-              <Hanger uid={uid} side={face} kind={stageItem.image ? null : kind} material={hanger} />
+              <Hanger uid={uid} side={face} kind={stageItem.image ? null : kind} material={stageHanger} />
               {stageItem.image
-                ? <Photo src={(face === "back" ? stageItem.backImage : undefined) ?? stageItem.image} alt={face === "front" ? item.name : ""} full={hanger === "none"} />
+                ? <Photo src={(face === "back" ? stageItem.backImage : undefined) ?? stageItem.image} alt={face === "front" ? item.name : ""} full={stageHanger === "none"} />
                 : inspectionMedia ? <p className="absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">Foto indisponível</p> : <Fabric uid={uid} kind={kind} side={face} color={color} trim={trim} />}
             </div>
           ))}
@@ -1361,3 +1365,4 @@ export function StandaloneGarmentDetail({item,portalStyle,hanger,renderDetail,on
 }
 
 export default ClothingRailHero;
+

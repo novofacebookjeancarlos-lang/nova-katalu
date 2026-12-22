@@ -43,7 +43,7 @@ export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,car
  const showRail=!query&&!category&&featured.length>0;
  const showLookbook=showEditorial&&!query&&!category;
  // A changed private image must remount preview resolution rather than reuse a revoked blob URL.
- const railKey=JSON.stringify(featured.map(p=>[p.id,...(preview?productPhotoSources(p):[])]));
+ const railKey=JSON.stringify(featured.map(p=>[p.id,...(preview?[...productPhotoSources(p),p.rail_views]:[])]));
  return <div className={demo?"pm-store pm-norte-store":"pm-store"} style={style} data-button-style={theme.buttonStyle} data-radius={theme.radius}>
  {settings?.announcement&&<div className="pm-announcement">{settings.announcement}</div>}
  <StudioHeader name={theme.name} logo={theme.logo} count={cartCount} onBag={purchase.showAddButton?onOpenBag:undefined} home={home} collectionId={id} editorial={showLookbook} railVisible={showRail&&!preview} detail={Boolean(product)} preview={preview} demo={demo} portalStyle={style}/>
@@ -58,4 +58,5 @@ export function PremiumMenswear({catalog,productId,onAdd,onAddMany,onOpenBag,car
  {showLookbook&&!product?<NorteFooter collectionId={id}/>:<MenswearFooter catalog={catalog}/>}
  </div>;
 }
+
 
