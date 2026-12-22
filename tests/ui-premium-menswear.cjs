@@ -48,17 +48,18 @@ async function views(page,width){
  await dialog.waitFor({state:"hidden"});
  assert.notEqual(await page.evaluate(()=>document.body.style.overflow),"hidden");
  await page.locator("#pm-statement").scrollIntoViewIfNeeded();
- await page.waitForFunction(()=>document.querySelector(".pm-norte-intro [data-sf-reveal]").getAttribute("data-sf-reveal")==="true");
+ await page.waitForFunction(()=>{const el=document.querySelector(".pm-norte-intro [data-sf-reveal]");return el?.getAttribute("data-sf-reveal")==="true"&&Number(getComputedStyle(el).opacity)>.999;});
  await page.screenshot({path:path.join(dir,`scroll-${width}.png`)});
- await page.locator(".pm-products").scrollIntoViewIfNeeded();
- await page.waitForFunction(()=>document.querySelector(".pm-card[data-sf-reveal]")?.getAttribute("data-sf-reveal")==="true");
+ await page.locator(".pm-products").evaluate(el=>el.scrollIntoView({block:"start",behavior:"instant"}));
+ await page.waitForFunction(()=>{const el=document.querySelector(".pm-card[data-sf-reveal]"),img=el?.querySelector("img");return el?.getAttribute("data-sf-reveal")==="true"&&Number(getComputedStyle(el).opacity)>.999&&img?.complete&&img.naturalWidth>0;});
  await page.screenshot({path:path.join(dir,`colecao-${width}.png`)});
  await page.locator("#pm-lookbook-title").scrollIntoViewIfNeeded();
+ await page.waitForFunction(()=>{const el=document.querySelector(".pm-norte-look-head");return el?.getAttribute("data-sf-reveal")==="true"&&Number(getComputedStyle(el).opacity)>.999;});
  await page.screenshot({path:path.join(dir,`lookbook-${width}.png`)});
  // Choose color and size in the lifted screen, without opening a second page.
  await garments.nth(0).focus();
  await page.keyboard.press("Enter");
- const tee=page.locator('.pm-stillform-portal [role="dialog"]');
+ const tee=page.locator('.pm-stillform-portal:not(.pm-sf-menu-portal) [role="dialog"]');
  await tee.waitFor();
  await tee.getByRole("button",{name:"Cor: Preto",exact:true}).click();
  await tee.getByRole("button",{name:"M",exact:true}).click();
@@ -68,6 +69,7 @@ async function views(page,width){
  assert((await tee.locator('[data-sf-inspect-face="back"] img').getAttribute("src")).endsWith("black-back.webp"));
  assert(page.url().endsWith("/loja/~premium-masculino"));
  await tee.getByRole("button",{name:"Aumentar quantidade"}).click();
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
  assert.equal(await tee.getByRole("spinbutton",{name:"Quantidade"}).inputValue(),"2");
  await page.screenshot({path:path.join(dir,`compra-${width}.png`)});
  await tee.getByRole("button",{name:/Adicionar à sacola/}).click();
@@ -76,6 +78,7 @@ async function views(page,width){
  await tee.waitFor({state:"hidden"});
  assert.match(await bag.innerText(),/Preto\s*\/\s*M/);
  assert.match(await bag.innerText(),/Camiseta Heavyweight/);
+ assert.match(await bag.innerText(),/2 itens/);
  await page.screenshot({path:path.join(dir,`sacola-${width}.png`)});
  await page.goto(base+"/loja/~premium-masculino/produto/premium-demo-2",{waitUntil:"domcontentloaded"});
  const direct=page.getByRole("dialog",{name:"Camisa Oxford — azul-claro"});
