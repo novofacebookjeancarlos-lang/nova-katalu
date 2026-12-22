@@ -19,7 +19,7 @@ export function Storefront(props: StorefrontProps) {
   const resolved={...props,catalog};
   const content=layout==="vitrine2"?<VitrineHome key={catalog.slug} {...resolved}/>:<div data-layout-boundary={layout}>
     {layout==="premium-masculino"?<PremiumMenswear key={catalog.slug} {...resolved}/>:layout==="colecoes"?<SegmentedStorefront key={catalog.slug} {...resolved}/>:<ClassicStorefront key={catalog.slug} {...resolved}/>}
-    <StoreFooter catalog={catalog} preview={props.preview}/>
+    {layout!=="premium-masculino"&&<StoreFooter catalog={catalog} preview={props.preview}/>}
   </div>;
   const css=catalogBuilderCSS(builder,layout,instance);
   return builder?<div data-builder-instance={instance} style={{containerType:"inline-size",containerName:instance,minWidth:0,width:"100%"}}><style>{css}</style>{content}</div>:content;

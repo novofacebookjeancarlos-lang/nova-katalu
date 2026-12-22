@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — correção do expositor premium após teste do proprietário
+
+- Causa: demo vazia e título ocupando o primeiro quadro. Seis produtos fictícios com imagens originais geradas e recortadas para o piloto; tamanhos e preços demonstrativos, sem gravação em lojas de clientes. Expositor no primeiro quadro com peça central, arraste, setas, preço e abertura de detalhes; cabeçalho compacto e rodapé próprio sem selos decorativos. Somente premium, sem mudança em banco, checkout ou layouts anteriores. Testes direcionados 15/15; visual em produção a conferir.
+
 ## 22/12/2026 — autorização de publicação para teste do premium masculino
 
 - Proprietário autorizou publicação incremental do piloto. Corrigido o inventário append-only das seis migrações faltantes (cinco preexistentes e premium), hashes verificados; sem modificar SQL histórico. O teste de lifecycle que falhava por inventário passou juntamente aos três testes do piloto. Replay isolado PGlite das definições reais das funções (somente metadados do banco) executou a migração: 8 combinações de layout/modo e fallback aprovados, ACL e security definer das duas funções de mídia preservados. Não é prova de replay PG17 integral nem homologação visual. CI inicial: arquitetura, typecheck, Gitleaks e checkout transparente aprovados; Semgrep apontou sete declarações privilegiadas herdadas (arquivos de 16/12, sem novas ocorrências no piloto). Manter gates oficiais, release e healthcheck; não alterar permissões ou dados de lojas. 
