@@ -1322,11 +1322,11 @@ function Detail({ uid, portalStyle, item, index, total, hanger, labels, reduced,
     <div data-layout-boundary="premium-masculino" className="pm-stillform-portal" style={portalStyle}>
     <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-50 flex justify-center overflow-y-auto overscroll-contain px-5 pb-8 pt-6 text-foreground md:p-6" onKeyDown={onKeyDown}>
       <div aria-hidden="true" className={`fixed inset-0 bg-background/90 backdrop-blur-xl transition-opacity duration-300 motion-reduce:transition-none ${shown ? "opacity-100" : "opacity-0"}`} onClick={dismiss} />
-      <button ref={closeRef} type="button" onClick={dismiss} className={`fixed right-4 top-4 z-10 inline-flex items-center gap-2 rounded-full bg-background/80 px-3.5 py-2 text-xs font-medium tracking-wide text-muted-foreground backdrop-blur-md outline-none transition-[opacity,color] duration-300 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${shown ? "opacity-100" : "opacity-0"}`}>
+      <button ref={closeRef} type="button" onClick={dismiss} className={`pm-inspect-close fixed right-4 top-4 z-10 inline-flex items-center gap-2 rounded-full bg-background/80 px-3.5 py-2 text-xs font-medium tracking-wide text-muted-foreground backdrop-blur-md outline-none transition-[opacity,color] duration-300 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ${shown ? "opacity-100" : "opacity-0"}`}>
         {labels.close}
         <svg aria-hidden="true" viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M3 3l10 10M13 3L3 13" /></svg>
       </button>
-      <div className="relative my-auto grid w-full max-w-5xl items-center gap-5 pt-8 md:gap-10 md:pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      <div className="pm-inspect-layout relative my-auto grid w-full max-w-5xl items-center gap-5 pt-8 md:gap-10 md:pt-10 md:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         {stage}
         <div className={`flex flex-col gap-4 text-center transition-[opacity,transform] delay-150 duration-500 motion-reduce:transition-none md:text-left ${shown ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}>
           {renderDetail ? <DetailSlot render={renderDetail} item={item} context={{ titleId, index, total, hasBack, side, turnTo, close: dismiss, setMedia }} /> : (

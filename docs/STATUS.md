@@ -1,5 +1,10 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — Cards e detalhe streetwear do Premium Masculino
+
+- Refinamento visual de coleção, seleção na arara e detalhe (UI-ACTION-01, DAD-07, LAY-01/02, SEG-16, ARQ-01/02). Fotos continuam sem superfície quadrada, com frente/costas real e navegação/links individuais preservados. Nova hierarquia tipográfica, área de informações com contraste e CTA, cores/tamanhos reais reutilizados na grade e arara, desconto percentual calculado pela mesma autoridade de preço e apenas quando promoção permitida. Descrição completa no detalhe, depois das ações de compra, sem dados inventados; variantes/quantidade/estoque e handlers canônicos intactos. Cores derivadas dos tokens de personalização --shop-* e estados acessíveis. Sem alterações no banco, outros layouts ou sistema administrativo.
+- Decisão operacional em AGENTS: não rodar suíte geral, Playwright ou auditoria visual automatizada como condição de release. Revisão estática e gates essenciais da publicação; não declarar validação visual não realizada.
+
 ## 22/12/2026 — Filtro instantâneo da arara e endereço do produto
 
 - Layout Moda masculina (Premium Masculino), DAD-07, SEG-16, ARQ-01/02: menu superior independente, sem o loader de rota nem a animação de entrada escalonada nas trocas; filtros locais sobre a janela pública completa e consulta paginada em segundo plano quando incompleta. Menu inferior filtra a coleção localmente, com a mesma autoridade pública. Link de produto da arara usa a rota canônica, tal como a grade; detalhes e compra permanecem nos componentes existentes, com fechamento para a origem quando aberto na sessão. Links diretos continuam passando pela projeção pública. Sem alteração de schema, dados, preços, estoque, checkout, seletor visual ou demais layouts.

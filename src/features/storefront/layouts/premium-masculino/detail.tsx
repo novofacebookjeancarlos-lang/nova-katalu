@@ -1,12 +1,12 @@
 import {useEffect,type CSSProperties} from "react";
 import {useRouterState} from "@tanstack/react-router";
-import {ShoppingBag,Minus,Plus} from "lucide-react";
+import {ShoppingBag,Minus,Plus,Check,RotateCw,ArrowUpRight} from "lucide-react";
 import type {Catalog,Product} from "../../../../lib/catalog";
 import {money} from "../../../../lib/brand";
 import type {StorefrontProps} from "../../shared/contracts";
 import type {StorefrontSettings} from "../../config/defaults";
 import {useProductDetailState} from "../../shared/product-detail-state";
-import {displayPriceFacts,variantUnitPrice} from "../../shared/display-price";
+import {discountFacts,displayPriceFacts,variantUnitPrice} from "../../shared/display-price";
 import {productInquiry} from "../../shared/contact";
 import {usePrivatePreviewState} from "../../../security-foundation/private-preview-state";
 import {publicMediaPath} from "../../../security-foundation/private-preview-path";
@@ -16,7 +16,13 @@ import {StandaloneGarmentDetail,type RailGarment,type RailDetailContext} from ".
 
 export function Price({product,settings,exact}:{product:Product;settings?:StorefrontSettings;exact?:number|null}){
  const p=displayPriceFacts(product,settings,exact);
- return p?<div className="pm-price" data-promotion={p.promotion}>{p.promotion&&<del>{money(product.price_cents!)}</del>}<strong>{money(p.shown)}{p.pix>0?" no Pix":""}</strong>{p.pix>0&&<small>{money(p.amount)} no cartão</small>}{p.installments>1&&<small>Até {p.installments}x no cartão</small>}</div>:null;
+ if(!p)return null;
+ const discount=discountFacts(product.price_cents,p.amount,p.promotion);
+ return <div className="pm-price" data-promotion={p.promotion}>
+  {p.promotion&&<div className="pm-price-before"><del>{money(product.price_cents!)}</del><span className="pm-price-discount">{discount.percent>0?"−"+discount.percent+"%":"Oferta"}</span></div>}
+  <strong>{money(p.shown)}{p.pix>0&&<span className="pm-price-method"> no Pix</span>}</strong>
+  {p.pix>0&&<small>{money(p.amount)} no cartão</small>}{p.installments>1&&<small>Até {p.installments}x no cartão</small>}
+ </div>;
 }
 
 export function garment(product:Product):RailGarment{
@@ -32,14 +38,15 @@ function VariantChoices({state}:{state:State}){
   <legend>{group.key}{group.key==="Cor"&&group.chosen&&<span> · {group.chosen}</span>}</legend>
   <div className={group.key==="Cor"?"pm-buy-colors":"pm-buy-sizes"}>
    {group.values.map(v=><button key={v.value} type="button" aria-label={group.key==="Cor"?"Cor: "+v.value:undefined} aria-pressed={v.selected} disabled={!v.nextId} onClick={()=>v.nextId&&state.selectVariant(v.nextId)}>
-    {group.key==="Cor"&&v.swatch?<span aria-hidden="true" className="pm-color-sample" style={{backgroundColor:v.swatch}}/>:v.value}
+    {group.key==="Cor"&&v.swatch&&<span aria-hidden="true" className="pm-color-sample" style={{backgroundColor:v.swatch}}/>}
+    <span>{v.value}</span>{group.key==="Cor"&&v.selected&&<Check size={15} aria-hidden="true"/>}
    </button>)}
   </div>
  </fieldset>)}</div>;
 }
 function PhotoChoices({state,context,angleMedia}:{state:State;context:RailDetailContext;angleMedia:boolean}){
- if(angleMedia&&context.hasBack)return <div role="group" aria-label="Vistas da peça" className="flex gap-6 pm-sf-views">
-  {(["front","back"] as const).map(face=><button key={face} type="button" aria-pressed={context.side===face} onClick={()=>context.turnTo(face)} className="pm-sf-label">{face==="front"?"Frente":"Costas"}</button>)}
+ if(angleMedia&&context.hasBack)return <div role="group" aria-label="Vistas da peça" className="pm-sf-views pm-purchase-views">
+  {(["front","back"] as const).map(face=><button key={face} type="button" aria-pressed={context.side===face} onClick={()=>context.turnTo(face)} className="pm-view-choice">{face==="back"&&<RotateCw size={16} aria-hidden="true"/>}{face==="front"?"Frente":"Costas"}</button>)}
  </div>;
  if(!angleMedia&&state.photos.length>1)return <div className="pm-purchase-photos" role="group" aria-label="Fotos do produto">{state.photos.map((src,i)=><button type="button" key={src} aria-label={"Ver foto "+(i+1)} aria-pressed={state.active===src} onClick={()=>state.setPhoto(src)}><ProductImage src={src} alt=""/></button>)}</div>;
  return null;
@@ -70,19 +77,19 @@ export function PurchasePanel({catalog,product,pricing,phone,onAdd,onAddMany,con
  }
  return <div className="pm-purchase" data-store-detail>
   <div className="pm-purchase-title">
-   <p className="pm-sf-label text-muted-foreground">{product.category||"Coleção"}{fromRail?" · "+(context.index+1)+" de "+context.total:""}</p>
+   {product.category&&<p className="pm-purchase-category">{product.category}{fromRail?" · "+(context.index+1)+" de "+context.total:""}</p>}
    <h1 id={context.titleId}>{title}</h1>
    <Price product={product} settings={pricing} exact={variantUnitPrice(product,state.variant)}/>
   </div>
-  {product.description&&<p className="pm-purchase-description text-muted-foreground">{product.description}</p>}
   <PhotoChoices state={state} context={context} angleMedia={media.angleMedia}/>
   <VariantChoices state={state}/>
   {(canAdd||contact)&&<><div className="pm-buy-row">
    <div className="pm-quantity"><button type="button" aria-label="Diminuir quantidade" disabled={state.quantity<=1} onClick={()=>state.changeQuantity(-1)}><Minus size={15}/></button><input type="number" inputMode="numeric" aria-label="Quantidade" min={1} max={state.quantityInputMax} value={state.quantityInput} placeholder="1" onChange={e=>state.editQuantity(e.target.value)}/><button type="button" aria-label="Aumentar quantidade" disabled={state.quantity>=state.quantityLimit} onClick={()=>state.changeQuantity(1)}><Plus size={15}/></button></div>
-   <p role="status" className="pm-stock">{state.stock>0?"Disponível":"Esgotado"}</p>
+   <p role="status" className="pm-stock" data-in-stock={state.stock>0}>{state.stock>0?"Disponível":"Esgotado"}</p>
   </div>
-  {canAdd&&<button type="button" className="pm-sf-action pm-add-to-bag" disabled={!state.stock||!state.variant} onClick={add}><ShoppingBag size={18}/>{catalog.theme.settings?.addLabel||"Adicionar à sacola"}</button>}
-  {contact&&<a className="pm-sf-action pm-add-to-bag" href={contact} target="_blank" rel="noopener noreferrer">Consultar produto</a>}</>}
+  {canAdd&&<button type="button" className="pm-sf-action pm-add-to-bag" disabled={!state.stock||!state.variant} onClick={add}><ShoppingBag size={20} aria-hidden="true"/><span>{catalog.theme.settings?.addLabel||"Adicionar à sacola"}</span><ArrowUpRight className="pm-purchase-arrow" size={18} aria-hidden="true"/></button>}
+  {contact&&<a className={canAdd?"pm-sf-action pm-add-to-bag pm-contact-action":"pm-sf-action pm-add-to-bag"} href={contact} target="_blank" rel="noopener noreferrer"><span>Consultar produto</span><ArrowUpRight size={18} aria-hidden="true"/></a>}</>}
+  {product.description&&<section className="pm-purchase-facts"><h2>Detalhes da peça</h2><p className="pm-purchase-description">{product.description}</p></section>}
  </div>;
 }
 
