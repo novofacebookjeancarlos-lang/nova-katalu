@@ -10,7 +10,7 @@ function luminosity(hex) {
     .reduce((n,x,i) => n + x * [.2126,.7152,.0722][i],0);
 }
 test("quatro layouts válidos (três existentes e um premium) e contraste mínimo das cores de lojista", () => {
-  assert.deepEqual(storefrontIds, ["colecoes", "classico", "vitrine2", "premium-masculino"]);
+  assert.deepEqual(storefrontIds, ["colecoes", "classico", "vitrine2", "premium-masculino", "premium-showroom"]);
   for (let i=0;i<=0xffffff;i+=977) {
     const {bg,fg}=readableAccent("#"+i.toString(16).padStart(6,"0"));
     const levels=[luminosity(bg),luminosity(fg)].sort((a,b)=>b-a);

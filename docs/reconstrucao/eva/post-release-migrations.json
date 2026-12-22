@@ -185,6 +185,14 @@
       "requires": [
         "20261222100000_premium_menswear_layout.sql"
       ]
+    },
+    {
+      "file": "20261222140000_premium_showroom_layout.sql",
+      "owner": "eva",
+      "blob": "f7870f385120c440f4168066c3737bdc511530bd",
+      "requires": [
+        "20261222130000_premium_catalog_rail_views.sql"
+      ]
     }
   ]
 }

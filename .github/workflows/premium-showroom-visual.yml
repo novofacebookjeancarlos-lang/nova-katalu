@@ -1,0 +1,49 @@
+name: Premium showroom - homologação visual
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/features/storefront/layouts/premium-showroom/**'
+      - 'src/features/storefront/demo/premium-showroom.ts'
+      - 'public/store-demos/premium-showroom/**'
+      - 'tests/ui-premium-showroom.cjs'
+      - 'tests/premium-showroom.test.mjs'
+      - '.github/workflows/premium-showroom-visual.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'src/features/storefront/layouts/premium-showroom/**'
+      - 'src/features/storefront/demo/premium-showroom.ts'
+      - 'public/store-demos/premium-showroom/**'
+      - 'tests/ui-premium-showroom.cjs'
+      - 'tests/premium-showroom.test.mjs'
+      - '.github/workflows/premium-showroom-visual.yml'
+permissions:
+  contents: read
+jobs:
+  premium:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - run: node --experimental-strip-types --test tests/premium-showroom.test.mjs
+      - run: node --experimental-strip-types --test tests/premium-commerce-integration.test.mjs tests/catalog-import.test.mjs tests/premium-rail-database.test.mjs
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/ui-premium-showroom.cjs
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: premium-showroom-visual
+          path: artifacts/premium-showroom/
+          retention-days: 7
+          if-no-files-found: warn
+
