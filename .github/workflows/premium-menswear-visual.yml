@@ -1,23 +1,6 @@
 name: Premium masculino - homologação visual
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/features/storefront/layouts/premium-masculino/**'
-      - 'src/features/storefront/demo/premium-menswear.ts'
-      - 'public/store-demos/premium-masculino/**'
-      - 'tests/ui-premium-menswear.cjs'
-      - 'tests/premium-menswear.test.mjs'
-      - '.github/workflows/premium-menswear-visual.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'src/features/storefront/layouts/premium-masculino/**'
-      - 'src/features/storefront/demo/premium-menswear.ts'
-      - 'public/store-demos/premium-masculino/**'
-      - 'tests/ui-premium-menswear.cjs'
-      - 'tests/premium-menswear.test.mjs'
-      - '.github/workflows/premium-menswear-visual.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

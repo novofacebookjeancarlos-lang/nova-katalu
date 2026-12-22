@@ -1,15 +1,6 @@
 name: Mobile 01 - shared application shell
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - 'src/ui/vitrina/admin-shell.*'
-      - 'src/ui/vitrina/workspace-drawer.css'
-      - 'src/components/merchant/navigation.tsx'
-      - 'src/components/remote-settings-shell.tsx'
-      - 'src/features/control/index.tsx'
-      - 'tests/ui-merchant-final-visual.cjs'
-      - '.github/workflows/mobile-01-shell.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

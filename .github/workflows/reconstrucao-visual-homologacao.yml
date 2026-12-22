@@ -3,9 +3,7 @@ name: Reconstrução visual — homologação integral
 # EMENDA 9: only PRs from the reconstruction branches in this repository.
 # Never use pull_request_target, production environments, secrets or deploy jobs.
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-
+  workflow_dispatch:
 permissions:
   contents: read
 

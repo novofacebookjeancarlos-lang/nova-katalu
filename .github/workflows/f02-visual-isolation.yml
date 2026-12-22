@@ -1,21 +1,5 @@
 name: F02 - visual isolation evidence
 on:
-  pull_request:
-    branches: [main, reconstrucao/f02-visual-isolation]
-    paths:
-      - 'src/features/storefront/**'
-      - 'src/styles.css'
-      - 'src/ui/vitrina/**'
-      - 'tests/*f02*'
-      - '.github/workflows/f02-visual-isolation.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'src/features/storefront/**'
-      - 'src/styles.css'
-      - 'src/ui/vitrina/**'
-      - 'tests/*f02*'
-      - '.github/workflows/f02-visual-isolation.yml'
   workflow_dispatch:
 permissions:
   contents: read

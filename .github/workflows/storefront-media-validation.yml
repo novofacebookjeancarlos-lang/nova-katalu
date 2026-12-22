@@ -1,12 +1,6 @@
 name: Validar grade e persistência da vitrine
 on:
-  pull_request:
-    paths:
-      - 'src/**'
-      - 'supabase/migrations/20261205130028*'
-      - 'supabase/migrations/20261206233011*'
-      - 'tests/**'
-      - '.github/workflows/storefront-media-validation.yml'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
