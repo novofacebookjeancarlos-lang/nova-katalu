@@ -5,8 +5,8 @@ import { productPhotoSources } from "../../../../lib/product-photo.ts";
 // have no angle metadata yet; do not invent a side or a back for those items.
 export function railMedia(product: Product) {
   const photos = [...new Set(product.photos.filter(src => typeof src === "string" && src.trim()).map(src => src.trim()))];
-  const match = /^\/store-demos\/premium-masculino\/angles\/peca-([0-5])-front\.webp$/.exec(photos[0] ?? "");
-  const prefix = match ? `/store-demos/premium-masculino/angles/peca-${match[1]}` : null;
+  const prefixes = Array.from({ length: 6 }, (_, index) => `/store-demos/premium-masculino/angles/peca-${index}`);
+  const prefix = prefixes.find(candidate => photos[0] === candidate + "-front.webp");
   const side = prefix && photos.includes(prefix + "-side.webp") ? prefix + "-side.webp" : null;
   const back = prefix && photos.includes(prefix + "-back.webp") ? prefix + "-back.webp" : null;
   const sources = photos.length ? photos : productPhotoSources(product);
