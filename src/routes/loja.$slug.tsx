@@ -20,6 +20,7 @@ import { categoryFromSearch } from "../lib/host-routing";
 import { isCatalogUuid, readPublicCatalogWindow, type PublicCatalogWindow } from "../features/storefront/shared/public-catalog-window";
 import { usePublicCatalogListing } from "../features/storefront/shared/use-public-catalog-listing";
 import { usePremiumCollectionWindow } from "../features/storefront/shared/use-premium-collection-window";
+import { clearPremiumVisitCache, peekPremiumBrowseWindow, readPremiumBrowseWindow, seedPremiumBrowseWindow } from "../features/storefront/shared/premium-visit-cache";
 import {normalizePublicCheckoutStatus, unavailableCheckoutStatus} from "../features/storefront-checkout/status-contract";
 
 export const Route = createFileRoute("/loja/$slug")({
@@ -34,9 +35,13 @@ export const Route = createFileRoute("/loja/$slug")({
     try {
       const product = location.pathname.match(/\/produto\/([^/]+)\/?$/)?.[1];
       const requestedProduct = product && isCatalogUuid(product) ? product : undefined;
-      const result = await readPublicCatalogWindow(params.slug,
-        requestedProduct ? { product_ref: requestedProduct } : { category_name: deps.category }, abortController.signal);
-      return result && requestedProduct ? { ...result, requestedProduct } : result;
+      // The parent can reuse the public collection while the child fetches the
+      // canonical detail. Direct product URLs still get a product-only window.
+      const cached = peekPremiumBrowseWindow(params.slug, { category_name: deps.category });
+      if (cached) return cached;
+      if (!requestedProduct) return await readPremiumBrowseWindow(params.slug, { category_name: deps.category }, abortController.signal);
+      const result = await readPublicCatalogWindow(params.slug, { product_ref: requestedProduct }, abortController.signal);
+      return result ? { ...result, requestedProduct } : result;
     } catch {
       throw new Error("Não foi possível carregar a loja.");
     }
@@ -59,6 +64,13 @@ export const Route = createFileRoute("/loja/$slug")({
 
 function Shop() {
   const router = useRouter();
+  const catalog = Route.useLoaderData();
+  const category = categoryFromSearch(Route.useSearch().categoria);
+  const premiumSlug = catalog?.theme.layoutId === "premium-masculino" ? catalog.slug : undefined;
+  useEffect(() => {
+    if (catalog) seedPremiumBrowseWindow(catalog, category);
+  }, [catalog, category]);
+  useEffect(() => () => { if (premiumSlug) clearPremiumVisitCache(premiumSlug); }, [premiumSlug]);
   useEffect(() => {
     // A storefront already open in a tab should pick up newly published
     // logo, banners and theme on return, without constant database polling.
@@ -66,6 +78,7 @@ function Shop() {
     const revalidateOnReturn = () => {
       if (document.visibilityState !== "visible" || Date.now() - lastRefresh < 5_000) return;
       lastRefresh = Date.now();
+      if (premiumSlug) clearPremiumVisitCache(premiumSlug);
       void router.invalidate().catch(() => { /* Loader error boundary handles failed refreshes. */ });
     };
     window.addEventListener("focus", revalidateOnReturn);
@@ -74,9 +87,7 @@ function Shop() {
       window.removeEventListener("focus", revalidateOnReturn);
       document.removeEventListener("visibilitychange", revalidateOnReturn);
     };
-  }, [router]);
-  const catalog = Route.useLoaderData();
-  const category = categoryFromSearch(Route.useSearch().categoria);
+  }, [router, premiumSlug]);
   const child = useMatch({ from: "/loja/$slug/produto/$product", shouldThrow: false });
   if (!catalog) return <main className="shell"><BrandLink /><h1>Loja indisponível</h1></main>;
   return <ShopContent key={catalog.id+":"+catalog.slug} initial={catalog} category={category}

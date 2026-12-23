@@ -1,5 +1,9 @@
 # STATUS — Nova Katáluu
 
+## 22/12/2026 — Moda: cache de navegação durante a visita
+
+- DAD-07, SEG-16, LAY-01/02: cache em memória do navegador com até 64 janelas públicas de coleção, categoria, pesquisa e paginação, compartilhado entre arara e grade e deduplicando requisições simultâneas. A resposta SSR é reaproveitada pelas rotas seguintes; somente janelas do Premium Masculino entram no cache. Descartado ao sair da loja ou na revalidação de foco já existente; nenhuma persistência no servidor, sessão compartilhada, preview privado, estoque de detalhe, restauração de sacola ou checkout. Recursos ainda não consultados carregam sob demanda, sem baixar todo o catálogo de uma vez. Sem alterações de banco, R2, preços ou pagamentos, sem testes gerais/Playwright por determinação vigente. Tempo de navegação não medido em navegador.
+
 ## 22/12/2026 — Moda: preservar a home na navegação de produto
 
 - DAD-07, SEG-16, LAY-01/02: investigação estática do print com `Buscando peças…` e arara ausente identificou resultado `requestedProduct` bloqueando consultas da coleção, substituição dos cards ocultos pelo produto e reinício de paginação na troca de rota. Janela da coleção preservada por sessão de loja, aquecimento em segundo plano em link direto, estados de erro/tentativa e dados independentes para grade/arara; fecha a inspeção imediatamente quando a coleção está disponível enquanto a URL retorna. Paginação e imagens não são descartadas por entrar no detalhe; mantém preço/estoque de detalhe, autorização pública, sacola e checkout canônicos. Sem alterações de banco, mídia, outros layouts ou regras comerciais. Revisão estática; sem suíte geral/Playwright conforme autorização vigente, nem medição de tempo real em navegador.

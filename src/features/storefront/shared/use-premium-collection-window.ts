@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { readPublicCatalogWindow, type PublicCatalogWindow } from "./public-catalog-window";
+import type { PublicCatalogWindow } from "./public-catalog-window";
+import { readPremiumBrowseWindow } from "./premium-visit-cache";
 
 type CollectionWindow = { initial: PublicCatalogWindow; category: string };
 
@@ -27,7 +28,7 @@ export function usePremiumCollectionWindow(initial: PublicCatalogWindow, categor
     if (!missing) return;
     const controller = new AbortController();
     setFailed(false);
-    void readPublicCatalogWindow(initial.slug, { category_name: "" }, controller.signal)
+    void readPremiumBrowseWindow(initial.slug, { category_name: "" }, controller.signal)
       .then(data => {
         if (controller.signal.aborted) return;
         if (!data || data.id !== initial.id || data.requestedProduct) { setFailed(true); return; }

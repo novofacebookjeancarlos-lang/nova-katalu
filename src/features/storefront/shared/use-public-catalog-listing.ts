@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { subcategoryKey } from "./subcategory-key";
+import { peekPremiumBrowseWindow, readPremiumBrowseWindow } from "./premium-visit-cache";
 import { isCatalogUuid, publicCatalogPageSize, readPublicCatalogWindow, type PublicCatalogWindow } from "./public-catalog-window";
 
 export type PublicListingControls = {
@@ -28,8 +29,11 @@ export function usePublicCatalogListing(initial: PublicCatalogWindow, category: 
   const paged = typeof initial.hasMore === "boolean";
   const phrase = favorites ? "" : query.trim().slice(0, 100);
   const key = JSON.stringify([category, phrase, favorites]);
-  const matching = pages?.key === key && pages.initial === initial ? pages.data : undefined;
   const starting = !phrase && category === initialCategory && !favorites;
+  const cachedFirst = localCategories && !favorites && !starting && next === 0
+    ? peekPremiumBrowseWindow(initial.slug, { category_name: category, phrase }) : undefined;
+  const matching = pages?.key === key && pages.initial === initial ? pages.data
+    : cachedFirst?.id === initial.id ? cachedFirst : undefined;
   // A complete public window can be filtered immediately without another request.
   const local = localCategories && paged && !initial.hasMore && !initial.requestedProduct &&
     !phrase && !favorites && (!initialCategory || category === initialCategory);
@@ -50,7 +54,9 @@ export function usePublicCatalogListing(initial: PublicCatalogWindow, category: 
     const timer = setTimeout(() => {
       async function load() {
         const filters = { category_name: category, phrase, page_offset: next };
-        if (!favorites) return readPublicCatalogWindow(initial.slug, filters, controller.signal);
+        if (!favorites) return localCategories
+          ? readPremiumBrowseWindow(initial.slug, filters, controller.signal)
+          : readPublicCatalogWindow(initial.slug, filters, controller.signal);
         const selected = favorites.filter(isCatalogUuid);
         const windows = [];
         for (let offset = 0; offset < selected.length; offset += 50) {
@@ -76,7 +82,7 @@ export function usePublicCatalogListing(initial: PublicCatalogWindow, category: 
       });
     }, phrase && !next ? 250 : 0);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [initial, category, detail, starting, paged, key, phrase, favorites, next, revision, local]);
+  }, [initial, category, detail, starting, paged, key, phrase, favorites, next, revision, local, localCategories]);
 
   function search(value: string) { setQuery(value); setNext(0); }
   const showFavorites = useCallback((ids: string[] | undefined) => { setFavorites(ids); setNext(0); }, []);
@@ -84,7 +90,7 @@ export function usePublicCatalogListing(initial: PublicCatalogWindow, category: 
   useEffect(() => { setNext(0); }, [initial, category]);
   return {
     listing, paged, query, setQuery: search, setFavorites: showFavorites,
-    loading: !local && (loading || (paged && !detail && !starting && !matching && !failed)), failed, unavailable: unavailableFor === initial, retry: () => setRevision(n => n + 1),
+    loading: !local && (loading && !cachedFirst || (paged && !detail && !starting && !matching && !failed)), failed, unavailable: unavailableFor === initial, retry: () => setRevision(n => n + 1),
     loadMore: () => setNext(offset => offset + publicCatalogPageSize),
   };
 }
