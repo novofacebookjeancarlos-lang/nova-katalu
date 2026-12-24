@@ -1,6 +1,7 @@
 import { useId } from "react";
 // Eager renderers keep their scoped CSS in the SSR route dependency graph.
 // Rendering no longer suspends after the catalogue loader has resolved.
+import { BeautyStorefront } from "./layouts/premium-beauty/storefront";
 import { PremiumShowroom } from "./layouts/premium-showroom/storefront";
 import { PremiumMenswear } from "./layouts/premium-masculino/storefront";
 import { ClassicStorefront } from "./layouts/classico/storefront";
@@ -19,7 +20,7 @@ export function Storefront(props: StorefrontProps) {
   const catalog={...props.catalog,theme:builderTheme(props.catalog.theme,props.catalog.sales_mode)};
   const resolved={...props,catalog};
   const content=layout==="vitrine2"?<VitrineHome key={catalog.slug} {...resolved}/>:<div data-layout-boundary={layout}>
-    {layout==="premium-showroom"?<PremiumShowroom key={catalog.slug} {...resolved}/>:layout==="premium-masculino"?<PremiumMenswear key={catalog.slug} {...resolved}/>:layout==="colecoes"?<SegmentedStorefront key={catalog.slug} {...resolved}/>:<ClassicStorefront key={catalog.slug} {...resolved}/>}
+    {layout==="premium-perfumaria"||layout==="premium-cosmeticos"?<BeautyStorefront key={catalog.slug} {...resolved}/>:layout==="premium-showroom"?<PremiumShowroom key={catalog.slug} {...resolved}/>:layout==="premium-masculino"?<PremiumMenswear key={catalog.slug} {...resolved}/>:layout==="colecoes"?<SegmentedStorefront key={catalog.slug} {...resolved}/>:<ClassicStorefront key={catalog.slug} {...resolved}/>}
     {layout!=="premium-masculino"&&layout!=="premium-showroom"&&<StoreFooter catalog={catalog} preview={props.preview}/>}
   </div>;
   const css=catalogBuilderCSS(builder,layout,instance);

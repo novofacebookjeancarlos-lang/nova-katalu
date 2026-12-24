@@ -1,5 +1,6 @@
 import { defaultTheme, type Catalog, type SalesMode } from "../../../lib/catalog";
 
+import { beautyDemo } from "./beauty";
 import { premiumShowroomDemo } from "./premium-showroom";
 import { footballDemo } from "./football";
 import { premiumMenswearDemo } from "./premium-menswear";
@@ -30,6 +31,8 @@ export const storeDemos: Demo[] = [
 ];
 
 const demoDescriptions: Record<LayoutId, string[]> = {
+  "premium-cosmeticos": [],
+  "premium-perfumaria": [],
   "premium-showroom": [],
   "premium-masculino": [],
   vitrine2: Array(4).fill("Escolha a numeração desejada."),
@@ -38,6 +41,8 @@ const demoDescriptions: Record<LayoutId, string[]> = {
 };
 
 export function getStoreDemo(slug: string): Catalog | undefined {
+  if(slug==="~premium-cosmeticos")return beautyDemo("cosmeticos");
+  if(slug==="~premium-perfumaria")return beautyDemo("perfumaria");
   if(slug==="~futebol")return footballDemo();
   if(slug==="~premium-showroom")return premiumShowroomDemo();
   if(slug==="~premium-masculino")return premiumMenswearDemo();

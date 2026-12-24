@@ -28,7 +28,7 @@ test("missing delivery keeps bag available but cannot start payment; shipping re
 });
 
 import {storefrontIds,getThemeId} from "../src/features/storefront/config/defaults.ts";
-test("Vitrine V2, Moda and Catálogo clássico remain available alongside Premium",()=>{assert.deepEqual(storefrontIds,["colecoes","classico","vitrine2","premium-masculino","premium-showroom"]);for(const retired of ["geral","fitness","sneakers","rituais"])assert.equal(getThemeId(retired),"classico");assert.equal(getThemeId("colecoes"),"colecoes");});
+test("Vitrine V2, Moda and Catálogo clássico remain available alongside Premium",()=>{assert.deepEqual(storefrontIds,["colecoes","classico","vitrine2","premium-masculino","premium-showroom","premium-cosmeticos","premium-perfumaria"]);for(const retired of ["geral","fitness","sneakers","rituais"])assert.equal(getThemeId(retired),"classico");assert.equal(getThemeId("colecoes"),"colecoes");});
 
 test("owner-only readiness explains checkout and shipping blockers without changing public status",async()=>{
  const {checkoutDiagnostic}=await import("../src/features/storefront-checkout/availability.server.ts");

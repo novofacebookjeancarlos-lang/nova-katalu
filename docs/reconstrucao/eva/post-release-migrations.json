@@ -201,6 +201,14 @@
       "requires": [
         "20261222140000_premium_showroom_layout.sql"
       ]
+    },
+    {
+      "file": "20261224211500_premium_beauty_layouts.sql",
+      "owner": "eva",
+      "blob": "88cdaf7a547c9fd8b0b42a600cc38710abc26dfe",
+      "requires": [
+        "20261222160000_premium_curation.sql"
+      ]
     }
   ]
 }
