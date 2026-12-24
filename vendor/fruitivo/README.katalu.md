@@ -1,0 +1,3 @@
+# Fruitivo — original upstream preview
+Source: https://github.com/alagappan567/perfume (provided/authorized by store owner).
+The source files under src, package manifests, HTML and Vite configuration are copied unmodified from the upstream download. Production preview is served in an isolated document under public/store-demos/fruitivo to preserve the upstream CSS, animations, sections, fonts and responsive behavior. Build-time changes only namespace file URLs and use high-quality WebP for PNGs; the small separate bridge connects the demo product buttons to Katálu. The upstream marketing text and dummy offers belong to the demonstration, not real merchant stores. Real-store commerce activation remains gated.
