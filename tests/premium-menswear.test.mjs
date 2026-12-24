@@ -6,7 +6,7 @@ import {legacyLayoutIds,premiumLayoutIds,getThemeId,themeNames} from "../src/fea
 import {railStep,railImpulse,swingFrames} from "../src/features/storefront/layouts/premium-masculino/rail-physics.ts";
 test("Premium is opt-in; legacy identities and default are unchanged",()=>{
  assert.deepEqual(legacyLayoutIds,["colecoes","classico","vitrine2"]);
- assert.deepEqual(premiumLayoutIds,["premium-masculino","premium-showroom"]);
+ assert.deepEqual(premiumLayoutIds,["premium-masculino","premium-showroom","premium-cosmeticos","premium-perfumaria"]);
  for(const id of [...legacyLayoutIds,...premiumLayoutIds]) assert.equal(getThemeId(id),id);
  assert.equal(getThemeId(undefined),"classico");
  assert.equal(getThemeId("unknown"),"classico");

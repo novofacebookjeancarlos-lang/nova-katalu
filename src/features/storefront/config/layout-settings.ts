@@ -52,6 +52,8 @@ export const sectionNames: Record<SectionId, string> = {
 };
 
 export const layoutSettings: Record<LayoutId, { columns: number; max: number; sections: SectionId[]; bag: "side" | "page" | "bottom" }> = {
+  "premium-cosmeticos": { columns: 3, max: 5, sections: ["banner","categories","products"], bag: "side" },
+  "premium-perfumaria": { columns: 4, max: 5, sections: ["banner","categories","products"], bag: "side" },
   "premium-showroom": { columns: 3, max: 5, sections: ["banner","categories","products"], bag: "side" },
   "premium-masculino": { columns: 3, max: 5, sections: ["banner","categories","products"], bag: "side" },
   colecoes: { columns: 3, max: 5, sections: ["banner", "categories", "products"], bag: "page" },

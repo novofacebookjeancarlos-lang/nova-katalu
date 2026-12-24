@@ -4,7 +4,8 @@ import collections from "./critical-colecoes.css?url";
 import v2 from "./critical-vitrine2.css?url";
 import premium from "./critical-premium-masculino.css?url";
 import showroom from "../layouts/premium-showroom/showroom.css?url";
-const assets={"premium-showroom":showroom,"premium-masculino":premium,classico:classic,colecoes:collections,vitrine2:v2};
+import beauty from "./critical-beauty.css?url";
+const assets={"premium-cosmeticos":beauty,"premium-perfumaria":beauty,"premium-showroom":showroom,"premium-masculino":premium,classico:classic,colecoes:collections,vitrine2:v2};
 /** Explicit render-blocking layout CSS in the public route head, selected from
  * the actual loader theme. The same files remain scoped for live previews. */
 export function storefrontCriticalLinks(layout:unknown){

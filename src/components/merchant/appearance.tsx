@@ -7,6 +7,7 @@ import { StorefrontTypePicker } from "./storefront-type-picker";
 import { StorefrontPreview } from "./storefront-preview";
 import { getStoreDemo } from "../../features/storefront/demo/catalogs";
 import { PremiumHomeEditor, PremiumCategoriesEditor } from "./premium-curation-editor";
+import { isPremiumLayout } from "../../features/storefront/config/premium-curation";
 import { ThemePicker } from "./theme-picker";
 import { StorefrontSettingsEditor } from "./storefront-settings";
 import { useState, useRef, useEffect, type ReactNode } from "react";
@@ -43,7 +44,7 @@ export function Appearance({db,catalog,categories=[],refresh=async()=>{},update,
 }){
  const {theme}=catalog;
  const isCatalog=catalog.sales_mode!=="storefront";
- const premium=theme.layoutId==="premium-masculino"||theme.layoutId==="premium-showroom";
+ const premium=isPremiumLayout(theme.layoutId);
  const effectiveTheme=builderTheme(theme,catalog.sales_mode);
  const updateAppearance=(values:Partial<Theme>)=>{if(!isCatalog){update(values);return;}const current=theme.settingsByLayout?.[theme.layoutId]?.builder??{};const patch:BuilderAppearance={...current.appearance};if(values.font!==undefined)patch.font=values.font;if(values.radius!==undefined)patch.radius=values.radius;if(values.buttonStyle!==undefined)patch.buttonStyle=values.buttonStyle;updateLayout(theme.layoutId,{builder:{...current,appearance:patch}});};
  const [loaded,setLoaded]=useState(false);

@@ -1,0 +1,76 @@
+/* Public layout only: cosmetic and perfume share catalogue geometry, not identity. */
+.beauty-store{container-type:inline-size;container-name:beauty;background:var(--shop-background,#fbf7f3);color:var(--shop-on-background,#2a1719);font-family:var(--beauty-font,Arial),sans-serif;min-width:0}
+.beauty-store button{font:inherit;cursor:pointer}
+.beauty-store button:focus-visible,.beauty-store a:focus-visible,.beauty-store input:focus-visible{outline:3px solid var(--shop-primary,#7b293f);outline-offset:3px}
+.beauty-announcement{text-align:center;padding:8px 16px;background:var(--shop-primary,#7b293f);color:var(--shop-on-primary,#fff);margin:0;font-size:13px}
+.beauty-header{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 5%;background:var(--shop-background,#fbf7f3);border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.beauty-brand{display:flex;align-items:center;min-height:44px;min-width:0;max-width:45%;background:none;border:0;color:inherit;text-decoration:none;font:400 clamp(25px,3cqi,40px)/1 var(--beauty-heading,Georgia),serif;letter-spacing:.07em}
+.beauty-brand img{max-width:190px;width:auto;height:58px;object-fit:contain}
+.beauty-search{display:flex;align-items:center;gap:10px;max-width:320px;flex:1;border-bottom:1px solid currentColor;min-height:44px}
+.beauty-search input{font:inherit;min-width:0;width:100%;border:0;background:transparent;color:inherit;outline-offset:0}
+.beauty-bag{display:flex;align-items:center;gap:8px;min-height:44px;padding:9px 18px;border:1px solid currentColor;background:transparent;border-radius:30px;color:inherit;white-space:nowrap}
+.beauty-store h1,.beauty-store h2,.beauty-store h3{font-family:var(--beauty-heading,Georgia),serif;margin:0;line-height:1.06;font-weight:400}
+.beauty-cosmetic-hero{display:grid;grid-template-columns:44% 56%;min-height:540px;background:color-mix(in srgb,var(--shop-primary,#7b293f) 13%,var(--shop-background,#fbf7f3));color:var(--shop-on-background,#2a1719)}
+.beauty-cosmetic-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:22px;padding:clamp(32px,6cqi,100px)}
+.beauty-cosmetic-copy h1{font-size:clamp(48px,6.4cqi,100px);letter-spacing:-.06em}
+.beauty-cosmetic-copy p{max-width:360px;line-height:1.6;margin:0}
+.beauty-segment{font-size:13px;letter-spacing:.16em;text-transform:uppercase}
+.beauty-swatches{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.beauty-swatches button{display:grid;place-items:center;overflow:hidden;width:48px;height:48px;border:2px solid transparent;padding:3px;background:var(--shop-surface,#fff);border-radius:50%;color:inherit}
+.beauty-swatches button[aria-pressed=true]{border-color:currentColor}
+.beauty-swatches img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.beauty-current{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.beauty-cta{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:14px 25px;border:1px solid transparent;background:var(--shop-primary,#7b293f);color:var(--shop-on-primary,#fff);font-weight:600;border-radius:4px}
+.beauty-cosmetic-visual{position:relative;display:grid;align-items:center;min-width:0;overflow:hidden;background:var(--shop-surface,#fff)}
+.beauty-cosmetic-visual>div{height:100%;display:grid;place-items:center}
+.beauty-cosmetic-visual img{display:block;width:100%;height:100%;object-fit:cover;aspect-ratio:1}
+.beauty-prev,.beauty-next{display:grid;place-items:center;position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border:1px solid #fff;background:#ffffffe0;color:#24171a;border-radius:50%}
+.beauty-prev{left:16px}.beauty-next{right:16px}
+/* Perfume: adapted color transitions and scene/bottle composition from Fruitivo. */
+.beauty-perfume-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:45% 55%;gap:0;align-items:center;overflow:hidden;padding:70px 5% 34px;min-height:640px;background:var(--beauty-hero-bg,#6e0f1c);color:var(--beauty-hero-ink,#fff);transition:background-color .6s ease}
+.beauty-perfume-circle{position:absolute;z-index:-1;pointer-events:none;border-radius:50%;background:color-mix(in srgb,var(--beauty-hero-bg) 80%,white);opacity:.5;aspect-ratio:1}
+.beauty-perfume-circle.left{width:62cqi;left:-18%;top:50%;transform:translateY(-50%)}
+.beauty-perfume-circle.right{width:46cqi;right:-7%;top:50%;transform:translateY(-50%);opacity:.35}
+.beauty-perfume-copy{display:flex;flex-direction:column;gap:20px;align-items:flex-start;padding:28px clamp(12px,4cqi,72px) 28px 0}
+.beauty-perfume-copy h1{font-size:clamp(46px,5.8cqi,90px);letter-spacing:-.04em}
+.beauty-perfume-copy h2{font-size:clamp(24px,3cqi,37px);font-weight:500}
+.beauty-perfume-copy p{font-size:16px;line-height:1.65;max-width:440px;margin:0}
+.beauty-perfume-copy .beauty-cta{background:white;color:#2e1c12;border-radius:999px}
+.beauty-perfume-visual{position:relative;overflow:hidden;min-width:0;aspect-ratio:1.1;border-radius:48% 48% 18% 18%}
+.beauty-perfume-scene{position:absolute;inset:0;display:grid;place-items:center}
+.beauty-perfume-background{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.beauty-perfume-bottle{position:relative;z-index:1;width:76%;height:85%;object-fit:contain;filter:drop-shadow(0 22px 20px #0005)}
+.beauty-perfume-bottle.solo{width:95%;height:95%}
+.beauty-slide-controls{display:flex;gap:15px;align-items:center}
+.beauty-slide-controls button{display:grid;place-items:center;width:44px;height:44px;border:1px solid currentColor;background:transparent;border-radius:50%;color:inherit}
+.beauty-perfume-pills{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:center;gap:9px;padding-top:20px}
+.beauty-perfume-pills button{padding:9px 18px;min-height:44px;border:1px solid currentColor;background:transparent;border-radius:99px;color:inherit}
+.beauty-perfume-pills button[aria-pressed=true]{background:white;color:#2e1c12}
+.beauty-campaign{display:block;grid-column:1/-1;width:100%;margin:12px auto}
+.beauty-campaign img{display:block;width:100%;aspect-ratio:8/3;object-fit:cover}
+.beauty-collection{padding:clamp(30px,5cqi,85px) 5%}
+.beauty-collection-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:30px}
+.beauty-collection-heading h2{font-size:clamp(35px,5cqi,68px);letter-spacing:-.045em}
+.beauty-categories{display:flex;gap:8px;flex-wrap:wrap}
+.beauty-categories button{min-height:44px;border:1px solid color-mix(in srgb,currentColor 35%,transparent);background:transparent;color:inherit;border-radius:24px;padding:9px 18px}
+.beauty-categories button[aria-pressed=true]{background:var(--shop-primary,#7b293f);color:var(--shop-on-primary,#fff)}
+.beauty-grid{display:grid;grid-template-columns:repeat(var(--beauty-columns,3),minmax(0,1fr));gap:30px 18px}
+.beauty-card{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:9px;padding:0;border:0;background:transparent;color:inherit;min-width:0}
+.beauty-card-photo{display:grid;place-items:center;aspect-ratio:1;width:100%;overflow:hidden;background:var(--shop-surface,#fff)}
+.beauty-card-photo img{display:block;width:100%;height:100%;object-fit:contain;transition:transform .3s}
+[data-beauty-kind=cosmetic] .beauty-card-photo img{object-fit:cover}
+.beauty-card:hover img{transform:scale(1.035)}
+.beauty-card-category{font-size:13px;margin-top:3px}
+.beauty-card h3{font-size:clamp(20px,2.2cqi,30px);overflow-wrap:anywhere}
+.beauty-more{margin:28px auto 0;display:flex}
+.beauty-detail{container-type:inline-size;container-name:classic;padding:clamp(20px,4cqi,64px) 5%;--seg-accent:var(--shop-primary,#7b293f);--seg-line:color-mix(in srgb,currentColor 18%,transparent)}
+@container beauty (max-width:760px){
+ .beauty-header{gap:12px;flex-wrap:wrap;padding:12px 4%}.beauty-brand{max-width:65%}.beauty-brand img{height:46px;max-width:130px}.beauty-search{order:3;flex-basis:100%;max-width:none}.beauty-bag{padding:8px 12px}
+ .beauty-cosmetic-hero,.beauty-perfume-hero{grid-template-columns:minmax(0,1fr);min-height:0}
+ .beauty-cosmetic-copy{padding:36px 6%;gap:16px}.beauty-cosmetic-copy h1{font-size:clamp(48px,12cqi,70px)}
+ .beauty-perfume-hero{padding:28px 5% 25px}.beauty-perfume-copy{padding:0 0 24px;gap:14px}
+ .beauty-perfume-copy h1{font-size:clamp(43px,11cqi,65px)}.beauty-perfume-pills{padding-top:14px}
+ .beauty-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:26px 12px}
+ .beauty-collection{padding:38px 4%}.beauty-card h3{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){.beauty-store *{transition-duration:0s;animation-duration:0s}}
