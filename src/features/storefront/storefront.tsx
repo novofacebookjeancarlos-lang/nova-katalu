@@ -1,6 +1,7 @@
 import { useId } from "react";
 // Eager renderers keep their scoped CSS in the SSR route dependency graph.
 // Rendering no longer suspends after the catalogue loader has resolved.
+import { OriginalPerfumeDemo } from "./layouts/premium-beauty/original-perfume-demo";
 import { BeautyStorefront } from "./layouts/premium-beauty/storefront";
 import { PremiumShowroom } from "./layouts/premium-showroom/storefront";
 import { PremiumMenswear } from "./layouts/premium-masculino/storefront";
@@ -16,6 +17,7 @@ import type { StorefrontProps } from "./shared/contracts";
 export function Storefront(props: StorefrontProps) {
   const instance="catalog-builder-"+useId().replace(/[^a-zA-Z0-9_-]/g,"");
   const layout=getThemeId(props.catalog.theme.layoutId);
+  if(layout==="premium-perfumaria" && props.catalog.id==="demo" && !props.productId && !props.preview) return <OriginalPerfumeDemo {...props}/>;
   const builder=activeBuilder(props.catalog.theme,props.catalog.sales_mode);
   const catalog={...props.catalog,theme:builderTheme(props.catalog.theme,props.catalog.sales_mode)};
   const resolved={...props,catalog};
